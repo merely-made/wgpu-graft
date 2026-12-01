@@ -1,0 +1,1022 @@
+# The watch list: duplicated crates outside the convergence set, and each holder of an
+# older copy with its class. Written by `house duplicates` (eidetic, crates/house);
+# the weekly sweep rewrites it and no hook reads it. Eidetic's convergence plan D4.
+
+[[duplicate]]
+crate = "base64"
+copies = ["0.22.1 from crates.io", "0.23.1 from crates.io"]
+holders = [
+  { holds = "0.22.1", holder = "content-security-policy 0.9.0", class = "latest" },
+  { holds = "0.22.1", holder = "headers 0.4.1", class = "still needs it", newer = "0.4.2" },
+  { holds = "0.22.1", holder = "hyper-util 0.1.20", class = "drops it", newer = "0.1.21" },
+  { holds = "0.22.1", holder = "usvg 0.46.0", class = "goes with it" },
+  { holds = "0.22.1", holder = "usvg 0.47.0", class = "goes with it" },
+  { holds = "0.22.1", holder = "webdriver 0.54.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "bit-set"
+copies = ["0.10.0 from crates.io", "0.8.0 from crates.io", "0.9.1 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "naga 28.0.0", class = "goes with it" },
+  { holds = "0.8.0", holder = "wgpu-core 28.0.1", class = "goes with it" },
+  { holds = "0.8.0", holder = "wgpu-hal 28.0.1", class = "goes with it" },
+  { holds = "0.9.1", holder = "naga 29.0.3", class = "goes with it" },
+  { holds = "0.9.1", holder = "wgpu-core 29.0.3", class = "goes with it" },
+  { holds = "0.9.1", holder = "wgpu-hal 29.0.3", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "bit-vec"
+copies = ["0.8.0 from crates.io", "0.9.1 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "bit-set 0.8.0", class = "goes with it" },
+  { holds = "0.8.0", holder = "wgpu-core 28.0.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "bitflags"
+copies = ["1.3.2 from crates.io", "2.13.0 from crates.io"]
+holders = [
+  { holds = "1.3.2", holder = "core-graphics 0.23.2", class = "goes with it" },
+  { holds = "1.3.2", holder = "core-graphics-types 0.1.3", class = "goes with it" },
+  { holds = "1.3.2", holder = "png 0.17.16", class = "goes with it" },
+  { holds = "1.3.2", holder = "redox_syscall 0.4.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "block-buffer"
+copies = ["0.10.4 from crates.io", "0.12.1 from crates.io"]
+holders = [
+  { holds = "0.10.4", holder = "digest 0.10.7", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "block2"
+copies = ["0.5.1 from crates.io", "0.6.2 from crates.io"]
+holders = [
+  { holds = "0.5.1", holder = "objc2-foundation 0.2.2", class = "goes with it" },
+  { holds = "0.5.1", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "calloop"
+copies = ["0.13.0 from crates.io", "0.14.4 from crates.io"]
+holders = [
+  { holds = "0.13.0", holder = "calloop-wayland-source 0.3.0", class = "goes with it" },
+  { holds = "0.13.0", holder = "smithay-client-toolkit 0.19.2", class = "goes with it" },
+  { holds = "0.13.0", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "calloop-wayland-source"
+copies = ["0.3.0 from crates.io", "0.4.1 from crates.io"]
+holders = [
+  { holds = "0.3.0", holder = "smithay-client-toolkit 0.19.2", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "cbindgen"
+copies = ["0.28.0 from crates.io", "0.29.4 from crates.io"]
+holders = [
+  { holds = "0.28.0", holder = "bite-gp-apple 1.25.203", class = "latest" },
+]
+
+[[duplicate]]
+crate = "codespan-reporting"
+copies = ["0.12.0 from crates.io", "0.13.1 from crates.io"]
+holders = [
+  { holds = "0.12.0", holder = "naga 28.0.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "cookie"
+copies = ["0.16.2 from crates.io", "0.18.1 from crates.io"]
+holders = [
+  { holds = "0.16.2", holder = "webdriver 0.54.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "core-foundation"
+copies = ["0.10.0 from crates.io", "0.9.4 from crates.io"]
+holders = [
+  { holds = "0.9.4", holder = "core-graphics 0.23.2", class = "goes with it" },
+  { holds = "0.9.4", holder = "core-graphics-types 0.1.3", class = "goes with it" },
+  { holds = "0.9.4", holder = "core-text 20.1.0", class = "goes with it" },
+  { holds = "0.9.4", holder = "winit 0.30.13", class = "goes with it" },
+  { holds = "0.9.4", holder = "wr_glyph_rasterizer 0.70.1", class = "latest" },
+]
+
+[[duplicate]]
+crate = "core-graphics"
+copies = ["0.23.2 from crates.io", "0.24.0 from crates.io"]
+holders = [
+  { holds = "0.23.2", holder = "core-text 20.1.0", class = "goes with it" },
+  { holds = "0.23.2", holder = "winit 0.30.13", class = "goes with it" },
+  { holds = "0.23.2", holder = "wr_glyph_rasterizer 0.70.1", class = "latest" },
+]
+
+[[duplicate]]
+crate = "core-graphics-types"
+copies = ["0.1.3 from crates.io", "0.2.0 from crates.io"]
+holders = [
+  { holds = "0.1.3", holder = "core-graphics 0.23.2", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "core-text"
+copies = ["20.1.0 from crates.io", "21.0.0 from crates.io"]
+holders = [
+  { holds = "20.1.0", holder = "wr_glyph_rasterizer 0.70.1", class = "latest" },
+]
+
+[[duplicate]]
+crate = "cpufeatures"
+copies = ["0.2.17 from crates.io", "0.3.0 from crates.io"]
+holders = [
+  { holds = "0.2.17", holder = "aes 0.8.4", class = "drops it", newer = "0.9.4" },
+  { holds = "0.2.17", holder = "sha1 0.10.6", class = "goes with it" },
+  { holds = "0.2.17", holder = "sha2 0.10.9", class = "drops it", newer = "0.11.3" },
+]
+
+[[duplicate]]
+crate = "crypto-common"
+copies = ["0.1.7 from crates.io", "0.2.2 from crates.io"]
+holders = [
+  { holds = "0.1.7", holder = "cipher 0.4.4", class = "drops it", newer = "0.5.2" },
+  { holds = "0.1.7", holder = "digest 0.10.7", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "ctor"
+copies = ["0.10.1 from crates.io", "1.0.13 from crates.io"]
+holders = [
+  { holds = "0.10.1", holder = "tiny-xlib 0.2.5", class = "latest" },
+]
+
+[[duplicate]]
+crate = "darling"
+copies = ["0.20.11 from crates.io", "0.23.0 from crates.io"]
+holders = [
+  { holds = "0.20.11", holder = "sea-query-derive 1.0.0", class = "latest" },
+  { holds = "0.20.11", holder = "stylo_derive 0.23.0", class = "still needs it", newer = "0.25.0" },
+  { holds = "0.20.11", holder = "to_shmem_derive 0.3.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "darling_core"
+copies = ["0.20.11 from crates.io", "0.23.0 from crates.io"]
+holders = [
+  { holds = "0.20.11", holder = "darling 0.20.11", class = "goes with it" },
+  { holds = "0.20.11", holder = "darling_macro 0.20.11", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "darling_macro"
+copies = ["0.20.11 from crates.io", "0.23.0 from crates.io"]
+holders = [
+  { holds = "0.20.11", holder = "darling 0.20.11", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "digest"
+copies = ["0.10.7 from crates.io", "0.11.3 from crates.io"]
+holders = [
+  { holds = "0.10.7", holder = "hmac 0.12.1", class = "drops it", newer = "0.13.0" },
+  { holds = "0.10.7", holder = "md-5 0.10.6", class = "drops it", newer = "0.11.0" },
+  { holds = "0.10.7", holder = "oo7 0.6.0", class = "drops it", newer = "0.7.3" },
+  { holds = "0.10.7", holder = "pbkdf2 0.12.2", class = "drops it", newer = "0.13.0" },
+  { holds = "0.10.7", holder = "sha1 0.10.6", class = "goes with it" },
+  { holds = "0.10.7", holder = "sha2 0.10.9", class = "drops it", newer = "0.11.3" },
+]
+
+[[duplicate]]
+crate = "downcast-rs"
+copies = ["1.2.1 from crates.io", "2.0.2 from crates.io"]
+holders = [
+  { holds = "1.2.1", holder = "wayland-backend 0.3.15", class = "still needs it", newer = "0.3.17" },
+]
+
+[[duplicate]]
+crate = "foldhash"
+copies = ["0.1.5 from crates.io", "0.2.0 from crates.io"]
+holders = [
+  { holds = "0.1.5", holder = "hashbrown 0.15.5", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "font-types"
+copies = ["0.10.1 from crates.io", "0.11.3 from crates.io", "0.12.7 from crates.io"]
+holders = [
+  { holds = "0.10.1", holder = "read-fonts 0.35.0", class = "goes with it" },
+  { holds = "0.11.3", holder = "read-fonts 0.37.0", class = "goes with it" },
+  { holds = "0.11.3", holder = "read-fonts 0.39.2", class = "goes with it" },
+  { holds = "0.11.3", holder = "write-fonts 0.48.1", class = "drops it", newer = "0.56.0" },
+]
+
+[[duplicate]]
+crate = "fontdb"
+copies = ["0.23.0 from crates.io", "0.24.0 from crates.io"]
+holders = [
+  { holds = "0.23.0", holder = "cosmic-text 0.19.0", class = "latest" },
+  { holds = "0.23.0", holder = "usvg 0.46.0", class = "goes with it" },
+  { holds = "0.23.0", holder = "usvg 0.47.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "fontique"
+copies = ["0.10.0 from crates.io", "0.7.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.7.0", holder = "kas-text 0.9.3", class = "latest" },
+  { holds = "0.8.0", holder = "parley 0.8.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "freetype-sys"
+copies = ["0.20.1 from a path", "0.23.0 from crates.io"]
+holders = [
+  { holds = "0.20.1", holder = "zed-font-kit 0.14.1-zed", class = "latest" },
+]
+
+[[duplicate]]
+crate = "getrandom"
+copies = ["0.2.17 from crates.io", "0.3.4 from crates.io", "0.4.3 from crates.io"]
+holders = [
+  { holds = "0.2.17", holder = "const-random-macro 0.1.16", class = "drops it", newer = "0.1.18" },
+  { holds = "0.2.17", holder = "redox_users 0.4.6", class = "drops it", newer = "0.5.3" },
+  { holds = "0.3.4", holder = "ahash 0.8.12", class = "still needs it", newer = "0.8.15" },
+  { holds = "0.3.4", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.3.4", holder = "jobserver 0.1.34", class = "drops it", newer = "0.1.35" },
+  { holds = "0.3.4", holder = "rand_core 0.9.5", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "glow"
+copies = ["0.16.0 from crates.io", "0.17.0 from crates.io"]
+holders = [
+  { holds = "0.16.0", holder = "wgpu-hal 28.0.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "guillotiere"
+copies = ["0.6.2 from crates.io", "0.7.0 from crates.io"]
+holders = [
+  { holds = "0.6.2", holder = "kas-wgpu 0.17.1", class = "latest" },
+]
+
+[[duplicate]]
+crate = "harfrust"
+copies = ["0.12.0 from crates.io", "0.5.2 from crates.io", "0.8.4 from crates.io"]
+holders = [
+  { holds = "0.5.2", holder = "cosmic-text 0.19.0", class = "latest" },
+  { holds = "0.5.2", holder = "parley 0.8.0", class = "goes with it" },
+  { holds = "0.8.4", holder = "parley 0.10.0", class = "drops it", newer = "0.13.0" },
+]
+
+[[duplicate]]
+crate = "hashbrown"
+copies = ["0.14.5 from crates.io", "0.15.5 from crates.io", "0.16.1 from crates.io", "0.17.1 from crates.io"]
+holders = [
+  { holds = "0.14.5", holder = "rowan 0.16.1", class = "still needs it", newer = "0.17.0" },
+  { holds = "0.14.5", holder = "zed-xim 0.4.0-zed", class = "latest" },
+  { holds = "0.15.5", holder = "gpu-descriptor 0.3.2", class = "latest" },
+  { holds = "0.15.5", holder = "petgraph 0.8.3", class = "latest" },
+  { holds = "0.16.1", holder = "accesskit_consumer 0.35.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "accesskit_consumer 0.36.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "accesskit_consumer 0.37.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "accesskit_consumer 0.38.0", class = "drops it", newer = "0.39.2" },
+  { holds = "0.16.1", holder = "accesskit_ios 0.1.1", class = "drops it", newer = "0.2.2" },
+  { holds = "0.16.1", holder = "accesskit_macos 0.26.2", class = "drops it", newer = "0.27.2" },
+  { holds = "0.16.1", holder = "accesskit_windows 0.32.1", class = "goes with it" },
+  { holds = "0.16.1", holder = "accesskit_windows 0.33.1", class = "goes with it" },
+  { holds = "0.16.1", holder = "accesskit_windows 0.34.0", class = "drops it", newer = "0.35.2" },
+  { holds = "0.16.1", holder = "bevy_platform 0.20.1", class = "latest" },
+  { holds = "0.16.1", holder = "clru 0.6.3", class = "latest" },
+  { holds = "0.16.1", holder = "fontique 0.7.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "fontique 0.8.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "gpu-allocator 0.28.0", class = "latest" },
+  { holds = "0.16.1", holder = "hashlink 0.11.1", class = "drops it", newer = "0.12.2" },
+  { holds = "0.16.1", holder = "naga 28.0.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "naga 29.0.3", class = "goes with it" },
+  { holds = "0.16.1", holder = "parley 0.8.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "rsqlite-vfs 0.1.1", class = "drops it", newer = "0.2.0" },
+  { holds = "0.16.1", holder = "weak-table 0.4.0", class = "latest" },
+  { holds = "0.16.1", holder = "wgpu 28.0.0", class = "goes with it" },
+  { holds = "0.16.1", holder = "wgpu 29.0.3", class = "goes with it" },
+  { holds = "0.16.1", holder = "wgpu-core 28.0.1", class = "goes with it" },
+  { holds = "0.16.1", holder = "wgpu-core 29.0.3", class = "goes with it" },
+  { holds = "0.16.1", holder = "wgpu-hal 28.0.1", class = "goes with it" },
+  { holds = "0.16.1", holder = "wgpu-hal 29.0.3", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "heck"
+copies = ["0.4.1 from crates.io", "0.5.0 from crates.io"]
+holders = [
+  { holds = "0.4.1", holder = "cbindgen 0.28.0", class = "goes with it" },
+  { holds = "0.4.1", holder = "sea-query-derive 1.0.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "imagesize"
+copies = ["0.14.0 from crates.io", "0.15.0 from crates.io"]
+holders = [
+  { holds = "0.14.0", holder = "usvg 0.46.0", class = "goes with it" },
+  { holds = "0.14.0", holder = "usvg 0.47.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "itertools"
+copies = ["0.13.0 from crates.io", "0.14.0 from crates.io", "0.15.0 from crates.io"]
+holders = [
+  { holds = "0.13.0", holder = "bindgen 0.72.1", class = "drops it", newer = "0.73.2" },
+  { holds = "0.14.0", holder = "bevy_curve 0.20.1", class = "latest" },
+  { holds = "0.14.0", holder = "bevy_render 0.20.1", class = "latest" },
+  { holds = "0.14.0", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.14.0", holder = "bite-gp-engine-default 1.25.203", class = "latest" },
+  { holds = "0.14.0", holder = "bite-gp-macos 1.25.203", class = "latest" },
+  { holds = "0.14.0", holder = "bite-gp-wgpu 1.25.203", class = "latest" },
+  { holds = "0.14.0", holder = "bite-gp-windows 1.25.203", class = "latest" },
+  { holds = "0.14.0", holder = "femtovg 0.25.1", class = "drops it", newer = "0.28.0" },
+  { holds = "0.14.0", holder = "i-slint-compiler 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.14.0", holder = "nom-rfc8288 0.4.0", class = "latest" },
+  { holds = "0.14.0", holder = "rav1e 0.8.1", class = "latest" },
+  { holds = "0.14.0", holder = "stylo 0.23.0", class = "still needs it", newer = "0.25.0" },
+]
+
+[[duplicate]]
+crate = "jni-sys"
+copies = ["0.3.1 from crates.io", "0.4.1 from crates.io"]
+holders = [
+  { holds = "0.3.1", holder = "ndk 0.9.0", class = "latest" },
+  { holds = "0.3.1", holder = "ndk-sys 0.6.0+11769913", class = "latest" },
+]
+
+[[duplicate]]
+crate = "keyboard-types"
+copies = ["0.7.0 from crates.io", "0.8.3 from crates.io"]
+holders = [
+  { holds = "0.7.0", holder = "muda 0.19.3", class = "drops it", newer = "0.22.0" },
+]
+
+[[duplicate]]
+crate = "linux-raw-sys"
+copies = ["0.12.1 from crates.io", "0.4.15 from crates.io"]
+holders = [
+  { holds = "0.4.15", holder = "rustix 0.38.44", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "mach2"
+copies = ["0.6.0 from crates.io", "0.7.0 from crates.io"]
+holders = [
+  { holds = "0.6.0", holder = "bite-gp-apple 1.25.203", class = "latest" },
+]
+
+[[duplicate]]
+crate = "nom"
+copies = ["7.1.3 from crates.io", "8.0.0 from crates.io"]
+holders = [
+  { holds = "7.1.3", holder = "cexpr 0.6.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "objc2"
+copies = ["0.5.2 from crates.io", "0.6.4 from crates.io"]
+holders = [
+  { holds = "0.5.2", holder = "accesskit_ios 0.1.1", class = "still needs it", newer = "0.2.2" },
+  { holds = "0.5.2", holder = "accesskit_macos 0.26.2", class = "still needs it", newer = "0.27.2" },
+  { holds = "0.5.2", holder = "block2 0.5.1", class = "goes with it" },
+  { holds = "0.5.2", holder = "copypasta 0.10.2", class = "latest" },
+  { holds = "0.5.2", holder = "objc2-app-kit 0.2.2", class = "goes with it" },
+  { holds = "0.5.2", holder = "objc2-foundation 0.2.2", class = "goes with it" },
+  { holds = "0.5.2", holder = "objc2-ui-kit 0.2.2", class = "goes with it" },
+  { holds = "0.5.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "objc2-app-kit"
+copies = ["0.2.2 from crates.io", "0.3.2 from crates.io"]
+holders = [
+  { holds = "0.2.2", holder = "accesskit_macos 0.26.2", class = "still needs it", newer = "0.27.2" },
+  { holds = "0.2.2", holder = "copypasta 0.10.2", class = "latest" },
+  { holds = "0.2.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "objc2-foundation"
+copies = ["0.2.2 from crates.io", "0.3.2 from crates.io"]
+holders = [
+  { holds = "0.2.2", holder = "accesskit_ios 0.1.1", class = "still needs it", newer = "0.2.2" },
+  { holds = "0.2.2", holder = "accesskit_macos 0.26.2", class = "still needs it", newer = "0.27.2" },
+  { holds = "0.2.2", holder = "copypasta 0.10.2", class = "latest" },
+  { holds = "0.2.2", holder = "objc2-app-kit 0.2.2", class = "goes with it" },
+  { holds = "0.2.2", holder = "objc2-ui-kit 0.2.2", class = "goes with it" },
+  { holds = "0.2.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "objc2-ui-kit"
+copies = ["0.2.2 from crates.io", "0.3.2 from crates.io"]
+holders = [
+  { holds = "0.2.2", holder = "accesskit_ios 0.1.1", class = "still needs it", newer = "0.2.2" },
+  { holds = "0.2.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "parley"
+copies = ["0.10.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "masonry_core 0.4.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "parley_data"
+copies = ["0.10.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "parley 0.8.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "pastey"
+copies = ["0.1.1 from crates.io", "0.2.3 from crates.io"]
+holders = [
+  { holds = "0.1.1", holder = "av-scenechange 0.14.1", class = "drops it", newer = "0.25.0" },
+]
+
+[[duplicate]]
+crate = "phf"
+copies = ["0.13.1 from crates.io", "0.14.0 from crates.io"]
+holders = [
+  { holds = "0.13.1", holder = "accesskit_atspi_common 0.18.1", class = "goes with it" },
+  { holds = "0.13.1", holder = "accesskit_atspi_common 0.19.0", class = "drops it", newer = "0.21.1" },
+]
+
+[[duplicate]]
+crate = "phf_generator"
+copies = ["0.13.1 from crates.io", "0.14.0 from crates.io"]
+holders = [
+  { holds = "0.13.1", holder = "phf_macros 0.13.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "phf_macros"
+copies = ["0.13.1 from crates.io", "0.14.0 from crates.io"]
+holders = [
+  { holds = "0.13.1", holder = "phf 0.13.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "phf_shared"
+copies = ["0.13.1 from crates.io", "0.14.0 from crates.io"]
+holders = [
+  { holds = "0.13.1", holder = "phf 0.13.1", class = "goes with it" },
+  { holds = "0.13.1", holder = "phf_generator 0.13.1", class = "goes with it" },
+  { holds = "0.13.1", holder = "phf_macros 0.13.1", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "png"
+copies = ["0.17.16 from crates.io", "0.18.1 from crates.io"]
+holders = [
+  { holds = "0.17.16", holder = "tiny-skia 0.11.4", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "pollster"
+copies = ["0.4.0 from crates.io", "1.0.1 from crates.io"]
+holders = [
+  { holds = "0.4.0", holder = "anyrender_vello 0.15.0", class = "drops it", newer = "0.16.1" },
+  { holds = "0.4.0", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.4.0", holder = "bite-gp-wgpu 1.25.203", class = "latest" },
+  { holds = "0.4.0", holder = "demo-raw-gl 0.1.0", class = "family" },
+  { holds = "0.4.0", holder = "demo-servo-bevy 0.1.0", class = "family" },
+  { holds = "0.4.0", holder = "demo-servo-blitz 0.1.0", class = "family" },
+  { holds = "0.4.0", holder = "demo-servo-gpui 0.1.0", class = "family" },
+  { holds = "0.4.0", holder = "demo-servo-winit 0.1.0", class = "family" },
+  { holds = "0.4.0", holder = "masonry_winit 0.4.0", class = "family" },
+]
+
+[[duplicate]]
+crate = "r-efi"
+copies = ["5.3.0 from crates.io", "6.0.0 from crates.io"]
+holders = [
+  { holds = "5.3.0", holder = "getrandom 0.3.4", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "rand"
+copies = ["0.10.2 from crates.io", "0.8.6 from crates.io", "0.9.4 from crates.io"]
+holders = [
+  { holds = "0.8.6", holder = "stylo 0.23.0", class = "still needs it", newer = "0.25.0" },
+  { holds = "0.9.4", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.9.4", holder = "bite-gp-platform 1.25.203", class = "latest" },
+  { holds = "0.9.4", holder = "bite-gp-scheduler 1.25.203", class = "latest" },
+  { holds = "0.9.4", holder = "bite-gp-windows 1.25.203", class = "latest" },
+  { holds = "0.9.4", holder = "num-bigint-dig 0.9.1", class = "latest" },
+  { holds = "0.9.4", holder = "rav1e 0.8.1", class = "latest" },
+]
+
+[[duplicate]]
+crate = "rand_core"
+copies = ["0.10.1 from crates.io", "0.6.4 from crates.io", "0.9.5 from crates.io"]
+holders = [
+  { holds = "0.6.4", holder = "rand 0.8.6", class = "goes with it" },
+  { holds = "0.9.5", holder = "rand 0.9.4", class = "goes with it" },
+  { holds = "0.9.5", holder = "rand_chacha 0.9.0", class = "drops it", newer = "0.10.0" },
+]
+
+[[duplicate]]
+crate = "read-fonts"
+copies = ["0.35.0 from crates.io", "0.37.0 from crates.io", "0.39.2 from crates.io", "0.41.0 from crates.io", "0.46.0 from crates.io"]
+holders = [
+  { holds = "0.35.0", holder = "fontique 0.7.0", class = "goes with it" },
+  { holds = "0.37.0", holder = "fontique 0.8.0", class = "goes with it" },
+  { holds = "0.37.0", holder = "harfrust 0.5.2", class = "goes with it" },
+  { holds = "0.37.0", holder = "skrifa 0.40.0", class = "goes with it" },
+  { holds = "0.39.2", holder = "fontique 0.10.0", class = "drops it", newer = "0.13.0" },
+  { holds = "0.39.2", holder = "harfrust 0.8.4", class = "goes with it" },
+  { holds = "0.39.2", holder = "i-slint-renderer-skia 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.39.2", holder = "skrifa 0.42.1", class = "goes with it" },
+  { holds = "0.39.2", holder = "write-fonts 0.48.1", class = "drops it", newer = "0.56.0" },
+  { holds = "0.41.0", holder = "harfrust 0.12.0", class = "drops it", newer = "0.16.2" },
+  { holds = "0.41.0", holder = "skrifa 0.44.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "redox_syscall"
+copies = ["0.4.1 from crates.io", "0.5.18 from crates.io", "0.8.1 from crates.io"]
+holders = [
+  { holds = "0.4.1", holder = "winit 0.30.13", class = "goes with it" },
+  { holds = "0.5.18", holder = "parking_lot_core 0.9.12", class = "drops it", newer = "0.10.0" },
+  { holds = "0.5.18", holder = "softbuffer 0.4.8", class = "latest" },
+  { holds = "0.5.18", holder = "winit-orbital 0.31.0-beta.2", class = "drops it", newer = "0.31.0-beta.4" },
+]
+
+[[duplicate]]
+crate = "resvg"
+copies = ["0.46.0 from crates.io", "0.47.0 from crates.io", "0.48.1 from crates.io"]
+holders = [
+  { holds = "0.46.0", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.47.0", holder = "i-slint-common 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.47.0", holder = "i-slint-core 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.47.0", holder = "masonry 0.4.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "roxmltree"
+copies = ["0.20.0 from crates.io", "0.21.1 from crates.io"]
+holders = [
+  { holds = "0.20.0", holder = "fontconfig-parser 0.5.8", class = "latest" },
+]
+
+[[duplicate]]
+crate = "rustc-hash"
+copies = ["1.1.0 from crates.io", "2.1.2 from crates.io"]
+holders = [
+  { holds = "1.1.0", holder = "naga 28.0.0", class = "goes with it" },
+  { holds = "1.1.0", holder = "naga 29.0.3", class = "goes with it" },
+  { holds = "1.1.0", holder = "naga 30.0.1", class = "still needs it", newer = "30.0.2" },
+  { holds = "1.1.0", holder = "naga-types 30.0.1", class = "still needs it", newer = "30.0.2" },
+  { holds = "1.1.0", holder = "rowan 0.16.1", class = "still needs it", newer = "0.17.0" },
+  { holds = "1.1.0", holder = "wgpu-core 28.0.1", class = "goes with it" },
+  { holds = "1.1.0", holder = "wgpu-core 29.0.3", class = "goes with it" },
+  { holds = "1.1.0", holder = "wgpu-core 30.0.1", class = "still needs it", newer = "30.0.2" },
+]
+
+[[duplicate]]
+crate = "rustix"
+copies = ["0.38.44 from crates.io", "1.1.4 from crates.io"]
+holders = [
+  { holds = "0.38.44", holder = "calloop 0.13.0", class = "goes with it" },
+  { holds = "0.38.44", holder = "calloop-wayland-source 0.3.0", class = "goes with it" },
+  { holds = "0.38.44", holder = "smithay-client-toolkit 0.19.2", class = "goes with it" },
+  { holds = "0.38.44", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "serde_spanned"
+copies = ["0.6.9 from crates.io", "1.1.1 from crates.io"]
+holders = [
+  { holds = "0.6.9", holder = "toml 0.8.23", class = "goes with it" },
+  { holds = "0.6.9", holder = "toml_edit 0.22.27", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "sha1"
+copies = ["0.10.6 from crates.io", "0.11.0 from crates.io"]
+holders = [
+  { holds = "0.10.6", holder = "headers 0.4.1", class = "still needs it", newer = "0.4.2" },
+]
+
+[[duplicate]]
+crate = "shlex"
+copies = ["1.3.0 from crates.io", "2.0.1 from crates.io"]
+holders = [
+  { holds = "1.3.0", holder = "bindgen 0.72.1", class = "drops it", newer = "0.73.2" },
+]
+
+[[duplicate]]
+crate = "skrifa"
+copies = ["0.40.0 from crates.io", "0.42.1 from crates.io", "0.44.0 from crates.io", "0.49.0 from crates.io"]
+holders = [
+  { holds = "0.40.0", holder = "cosmic-text 0.19.0", class = "latest" },
+  { holds = "0.40.0", holder = "parley 0.8.0", class = "goes with it" },
+  { holds = "0.40.0", holder = "vello 0.8.0", class = "goes with it" },
+  { holds = "0.40.0", holder = "vello_encoding 0.8.0", class = "goes with it" },
+  { holds = "0.42.1", holder = "i-slint-common 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.42.1", holder = "i-slint-core 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.42.1", holder = "i-slint-renderer-software 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.42.1", holder = "parley 0.10.0", class = "drops it", newer = "0.13.0" },
+  { holds = "0.42.1", holder = "swash 0.2.9", class = "still needs it", newer = "0.2.10" },
+  { holds = "0.44.0", holder = "epaint 0.36.2", class = "still needs it", newer = "0.37.0" },
+  { holds = "0.44.0", holder = "glifo 0.3.0", class = "drops it", newer = "0.5.0" },
+  { holds = "0.44.0", holder = "usvg 0.48.1", class = "drops it", newer = "0.50.0" },
+  { holds = "0.44.0", holder = "vello 0.11.0", class = "drops it", newer = "0.12.0" },
+  { holds = "0.44.0", holder = "vello_encoding 0.11.0", class = "drops it", newer = "0.12.0" },
+]
+
+[[duplicate]]
+crate = "smithay-client-toolkit"
+copies = ["0.19.2 from crates.io", "0.20.0 from crates.io"]
+holders = [
+  { holds = "0.19.2", holder = "sctk-adwaita 0.10.1", class = "drops it", newer = "0.12.0" },
+  { holds = "0.19.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "smol_str"
+copies = ["0.2.2 from crates.io", "0.3.6 from crates.io"]
+holders = [
+  { holds = "0.2.2", holder = "bevy_input 0.20.1", class = "latest" },
+  { holds = "0.2.2", holder = "bevy_reflect 0.20.1", class = "latest" },
+  { holds = "0.2.2", holder = "winit 0.30.13", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "spin"
+copies = ["0.10.0 from crates.io", "0.12.3 from crates.io", "0.9.8 from crates.io"]
+holders = [
+  { holds = "0.10.0", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.9.8", holder = "flume 0.12.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "spirv"
+copies = ["0.3.0+sdk-1.3.268.0 from crates.io", "0.4.0+sdk-1.4.341.0 from crates.io"]
+holders = [
+  { holds = "0.3.0+sdk-1.3.268.0", holder = "naga 28.0.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "syn"
+copies = ["2.0.118 from crates.io", "3.0.9 from crates.io"]
+holders = [
+  { holds = "2.0.118", holder = "arg_enum_proc_macro 0.3.4", class = "latest" },
+  { holds = "2.0.118", holder = "assert_type_match 0.1.1", class = "latest" },
+  { holds = "2.0.118", holder = "async-recursion 1.1.1", class = "drops it", newer = "1.2.0" },
+  { holds = "2.0.118", holder = "async-trait 0.1.89", class = "drops it", newer = "0.1.92" },
+  { holds = "2.0.118", holder = "auto_enums 0.8.9", class = "drops it", newer = "0.8.11" },
+  { holds = "2.0.118", holder = "bevy_asset_macros 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_derive 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_ecs_macro_logic 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_ecs_macros 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_extract_macros 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_macro_utils 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_material_macros 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_reflect_derive 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bevy_render_macros 0.20.1", class = "latest" },
+  { holds = "2.0.118", holder = "bindgen 0.72.1", class = "still needs it", newer = "0.73.2" },
+  { holds = "2.0.118", holder = "bite-gp-derive-refineable 1.25.203", class = "latest" },
+  { holds = "2.0.118", holder = "bite-gp-macros 1.25.203", class = "latest" },
+  { holds = "2.0.118", holder = "bite-gp-util-macros 1.25.203", class = "latest" },
+  { holds = "2.0.118", holder = "bytemuck_derive 1.10.2", class = "drops it", newer = "1.12.1" },
+  { holds = "2.0.118", holder = "cbindgen 0.28.0", class = "goes with it" },
+  { holds = "2.0.118", holder = "cbindgen 0.29.4", class = "latest" },
+  { holds = "2.0.118", holder = "const-field-offset-macro 0.2.0", class = "drops it", newer = "0.2.1" },
+  { holds = "2.0.118", holder = "cssparser-macros 0.7.0", class = "still needs it", newer = "0.7.1" },
+  { holds = "2.0.118", holder = "darling_core 0.20.11", class = "goes with it" },
+  { holds = "2.0.118", holder = "darling_core 0.23.0", class = "drops it", newer = "0.24.1" },
+  { holds = "2.0.118", holder = "darling_macro 0.20.11", class = "goes with it" },
+  { holds = "2.0.118", holder = "darling_macro 0.23.0", class = "drops it", newer = "0.24.1" },
+  { holds = "2.0.118", holder = "derive_more-impl 2.1.1", class = "latest" },
+  { holds = "2.0.118", holder = "derive_utils 0.15.1", class = "drops it", newer = "0.16.0" },
+  { holds = "2.0.118", holder = "diplomat 0.14.0", class = "drops it", newer = "0.17.0" },
+  { holds = "2.0.118", holder = "diplomat_core 0.14.0", class = "drops it", newer = "0.17.0" },
+  { holds = "2.0.118", holder = "displaydoc 0.2.6", class = "drops it", newer = "0.2.7" },
+  { holds = "2.0.118", holder = "encase_derive_impl 0.12.0", class = "drops it", newer = "0.13.0" },
+  { holds = "2.0.118", holder = "enumflags2_derive 0.7.12", class = "latest" },
+  { holds = "2.0.118", holder = "enumn 0.1.14", class = "latest" },
+  { holds = "2.0.118", holder = "equator-macro 0.4.2", class = "drops it", newer = "0.6.0" },
+  { holds = "2.0.118", holder = "foreign-types-macros 0.2.3", class = "drops it", newer = "0.2.4" },
+  { holds = "2.0.118", holder = "i-slint-core-macros 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "2.0.118", holder = "impl-tools-lib 0.11.4", class = "drops it", newer = "0.13.1" },
+  { holds = "2.0.118", holder = "interpolate_name 0.2.4", class = "latest" },
+  { holds = "2.0.118", holder = "jiff-static 0.2.29", class = "drops it", newer = "1.0.3" },
+  { holds = "2.0.118", holder = "jni-macros 0.22.4", class = "latest" },
+  { holds = "2.0.118", holder = "jni-sys-macros 0.4.1", class = "latest" },
+  { holds = "2.0.118", holder = "kas-macros 0.17.0", class = "latest" },
+  { holds = "2.0.118", holder = "logos-codegen 0.16.1", class = "latest" },
+  { holds = "2.0.118", holder = "malloc_size_of_derive 0.1.3", class = "latest" },
+  { holds = "2.0.118", holder = "num-derive 0.4.2", class = "drops it", newer = "0.5.1" },
+  { holds = "2.0.118", holder = "num_enum_derive 0.7.6", class = "latest" },
+  { holds = "2.0.118", holder = "peek-poke-derive 0.3.0", class = "latest" },
+  { holds = "2.0.118", holder = "phf_macros 0.13.1", class = "goes with it" },
+  { holds = "2.0.118", holder = "phf_macros 0.14.0", class = "latest" },
+  { holds = "2.0.118", holder = "pin-project-internal 1.1.13", class = "drops it", newer = "1.2.0" },
+  { holds = "2.0.118", holder = "prettyplease 0.2.37", class = "drops it", newer = "0.3.0" },
+  { holds = "2.0.118", holder = "profiling-procmacros 1.0.18", class = "latest" },
+  { holds = "2.0.118", holder = "ref-cast-impl 1.0.25", class = "drops it", newer = "1.0.27" },
+  { holds = "2.0.118", holder = "rtsan-standalone-macros 0.3.0", class = "latest" },
+  { holds = "2.0.118", holder = "schemars_derive 1.2.1", class = "drops it", newer = "1.2.3" },
+  { holds = "2.0.118", holder = "sea-query-derive 1.0.0", class = "latest" },
+  { holds = "2.0.118", holder = "serde_derive 1.0.228", class = "drops it", newer = "1.0.229" },
+  { holds = "2.0.118", holder = "serde_derive_internals 0.29.1", class = "drops it", newer = "0.30.0" },
+  { holds = "2.0.118", holder = "serde_repr 0.1.20", class = "drops it", newer = "0.1.21" },
+  { holds = "2.0.118", holder = "serde_with_macros 3.22.0", class = "drops it", newer = "3.25.0" },
+  { holds = "2.0.118", holder = "servo-config-macro 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "servo-deny-public-fields 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "servo-dom-struct 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "servo-jstraceable-derive 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "servo-media-derive 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "servo-tracing 0.8.0", class = "latest" },
+  { holds = "2.0.118", holder = "strum_macros 0.28.0", class = "latest" },
+  { holds = "2.0.118", holder = "stylo_derive 0.23.0", class = "still needs it", newer = "0.25.0" },
+  { holds = "2.0.118", holder = "synstructure 0.13.2", class = "drops it", newer = "0.14.0" },
+  { holds = "2.0.118", holder = "thiserror-impl 1.0.69", class = "goes with it" },
+  { holds = "2.0.118", holder = "thiserror-impl 2.0.18", class = "drops it", newer = "2.0.21" },
+  { holds = "2.0.118", holder = "to_shmem_derive 0.3.0", class = "latest" },
+  { holds = "2.0.118", holder = "tokio-macros 2.7.0", class = "drops it", newer = "2.7.2" },
+  { holds = "2.0.118", holder = "tracing-attributes 0.1.31", class = "latest" },
+  { holds = "2.0.118", holder = "vtable-macro 0.4.0", class = "drops it", newer = "0.5.1" },
+  { holds = "2.0.118", holder = "wasm-bindgen-macro-support 0.2.127", class = "drops it", newer = "0.2.130" },
+  { holds = "2.0.118", holder = "windows-implement 0.58.0", class = "goes with it" },
+  { holds = "2.0.118", holder = "windows-implement 0.60.2", class = "still needs it", newer = "0.101.0" },
+  { holds = "2.0.118", holder = "windows-interface 0.58.0", class = "goes with it" },
+  { holds = "2.0.118", holder = "windows-interface 0.59.3", class = "still needs it", newer = "0.101.0" },
+  { holds = "2.0.118", holder = "yoke-derive 0.8.2", class = "drops it", newer = "0.8.4" },
+  { holds = "2.0.118", holder = "zbus-lockstep-macros 0.5.2", class = "drops it", newer = "0.8.0" },
+  { holds = "2.0.118", holder = "zbus_macros 5.16.0", class = "drops it", newer = "6.6.0" },
+  { holds = "2.0.118", holder = "zerocopy-derive 0.8.52", class = "still needs it", newer = "0.8.66" },
+  { holds = "2.0.118", holder = "zerofrom-derive 0.1.7", class = "drops it", newer = "0.1.8" },
+  { holds = "2.0.118", holder = "zeroize_derive 1.5.0", class = "latest" },
+  { holds = "2.0.118", holder = "zerovec-derive 0.11.3", class = "drops it", newer = "0.11.7" },
+  { holds = "2.0.118", holder = "zvariant_derive 5.12.0", class = "drops it", newer = "5.15.1" },
+  { holds = "2.0.118", holder = "zvariant_utils 3.4.0", class = "drops it", newer = "4.2.0" },
+]
+
+[[duplicate]]
+crate = "taffy"
+copies = ["0.10.1 from crates.io", "0.13.0 from crates.io", "0.15.1 from crates.io"]
+holders = [
+  { holds = "0.10.1", holder = "i-slint-core 1.17.0", class = "drops it", newer = "1.19.1" },
+  { holds = "0.13.0", holder = "bite-gp-engine-default 1.25.203", class = "latest" },
+  { holds = "0.13.0", holder = "bite-gp-types 1.25.203", class = "latest" },
+]
+
+[[duplicate]]
+crate = "thiserror"
+copies = ["1.0.69 from crates.io", "2.0.18 from crates.io"]
+holders = [
+  { holds = "1.0.69", holder = "calloop 0.13.0", class = "goes with it" },
+  { holds = "1.0.69", holder = "filedescriptor 0.8.3", class = "latest" },
+  { holds = "1.0.69", holder = "ndk 0.9.0", class = "latest" },
+  { holds = "1.0.69", holder = "redox_users 0.4.6", class = "drops it", newer = "0.5.3" },
+  { holds = "1.0.69", holder = "smithay-client-toolkit 0.19.2", class = "goes with it" },
+  { holds = "1.0.69", holder = "webdriver 0.54.0", class = "latest" },
+]
+
+[[duplicate]]
+crate = "thiserror-impl"
+copies = ["1.0.69 from crates.io", "2.0.18 from crates.io"]
+holders = [
+  { holds = "1.0.69", holder = "thiserror 1.0.69", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "tiny-skia"
+copies = ["0.11.4 from crates.io", "0.12.0 from crates.io"]
+holders = [
+  { holds = "0.11.4", holder = "resvg 0.46.0", class = "goes with it" },
+  { holds = "0.11.4", holder = "sctk-adwaita 0.10.1", class = "drops it", newer = "0.12.0" },
+]
+
+[[duplicate]]
+crate = "tiny-skia-path"
+copies = ["0.11.4 from crates.io", "0.12.0 from crates.io"]
+holders = [
+  { holds = "0.11.4", holder = "tiny-skia 0.11.4", class = "goes with it" },
+  { holds = "0.11.4", holder = "usvg 0.46.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "toml"
+copies = ["0.8.23 from crates.io", "0.9.12+spec-1.1.0 from crates.io", "1.1.2+spec-1.1.0 from crates.io"]
+holders = [
+  { holds = "0.8.23", holder = "cbindgen 0.28.0", class = "goes with it" },
+  { holds = "0.9.12+spec-1.1.0", holder = "cbindgen 0.29.4", class = "latest" },
+]
+
+[[duplicate]]
+crate = "toml_datetime"
+copies = ["0.6.11 from crates.io", "0.7.5+spec-1.1.0 from crates.io", "1.1.1+spec-1.1.0 from crates.io"]
+holders = [
+  { holds = "0.6.11", holder = "toml 0.8.23", class = "goes with it" },
+  { holds = "0.6.11", holder = "toml_edit 0.22.27", class = "goes with it" },
+  { holds = "0.7.5+spec-1.1.0", holder = "toml 0.9.12+spec-1.1.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "toml_edit"
+copies = ["0.22.27 from crates.io", "0.25.12+spec-1.1.0 from crates.io"]
+holders = [
+  { holds = "0.22.27", holder = "toml 0.8.23", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "usvg"
+copies = ["0.46.0 from crates.io", "0.47.0 from crates.io", "0.48.1 from crates.io"]
+holders = [
+  { holds = "0.46.0", holder = "bite-gp-authoring 1.25.203", class = "latest" },
+  { holds = "0.46.0", holder = "resvg 0.46.0", class = "goes with it" },
+  { holds = "0.47.0", holder = "resvg 0.47.0", class = "goes with it" },
+  { holds = "0.47.0", holder = "xilem_masonry 0.4.0", class = "git" },
+]
+
+[[duplicate]]
+crate = "vello"
+copies = ["0.11.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "imaging_vello 0.0.1", class = "drops it", newer = "0.0.3" },
+]
+
+[[duplicate]]
+crate = "vello_common"
+copies = ["0.1.0 from crates.io", "0.2.0 from crates.io"]
+holders = [
+  { holds = "0.1.0", holder = "vello_cpu 0.1.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "vello_cpu"
+copies = ["0.1.0 from crates.io", "0.2.0 from crates.io"]
+holders = [
+  { holds = "0.1.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.37.0" },
+]
+
+[[duplicate]]
+crate = "vello_encoding"
+copies = ["0.11.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "vello 0.8.0", class = "goes with it" },
+  { holds = "0.8.0", holder = "vello_shaders 0.8.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "vello_shaders"
+copies = ["0.11.0 from crates.io", "0.8.0 from crates.io"]
+holders = [
+  { holds = "0.8.0", holder = "vello 0.8.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows"
+copies = ["0.58.0 from crates.io", "0.62.2 from crates.io"]
+holders = [
+  { holds = "0.58.0", holder = "fontique 0.7.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-core"
+copies = ["0.58.0 from crates.io", "0.62.2 from crates.io"]
+holders = [
+  { holds = "0.58.0", holder = "fontique 0.7.0", class = "goes with it" },
+  { holds = "0.58.0", holder = "windows 0.58.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-implement"
+copies = ["0.58.0 from crates.io", "0.60.2 from crates.io"]
+holders = [
+  { holds = "0.58.0", holder = "windows-core 0.58.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-interface"
+copies = ["0.58.0 from crates.io", "0.59.3 from crates.io"]
+holders = [
+  { holds = "0.58.0", holder = "windows-core 0.58.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-result"
+copies = ["0.2.0 from crates.io", "0.4.1 from crates.io"]
+holders = [
+  { holds = "0.2.0", holder = "windows-core 0.58.0", class = "goes with it" },
+  { holds = "0.2.0", holder = "windows-strings 0.1.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-strings"
+copies = ["0.1.0 from crates.io", "0.5.1 from crates.io"]
+holders = [
+  { holds = "0.1.0", holder = "windows-core 0.58.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows-sys"
+copies = ["0.48.0 from crates.io", "0.52.0 from crates.io", "0.59.0 from crates.io", "0.60.2 from crates.io", "0.61.2 from crates.io"]
+holders = [
+  { holds = "0.48.0", holder = "dirs-sys 0.4.1", class = "drops it", newer = "0.5.0" },
+  { holds = "0.52.0", holder = "glutin 0.32.3", class = "latest" },
+  { holds = "0.52.0", holder = "glutin_egl_sys 0.7.1", class = "latest" },
+  { holds = "0.52.0", holder = "winit 0.30.13", class = "goes with it" },
+  { holds = "0.59.0", holder = "rustix 0.38.44", class = "goes with it" },
+  { holds = "0.59.0", holder = "winit-win32 0.31.0-beta.2", class = "drops it", newer = "0.31.0-beta.4" },
+  { holds = "0.59.0", holder = "winreg 0.55.0", class = "still needs it", newer = "0.56.0" },
+  { holds = "0.60.2", holder = "arboard 3.6.1", class = "still needs it", newer = "3.7.0" },
+]
+
+[[duplicate]]
+crate = "windows-targets"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.5 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-sys 0.48.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows 0.58.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-core 0.58.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-result 0.2.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-strings 0.1.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-sys 0.52.0", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-sys 0.59.0", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_aarch64_gnullvm"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_aarch64_msvc"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_i686_gnu"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_i686_gnullvm"
+copies = ["0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_i686_msvc"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_x86_64_gnu"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_x86_64_gnullvm"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "windows_x86_64_msvc"
+copies = ["0.48.5 from crates.io", "0.52.6 from crates.io", "0.53.1 from crates.io"]
+holders = [
+  { holds = "0.48.5", holder = "windows-targets 0.48.5", class = "goes with it" },
+  { holds = "0.52.6", holder = "windows-targets 0.52.6", class = "goes with it" },
+]
+
+[[duplicate]]
+crate = "winnow"
+copies = ["0.7.15 from crates.io", "1.0.3 from crates.io"]
+holders = [
+  { holds = "0.7.15", holder = "toml 0.9.12+spec-1.1.0", class = "goes with it" },
+  { holds = "0.7.15", holder = "toml_edit 0.22.27", class = "goes with it" },
+]
