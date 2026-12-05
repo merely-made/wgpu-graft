@@ -15,7 +15,7 @@ A "producer" (Servo, a GL renderer, a video decoder, etc.) renders into a native
 | Linux / Android | GL FBO → Vulkan external memory → wgpu | Implemented |
 | macOS / iOS | IOSurface → Metal texture → wgpu | Implemented |
 | Windows (Vulkan) | GL FBO → Vulkan image (NT handle) → wgpu | Implemented |
-| Windows (DX12) | GL FBO → DX12 shared texture → wgpu | Hardware-verified through the Servo demos |
+| Windows (DX12) | ANGLE D3D11 → shared texture → host GPU snapshot | [Native rotation and fence test](#windows-angle-to-dx12) |
 
 ## Key types
 
@@ -45,6 +45,77 @@ Use `WgpuTextureImporter::import_frame_with_path` to receive the texture and
 the path actually taken. Displaying CPU pixels still uploads them to the
 host device. An epoch cache needs fresh pixels for a CPU snapshot; a reused
 GPU resource notification alone cannot update it.
+
+### Windows ANGLE to DX12
+
+On the source candidate, Surfman and the host DX12 device must use the same
+adapter. Graft rotates through three shared textures for the current size.
+ANGLE signals a fence after writing a slot. The host queue waits for that
+signal, copies the pixels into the texture you receive, and signals when it
+has finished reading. You can keep or clone that texture, including across
+resize. Asking for bottom-left pixels skips the flip, not the copy.
+
+If all three slots are still in use, `import_frame` returns
+`InteropError::GpuFramePoolBusy`. Keep showing the previous texture and try
+again on a later frame. Both `GpuOnly` and `PreferGpu` report this condition
+instead of blocking or switching to CPU readback. After warm-up the shared
+textures and their DX12 imports are reused; each returned snapshot still has
+its own storage. Import before the producer paints again: a
+`GlFramebufferSource` identifies the live framebuffer, not a saved frame.
+
+`SurfmanFrameProducer::export_dx12_shared_texture` is a separate, slow path.
+A raw handle has no way to report the receiver's last read, so each export
+finishes its GL copy and returns a separate allocation.
+
+#### Ship ANGLE with a downstream Windows executable
+
+Build the runtime from crates.io with a Windows-only dependency in the app.
+This is the dependency the Servo demos use; it does not require a Graft
+checkout or checked-in DLLs. On MSVC, configure `LIBCLANG_PATH` to the desktop
+LLVM `bin` directory if mozangle cannot find a suitable `libclang.dll`.
+
+```toml
+[target.'cfg(windows)'.dependencies]
+mozangle = { version = "0.7", features = ["build_dlls"] }
+```
+
+From the app's Cargo package directory, build and stage both DLLs from the
+same mozangle build next to the executable. Cargo's messages give the actual
+paths even with a custom target directory or separate build directory. For a
+release build, add `--release` to the same command.
+
+```powershell
+$app = 'your-app' # Cargo binary target name
+$messages = @(cargo build --bin $app --message-format=json-render-diagnostics |
+    ForEach-Object { ConvertFrom-Json -InputObject $_ })
+if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed' }
+
+$angle = @($messages | Where-Object {
+    $_.reason -eq 'build-script-executed' -and $_.package_id -match '#mozangle@0\.7\.'
+})
+$binary = @($messages | Where-Object {
+    $_.reason -eq 'compiler-artifact' -and $_.executable -and $_.target.name -eq $app
+})
+if ($angle.Count -ne 1 -or $binary.Count -ne 1) {
+    throw 'Expected one mozangle build and one app executable'
+}
+$exe = $binary[0].executable
+$exeDir = Split-Path -Parent $exe
+foreach ($dll in 'libEGL.dll', 'libGLESv2.dll') {
+    Copy-Item -LiteralPath (Join-Path $angle[0].out_dir $dll) -Destination $exeDir -Force -ErrorAction Stop
+}
+& $exe
+```
+
+Distribute the executable and the two files together. An app-local pair
+does not require adding an ANGLE directory to the user's `PATH`.
+
+To run the native check on Windows, put the matching ANGLE `libEGL.dll` and
+`libGLESv2.dll` on `PATH`, then run:
+
+```sh
+cargo test -p grafting --lib angle_rotation_fences_held_frames_exhaustion_reuse_and_resize -- --ignored --nocapture
+```
 
 ## Native resource ownership
 

@@ -121,32 +121,34 @@ the claim drops.
 
 ### P4. Servo two-way GPU ordering fence
 
-The shared GL/DX12 allocation's producer blit normally omits completion before
-wgpu normalization, and normalization has no explicit wait before the next
-shared-source write. `Existing` stays the default; `Both` in
-`DiagnosticGpuSync` is a completion diagnostic, not the fence path.
+**Windows ANGLE done-check (2026-12-05).** The former single allocation has
+been replaced with three staging slots, each opened once on the same DX12
+adapter. D3D11 signals after the GL blit and flush. The host queue waits,
+copies or flips the source into an independent texture, returns the source to
+COMMON and signals its fence. Reuse requires both release of the exact slot
+and completion of its last GPU use. `DiagnosticGpuSync::Existing` uses this
+path; explicit completion waits remain diagnostics. Raw-handle export remains
+a slow, one-shot allocation because that API has no receiver release signal.
 
-Implement two-way producer/read/reuse ordering: D3D11 waits before shared-source
-overwrite and signals after the GL blit and flush; the host D3D12 queue waits
-before normalization and signals after its exact submission, through a
-default-compatible source callback bound to the exact allocation rather than the
-latest cache slot. Done when actual descriptor support, checked fence values,
-precise errors and partial-handoff retirement are validated; all in-flight
-texture and fence ownership survives resize and shutdown; and repeated pixel
-controls plus lifecycle and failure behavior pass before the fence path is
-adopted.
+The [Windows native test](../grafting/src/surfman_gl/windows_dx12_shared/tests.rs)
+on O-PC's RTX 4060 Laptop GPU painted three distinct 16×16 ANGLE frames on
+wgpu 28, 29, 30 and 31.
+Both GPU transfer modes reported backpressure at exhaustion. Holding the DX12
+queue blocked reuse after release; opening the gate made only the released
+slot available. Across 25 reuses the shared allocation, DX12 texture-open and
+producer CPU-wait counts stayed at 3, 3 and 0. The test checked
+whole-frame pixels, including a retained 16×16 frame after a 24×20 resize,
+and checked both top-left and unflipped bottom-left host output. An injected
+failed read retired its slot instead of recycling it. Two one-shot raw exports
+kept their distinct pixels on a second host device after producer drop. This qualifies
+the Graft import path, not the separate Servo demo gates below.
 
-**Windows ANGLE done-check (2026-12-05).** The Surfman GL import cache in
-`grafting/src/surfman_gl/windows_dx12_shared.rs` has one size-keyed shared
-texture today. A passing generic DX12 fence test does not exercise that cache.
-Rotate through reusable slots; import each destination once per allocation.
-Hold several differently marked ANGLE frames at once, then verify their pixels
-while production continues. When all slots are held, return backpressure.
-Release one and verify that only that slot becomes reusable after its consumer
-fence value completes. Repeat across resize, retaining an old-size frame.
-Count allocations, handle opens and CPU waits after warm-up. Neither forced GL
-completion nor a CPU readback counts as the fast path. Label retained
-synchronous GL fallbacks **slow**; GPU-only must refuse a CPU fallback.
+**Downstream DLL check (2026-12-05).** A separate Windows app built against
+crates.io `grafting` 0.6.2 and `mozangle` 0.7.1. Using the
+[consumer recipe](../grafting/README.md#ship-angle-with-a-downstream-windows-executable),
+it loaded both ANGLE DLLs from beside its executable with only Windows system
+directories on `PATH`. All 64 imported pixels matched. This verifies runtime
+acquisition with the published crate, independently of the new fence code.
 
 ### P5. Servo consumer gates
 

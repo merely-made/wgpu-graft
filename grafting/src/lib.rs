@@ -267,7 +267,7 @@ impl HostWgpuContext {
 /// defect was caused by ordering. Other backends reject these controls.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DiagnosticGpuSync {
-    /// Preserve the existing import behavior.
+    /// Use the production path without diagnostic completion waits.
     #[default]
     Existing,
     /// Finish the GL shared-texture blit before wgpu reads that texture.
@@ -1061,10 +1061,21 @@ impl WgpuTextureImporter {
                     path = TransferPath::Cpu;
                     read_cpu()
                 } else {
-                    let gpu = source.importer.import_into(&source, &self.host, options);
+                    let mut host_read_started = false;
+                    let gpu = source.importer.import_with_host_read(
+                        &source,
+                        &self.host,
+                        options,
+                        &mut |imported, return_to_common| {
+                            host_read_started = true;
+                            self.finish_gl_import(imported, options, return_to_common)
+                        },
+                    );
                     match gpu {
+                        Err(InteropError::GpuFramePoolBusy) => Err(InteropError::GpuFramePoolBusy),
                         Err(gpu_error)
                             if options.transfer == FrameTransfer::PreferGpu
+                                && !host_read_started
                                 && options.diagnostic_gpu_sync == DiagnosticGpuSync::Existing =>
                         {
                             match read_cpu() {
@@ -1092,21 +1103,35 @@ impl WgpuTextureImporter {
             NativeFrame::Dx12SharedTexture(frame) => import_dx12_shared_frame(frame, &self.host),
         }?;
 
-        // The GL-producer paths return a texture that ALIASES the producer's
-        // live surface (bottom-left origin, no copy). When normalization is
-        // requested (the default), blit it into a fresh, host-owned top-left
-        // `Rgba8Unorm` texture. This both corrects orientation and decouples the
-        // consumer from the producer's in-place rendering — sampling the live
-        // alias across frames otherwise races with the producer and flickers.
-        // Paths that already return a normalized top-left texture (Metal) are
-        // left untouched.
         #[cfg(feature = "gl")]
-        let imported = if options.normalize_origin && imported.origin == TextureOrigin::BottomLeft {
-            let (texture, submission) = self.normalizer.normalize_with_submission(
+        let imported = self.finish_gl_import(imported, options, false)?;
+
+        self.synchronizer
+            .consumer_ready(&imported, imported.consumer_sync)?;
+        Ok((imported, path))
+    }
+
+    #[cfg(feature = "gl")]
+    fn finish_gl_import(
+        &self,
+        imported: ImportedTexture,
+        options: &ImportOptions,
+        return_to_common: bool,
+    ) -> Result<ImportedTexture, InteropError> {
+        if return_to_common && self.host.backend != InteropBackend::Dx12 {
+            return Err(InteropError::InvalidFrame("COMMON-state handoff requires DX12"));
+        }
+        let flip = options.normalize_origin && imported.origin == TextureOrigin::BottomLeft;
+        // A leased alias is never returned to the caller, even if it requested
+        // bottom-left pixels. The copy is the only host read of the alias.
+        if flip || return_to_common {
+            let (texture, submission) = self.normalizer.snapshot_with_submission(
                 &self.host.device,
                 &self.host.queue,
                 &imported.texture,
                 imported.size,
+                flip,
+                return_to_common,
             );
             let submission = submission.ok_or(InteropError::InvalidFrame(
                 "native normalization submission did not start",
@@ -1123,19 +1148,19 @@ impl WgpuTextureImporter {
                     })
                     .map_err(InteropError::NormalizationCompletion)?;
             }
-            ImportedTexture {
+            Ok(ImportedTexture {
                 texture,
                 format: wgpu::TextureFormat::Rgba8Unorm,
-                origin: TextureOrigin::TopLeft,
+                origin: if flip {
+                    TextureOrigin::TopLeft
+                } else {
+                    imported.origin
+                },
                 ..imported
-            }
+            })
         } else {
-            imported
-        };
-
-        self.synchronizer
-            .consumer_ready(&imported, imported.consumer_sync)?;
-        Ok((imported, path))
+            Ok(imported)
+        }
     }
 }
 
@@ -1242,6 +1267,20 @@ pub trait GlFramebufferSourceImpl {
         host: &HostWgpuContext,
         options: &ImportOptions,
     ) -> Result<ImportedTexture, InteropError>;
+
+    /// Run the importer-provided host read between a producer's acquire and
+    /// release. Existing sources need no extra handoff. A DX12 source that
+    /// passes `true` requests an independent GPU snapshot and a transition of
+    /// its exact source texture back to COMMON in that same submission.
+    fn import_with_host_read(
+        &self,
+        frame: &GlFramebufferSource,
+        host: &HostWgpuContext,
+        options: &ImportOptions,
+        read: &mut dyn FnMut(ImportedTexture, bool) -> Result<ImportedTexture, InteropError>,
+    ) -> Result<ImportedTexture, InteropError> {
+        read(self.import_into(frame, host, options)?, false)
+    }
 }
 
 fn import_vulkan_external_image(

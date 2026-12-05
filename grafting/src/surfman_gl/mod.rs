@@ -46,8 +46,6 @@ pub struct SurfmanFrameProducer {
     generation: Cell<u64>,
     #[cfg(target_os = "windows")]
     angle_dx12_shared: Rc<windows_dx12_shared::AngleDx12SharedCache>,
-    #[cfg(target_os = "windows")]
-    angle_dx12_export: Rc<windows_dx12_shared::AngleDx12ExportCache>,
 }
 
 #[cfg_attr(target_os = "windows", allow(dead_code))]
@@ -76,9 +74,7 @@ impl SurfmanFrameProducer {
             size: Rc::new(Cell::new(initial_size)),
             generation: Cell::new(0),
             #[cfg(target_os = "windows")]
-            angle_dx12_shared: Rc::new(windows_dx12_shared::AngleDx12SharedCache::new()),
-            #[cfg(target_os = "windows")]
-            angle_dx12_export: Rc::new(windows_dx12_shared::AngleDx12ExportCache::new()),
+            angle_dx12_shared: Rc::default(),
         }
     }
 
@@ -95,7 +91,8 @@ impl SurfmanFrameProducer {
     }
 
     /// Export the current frame as a cross-device D3D12 shared texture
-    /// (Windows + ANGLE-D3D11 only).
+    /// (Windows + ANGLE-D3D11 only). This slow compatibility path completes
+    /// the GL blit synchronously and exports a new immutable allocation.
     ///
     /// For consumers that own their own wgpu DX12 device and only expose it on
     /// the render thread (so they cannot run the same-device GL import). Paint
@@ -109,14 +106,14 @@ impl SurfmanFrameProducer {
         device
             .make_context_current(&mut context)
             .map_err(|err| InteropError::Surfman(format!("{err:?}")))?;
-        let bound_fbo = windows::surface_fbo(&device, &context);
+        let size = self.size.get();
+        let bound_fbo = checked_surface_fbo(&device, &context, size)?;
         windows_dx12_shared::export_current_frame(
-            &self.angle_dx12_export,
             &device,
             &mut context,
             &self.context.glow_gl,
             bound_fbo,
-            self.size.get(),
+            size,
             self.generation.get(),
         )
     }
@@ -148,21 +145,35 @@ impl FrameProducer for SurfmanFrameProducer {
     }
 }
 
+fn checked_surface_fbo(
+    device: &surfman::Device,
+    context: &surfman::Context,
+    size: PhysicalSize<u32>,
+) -> Result<u32, InteropError> {
+    let surface = device
+        .context_surface_info(context)
+        .map_err(|error| InteropError::Surfman(format!("query bound Surfman surface: {error:?}")))?
+        .ok_or(InteropError::InvalidFrame("no bound Surfman surface to import"))?;
+    if u32::try_from(surface.size.width).ok() != Some(size.width)
+        || u32::try_from(surface.size.height).ok() != Some(size.height)
+    {
+        return Err(InteropError::InvalidFrame(
+            "Surfman surface changed size before import",
+        ));
+    }
+    Ok(surface.framebuffer_object.map_or(0, |fbo| fbo.0.get()))
+}
+
 impl GlFramebufferSourceImpl for SurfmanGlFrameSource {
     fn read_cpu(&self, _frame: &GlFramebufferSource) -> Result<crate::CpuRgbaFrame, InteropError> {
         self.context
             .make_current()
             .map_err(|e| InteropError::Surfman(format!("{e:?}")))?;
-        let surface = self
-            .context
-            .device
-            .borrow()
-            .context_surface_info(&self.context.context.borrow())
-            .map_err(|error| InteropError::Surfman(format!("{error:?}")))?
-            .ok_or(InteropError::InvalidFrame(
-                "no bound Surfman surface to read",
-            ))?;
-        let fbo = surface.framebuffer_object.map_or(0, |f| f.0.get());
+        let fbo = checked_surface_fbo(
+            &self.context.device.borrow(),
+            &self.context.context.borrow(),
+            self.size,
+        )?;
         crate::CpuRgbaFrame::read_gl(&self.context.glow_gl, fbo, self.size, self.generation)
     }
 
@@ -184,7 +195,7 @@ impl GlFramebufferSourceImpl for SurfmanGlFrameSource {
 
             #[cfg(target_os = "windows")]
             InteropBackend::Dx12 => {
-                windows::import_current_frame_dx12(self, _frame, host, _options)
+                windows::import_current_frame_dx12(self, _frame, host)
             }
 
             #[cfg(not(target_os = "windows"))]
@@ -197,6 +208,21 @@ impl GlFramebufferSourceImpl for SurfmanGlFrameSource {
             _ => Err(InteropError::Unsupported(
                 UnsupportedReason::HostBackendMismatch,
             )),
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn import_with_host_read(
+        &self,
+        frame: &GlFramebufferSource,
+        host: &HostWgpuContext,
+        options: &ImportOptions,
+        read: &mut dyn FnMut(ImportedTexture, bool) -> Result<ImportedTexture, InteropError>,
+    ) -> Result<ImportedTexture, InteropError> {
+        if host.backend == InteropBackend::Dx12 {
+            windows::import_dx12_with_host_read(self, frame, host, options, read)
+        } else {
+            read(self.import_into(frame, host, options)?, false)
         }
     }
 }

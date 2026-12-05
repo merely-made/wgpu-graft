@@ -70,9 +70,10 @@ before building Servo/mozangle.
 
 ## Windows: ANGLE DLLs
 
-Servo requires ANGLE on Windows. The `mozangle` crate builds `libEGL.dll` and `libGLESv2.dll` during compilation, but they may not end up next to the executable — especially when using a custom `CARGO_TARGET_DIR`.
-
-Find them in `target/debug/build/mozangle-*/out/` and copy to your target's `debug/` directory.
+Servo uses ANGLE on Windows. The demos enable `mozangle/build_dlls` and stage
+`libEGL.dll` and `libGLESv2.dll` for standalone execution. For your own app,
+use the [app-local ANGLE staging recipe](../grafting/README.md#ship-angle-with-a-downstream-windows-executable)
+to get the matching pair and executable paths from the same Cargo build.
 
 ## What to validate
 

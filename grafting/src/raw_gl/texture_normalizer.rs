@@ -162,15 +162,28 @@ impl ImportedTextureNormalizer {
         source_texture: &wgpu::Texture,
         size: PhysicalSize<u32>,
     ) -> (wgpu::Texture, Option<wgpu::SubmissionIndex>) {
+        self.snapshot_with_submission(device, queue, source_texture, size, true, false)
+    }
+
+    pub(crate) fn snapshot_with_submission(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        source_texture: &wgpu::Texture,
+        size: PhysicalSize<u32>,
+        flip: bool,
+        return_to_common: bool,
+    ) -> (wgpu::Texture, Option<wgpu::SubmissionIndex>) {
+        let extent = wgpu::Extent3d {
+            width: size.width,
+            height: size.height,
+            depth_or_array_layers: 1,
+        };
         let output = device.create_texture(&wgpu::TextureDescriptor {
             #[cfg(feature = "wgpu-31")]
             texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
             label: Some("normalized-imported-frame"),
-            size: wgpu::Extent3d {
-                width: size.width,
-                height: size.height,
-                depth_or_array_layers: 1,
-            },
+            size: extent,
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -181,10 +194,50 @@ impl ImportedTextureNormalizer {
             // RENDER_ATTACHMENT because the normalize pass renders into it.
             usage: wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::RENDER_ATTACHMENT
-                | wgpu::TextureUsages::COPY_SRC,
+                | wgpu::TextureUsages::COPY_SRC
+                | if flip {
+                    wgpu::TextureUsages::empty()
+                } else {
+                    wgpu::TextureUsages::COPY_DST
+                },
             view_formats: &[],
         });
 
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("texture-normalize-encoder"),
+        });
+        if flip {
+            self.encode_flip(device, &mut encoder, source_texture, &output);
+        } else {
+            encoder.copy_texture_to_texture(
+                source_texture.as_image_copy(),
+                output.as_image_copy(),
+                extent,
+            );
+        }
+        if return_to_common {
+            // DX12 maps wgpu PRESENT to COMMON. Release the shared source
+            // in the same submission as its last read, before the native signal.
+            encoder.transition_resources(
+                std::iter::empty(),
+                std::iter::once(wgpu::TextureTransition {
+                    texture: source_texture,
+                    selector: None,
+                    state: wgpu::TextureUses::PRESENT,
+                }),
+            );
+        }
+        let submission = crate::wgpu_compat::submit(queue, encoder.finish());
+        (output, submission)
+    }
+
+    fn encode_flip(
+        &self,
+        device: &wgpu::Device,
+        encoder: &mut wgpu::CommandEncoder,
+        source_texture: &wgpu::Texture,
+        output: &wgpu::Texture,
+    ) {
         let source_view = source_texture.create_view(&wgpu::TextureViewDescriptor::default());
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("texture-normalize-bind-group"),
@@ -202,10 +255,6 @@ impl ImportedTextureNormalizer {
         });
 
         let target_view = output.create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("texture-normalize-encoder"),
-        });
-
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("texture-normalize-pass"),
@@ -227,8 +276,5 @@ impl ImportedTextureNormalizer {
             pass.set_bind_group(0, &bind_group, &[]);
             pass.draw(0..3, 0..1);
         }
-
-        let submission = crate::wgpu_compat::submit(queue, encoder.finish());
-        (output, submission)
     }
 }

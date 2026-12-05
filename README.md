@@ -20,6 +20,9 @@ GUI frameworks. Derived from the
   makes the choice before the page swaps its framebuffer.
 - GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
   waits for the GPU and is also a slow path, even though it transfers GPU storage.
+- On Windows, the candidate [ANGLE-to-DX12 path](grafting/README.md#windows-angle-to-dx12)
+  rotates three shared textures. A GPU fence protects each slot; the texture
+  returned to the host keeps its pixels when that slot is reused or resized.
 - Servo demos and the adapter use the crates.io `servo` 0.8.0 release (2026-11-07),
   with Surfman 0.14, gleam 0.15 and glow 0.17 read from its manifests. The
   runtime receipts below predate the bump and describe Servo 0.7.0
@@ -81,8 +84,10 @@ checks each root demo in its own Cargo graph; pass `-IncludeIced` for the
 adjacent Iced workspace, or `-CargoCommand build` to compile and link the
 binaries. The minimum parallelism is `-Jobs 2` because WebRender's shader
 optimizer needs a jobserver worker. The former CI also set
-`AWS_LC_SYS_NO_ASM=1`, but kept NASM installed for the remaining aws-lc paths. ANGLE DLLs are built and
-copied next to the binary automatically. Rust is pinned at 1.97.1.
+`AWS_LC_SYS_NO_ASM=1`, but kept NASM installed for the remaining aws-lc paths.
+The demos build the ANGLE DLLs from crates.io and copy them next to the
+executable. [Use the same DLLs in your own Windows app](grafting/README.md#ship-angle-with-a-downstream-windows-executable).
+Rust is pinned at 1.97.1.
 Bounded smoke run: `pwsh -File scripts/smoke-demo.ps1`. It requires a GPU
 imported pixel receipt, a page-observed click, and a resized imported frame.
 

@@ -67,6 +67,10 @@ pub enum InteropError {
     #[error("invalid frame: {0}")]
     InvalidFrame(&'static str),
 
+    /// A bounded GPU frame pool is still in use; retry on a later frame.
+    #[error("GPU frame pool is busy")]
+    GpuFramePoolBusy,
+
     /// The synchronizer received a [`SyncMechanism`] it does not handle.
     #[error("unsupported synchronization mechanism: {0:?}")]
     UnsupportedSynchronization(SyncMechanism),
