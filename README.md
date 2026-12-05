@@ -18,6 +18,8 @@ GUI frameworks. Derived from the
   [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
   can supply CPU pixels; the [Servo adapter](servo-wgpu-interop-adapter/)
   makes the choice before the page swaps its framebuffer.
+- GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
+  waits for the GPU and is also a slow path, even though it transfers GPU storage.
 - Servo demos and the adapter use the crates.io `servo` 0.8.0 release (2026-11-07),
   with Surfman 0.14, gleam 0.15 and glow 0.17 read from its manifests. The
   runtime receipts below predate the bump and describe Servo 0.7.0

@@ -31,6 +31,9 @@ A "producer" (Servo, a GL renderer, a video decoder, etc.) renders into a native
 
 ## Choose how pixels reach the host
 
+GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
+waits for the GPU and is also a slow path, even though it transfers GPU storage.
+
 Set `ImportOptions::transfer` to `FrameTransfer::GpuOnly` to forbid CPU
 readback, or to `CpuOnly` to require CPU pixels. The default, `PreferGpu`,
 tries GPU sharing first. Raw GL and Surfman producers can read their own

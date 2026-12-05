@@ -136,6 +136,18 @@ texture and fence ownership survives resize and shutdown; and repeated pixel
 controls plus lifecycle and failure behavior pass before the fence path is
 adopted.
 
+**Windows ANGLE done-check (2026-12-05).** The Surfman GL import cache in
+`grafting/src/surfman_gl/windows_dx12_shared.rs` has one size-keyed shared
+texture today. A passing generic DX12 fence test does not exercise that cache.
+Rotate through reusable slots; import each destination once per allocation.
+Hold several differently marked ANGLE frames at once, then verify their pixels
+while production continues. When all slots are held, return backpressure.
+Release one and verify that only that slot becomes reusable after its consumer
+fence value completes. Repeat across resize, retaining an old-size frame.
+Count allocations, handle opens and CPU waits after warm-up. Neither forced GL
+completion nor a CPU readback counts as the fast path. Label retained
+synchronous GL fallbacks **slow**; GPU-only must refuse a CPU fallback.
+
 ### P5. Servo consumer gates
 
 Each lands with its own receipt; record it here.
@@ -214,7 +226,40 @@ asynchronous event model and capability truth.
 
   Links: area release · plans triplet_release · summary 0.6.1 stays published with its break recorded; the next Graft publish is 0.7.0.
 
+- **D4, 2026-12-05 (refines P4 and the Windows Weld gate):** use rotating
+  textures and a fence for Graft's ANGLE path. In Weld, keep the CEF source
+  wait inside the Windows paint callback. Eliminate steady-state destination
+  texture allocation, reopening the destination handle, and host-thread waits.
+  See `wgpu-weld/design_docs/2026-12-04_cef156_delivery_plan.md`.
+
 ## Findings
+
+### 2026-12-05: boundaries for the Graft lane
+
+- **Registry:** the published `webcue 0.2.0` manifest has three uncapped
+  lower bounds. Published `wgpu-cue 0.1.4` requires exactly wgpu 30.0.1;
+  Graft's 30 row starts at 30.0.2. Test the packaged consumer, not just the
+  workspace. Published `welding 0.15.0` already bounds CEF; the next Weld
+  range is `>=154.5.0, <157.0.0`. Neither 157 nor 158 is qualified.
+- **Weld owns the CEF callback.** macOS and Linux must copy from CEF-owned
+  storage before returning from paint; keeping the native handle is not a
+  snapshot. Full-frame tearing controls now exercise that fix. Panic
+  containment belongs at every callback boundary with a safe return value,
+  not at browser startup.
+- **Unsafe and CI:** the supplied audit counted SAFETY comments for 4/53
+  welding, 133/588 scrying and 37/159 grafting unsafe blocks. Those are
+  historical counts, not a recount of current main. Review each block for
+  handle ownership, lifetime, thread affinity and synchronization; record
+  why its caller satisfies the preconditions. The private fleet now watches
+  Weld, Scry and cue, not Graft. Graft's manual native results do not
+  constitute continuous CI; keep GitHub Actions off.
+- **Linux and performance:** WPE is Scry's primary Linux backend for native
+  GPU frames; WebKitGTK 6 is an alternative with JavaScript-synthesized,
+  untrusted input. This is a backend recommendation, not a change to feature
+  defaults. Scry already defaults to overlay on macOS. Attribute the reported
+  Genet-path 60 Hz miss to that engine path; the separate Scry/Weld timing
+  runs do not measure Genet or establish cue's own throughput ceiling.
+
 
 - 2026-12-04: crates.io has 0.6.2, including shared DX12 storage. The
   November 13 source cut `db9d6be` set `grafting` 0.6.3 and
