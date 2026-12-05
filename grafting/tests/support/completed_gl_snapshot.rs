@@ -130,6 +130,11 @@ pub(super) fn verify_completed_snapshot() {
         ),
         (
             producer.export_dmabuf_frame().unwrap(),
+            &host,
+            grafting::FrameTransfer::PreferGpu,
+        ),
+        (
+            producer.export_dmabuf_frame().unwrap(),
             importer.host(),
             grafting::FrameTransfer::PreferGpu,
         ),
@@ -148,6 +153,8 @@ pub(super) fn verify_completed_snapshot() {
         gl.flush();
     }
     let start = Instant::now();
+    let native_foreign_import = cfg!(graft_wgpu_30_plus);
+    let mut preferred_texture = None;
     for (snapshot, destination, policy) in &mut host_snapshots {
         let result = loop {
             match snapshot.try_import_frame(destination, *policy) {
@@ -159,11 +166,14 @@ pub(super) fn verify_completed_snapshot() {
             }
             std::thread::sleep(Duration::from_millis(1));
         };
-        if destination.backend != host.backend && *policy == grafting::FrameTransfer::GpuOnly {
+        let compatible = destination.backend == host.backend;
+        if *policy == grafting::FrameTransfer::GpuOnly && !compatible {
             assert!(result.is_err(), "strict GPU accepted an unusable host");
+        } else if *policy == grafting::FrameTransfer::GpuOnly && !native_foreign_import {
+            assert_foreign_queue_refusal(result.map(|_| ()));
         } else {
             let (texture, path) = result.unwrap().unwrap();
-            let expected = if destination.backend == host.backend {
+            let expected = if compatible && native_foreign_import {
                 grafting::TransferPath::Gpu
             } else {
                 grafting::TransferPath::Cpu
@@ -173,6 +183,9 @@ pub(super) fn verify_completed_snapshot() {
                 readback_rgba(&host.device, &host.queue, &texture.texture, WIDTH, HEIGHT),
                 cpu_pixels
             );
+            if compatible && *policy == grafting::FrameTransfer::PreferGpu {
+                preferred_texture = Some(texture.texture);
+            }
         }
     }
     drop(host_snapshots);
@@ -215,8 +228,13 @@ pub(super) fn verify_completed_snapshot() {
         grafting::vulkan_dmabuf::VulkanDmaBufQueueOwnership::Foreign,
     )
     .unwrap();
-    let texture =
-        grafting::vulkan_dmabuf::import_dmabuf(descriptor, &host).expect("native Vulkan import");
+    let direct_import = grafting::vulkan_dmabuf::import_dmabuf(descriptor, &host);
+    let texture = if native_foreign_import {
+        direct_import.expect("native Vulkan import")
+    } else {
+        assert_foreign_queue_refusal(direct_import.map(|_| ()));
+        preferred_texture.expect("PreferGpu retained the CPU upload")
+    };
     drop(pending);
     drop(producer);
     let mut surface = context.unbind_surface().unwrap().unwrap();
@@ -229,7 +247,10 @@ pub(super) fn verify_completed_snapshot() {
     // The producer, GL snapshot, EGLImage and exported descriptor custody are
     // now gone. Read only the consumer allocation on the hardware Vulkan queue.
     let pixels = readback_rgba(&host.device, &host.queue, &texture, WIDTH, HEIGHT);
-    assert_eq!(pixels, cpu_pixels, "CPU and GPU deliveries disagree");
+    assert_eq!(
+        pixels, cpu_pixels,
+        "completed snapshot changed after release"
+    );
     for (x, y, expected) in [
         (8, 8, [0, 0, 255, 255]),
         (WIDTH - 8, 8, [128, 0, 0, 128]),
@@ -246,4 +267,16 @@ pub(super) fn verify_completed_snapshot() {
     host.device
         .poll(wgpu::PollType::wait_indefinitely())
         .expect("test cleanup");
+}
+
+fn assert_foreign_queue_refusal(result: Result<(), grafting::InteropError>) {
+    let Err(grafting::InteropError::Vulkan(reason)) = result else {
+        panic!("expected the foreign-queue version refusal, got {result:?}");
+    };
+    assert_eq!(
+        reason,
+        "foreign-queue DMABUF import requires wgpu 30 so the established \
+         RESOURCE state can be registered at the HAL boundary"
+    );
+    eprintln!("foreign-queue DMA-BUF refused: {reason}");
 }

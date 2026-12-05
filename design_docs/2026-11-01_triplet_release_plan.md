@@ -294,6 +294,17 @@ asynchronous event model and capability truth.
 
 ## Progress
 
+- 2026-12-05: qualify `grafting` 0.6.3 on its own before publishing; this
+  does not release the Servo bridge, Weld or Scry. For this cut, test the
+  archive on Windows DX12, Fedora RADV and both Apple Silicon and Intel
+  Metal. After upload, verify Weld and Scry against the registry checksum
+  rather than patching their dependency to a local Graft checkout.
+- The first 0.6.3 archive exposed two Linux test errors: the wgpu 28 test
+  used a newer instance API, and the GL snapshot test expected foreign-queue
+  GPU import on wgpu 29. The older APIs can import a host-owned Vulkan image;
+  they cannot register the state acquired from a foreign queue. Keep the
+  native pixel tests on all four majors, checking strict refusal and the
+  completed CPU fallback on 28/29 and GPU acquisition on 30/31.
 - 2026-11-01: cut from the September triplet release plan after a closure audit.
   Its phases 1-6 are marked landed in the archived copy.
 - 2026-11-01: P1 landed (D1): `CHANGELOG.md` gains 0.6.0 and 0.6.1 headings with

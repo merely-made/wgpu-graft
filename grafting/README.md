@@ -48,7 +48,7 @@ GPU resource notification alone cannot update it.
 
 ### Windows ANGLE to DX12
 
-On the source candidate, Surfman and the host DX12 device must use the same
+Surfman and the host DX12 device must use the same
 adapter. Graft rotates through three shared textures for the current size.
 ANGLE signals a fence after writing a slot. The host queue waits for that
 signal, copies the pixels into the texture you receive, and signals when it
@@ -150,15 +150,21 @@ uses, or the imported texture will not share a device.
 ```toml
 [dependencies]
 # Example: the host uses wgpu 30 and imports native textures.
-grafting = { version = "0.6.2", default-features = false, features = ["wgpu-30"] }
+grafting = { version = "0.6.3", default-features = false, features = ["wgpu-30"] }
 ```
 
-For a wgpu 28 or 29 host, change that feature to `wgpu-28` or `wgpu-29`.
+For a wgpu 28, 29 or 31 host, use `wgpu-28`, `wgpu-29` or `wgpu-31`.
 Add `surfman` for the GL producer. With default features enabled Graft
-selects wgpu 29 and Surfman. This checkout also has an opt-in `wgpu-31`
-feature; the published 0.6.2 crate does not.
+selects wgpu 29 and Surfman.
 
 ## Completed Linux native snapshots
+
+Importing a completed GL snapshot directly on the Vulkan GPU requires
+wgpu 30 or 31: those versions can register the image state after acquiring
+it from the GL producer's queue. On wgpu 28 and 29, `try_import_frame`
+returns an error for `GpuOnly`; `PreferGpu` copies the snapshot through CPU
+memory instead. This limit does not apply to GPU imports that already belong
+to the host Vulkan queue.
 
 With `surfman` enabled, `SurfmanFrameProducer::export_dmabuf_frame` creates an
 immutable top-left RGBA snapshot in an explicitly linear GBM allocation on the
@@ -167,7 +173,7 @@ polls a GL fence with zero timeout. It yields owned descriptors only after the
 snapshot completes; cancellation releases custody without waiting. This path
 uses EGL DMA-BUF import and GBM, with no guessed layout or CPU pixel readback.
 
-The wgpu-30 host creates its Vulkan device with
+A wgpu 30 or 31 host creates its Vulkan device with
 `vulkan_dmabuf::create_dmabuf_host_context` before constructing its renderers.
 `import_dmabuf` records foreign ownership acquisition through a wgpu-owned raw
 command encoder and retains the image through submission completion. It does

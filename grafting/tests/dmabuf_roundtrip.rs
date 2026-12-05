@@ -168,9 +168,16 @@ fn assert_all_pixels(pixels: &[u8], expected: [u8; 4]) {
 }
 
 fn setup_vulkan_host() -> HostWgpuContext {
-    let mut instance_desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    instance_desc.backends = wgpu::Backends::VULKAN;
-    let instance = wgpu::Instance::new(instance_desc);
+    #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    });
+    #[cfg(not(any(feature = "wgpu-29", graft_wgpu_30_plus)))]
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        ..Default::default()
+    });
     let adapter = instance
         .request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
@@ -180,6 +187,15 @@ fn setup_vulkan_host() -> HostWgpuContext {
         })
         .block_on()
         .expect("no Vulkan adapter available");
+    let info = adapter.get_info();
+    assert!(
+        matches!(
+            info.device_type,
+            wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::DiscreteGpu
+        ),
+        "DMA-BUF round trip requires hardware Vulkan: {info:?}"
+    );
+    eprintln!("DMA-BUF Vulkan adapter: {info:?}");
     let desc = wgpu::DeviceDescriptor {
         label: Some("dmabuf-roundtrip-device"),
         memory_hints: wgpu::MemoryHints::Performance,
