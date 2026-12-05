@@ -134,6 +134,10 @@ struct RawGlImportImpl {
 }
 
 impl GlFramebufferSourceImpl for RawGlImportImpl {
+    fn read_cpu(&self, _frame: &GlFramebufferSource) -> Result<crate::CpuRgbaFrame, InteropError> {
+        crate::CpuRgbaFrame::read_gl(&self.gl, self.source_fbo, self.size, self.generation)
+    }
+
     fn import_into(
         &self,
         _frame: &GlFramebufferSource,

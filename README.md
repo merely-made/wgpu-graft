@@ -8,12 +8,16 @@ adapter sits on top, and ten demos show the embedding pattern across Rust
 GUI frameworks. Derived from the
 [Slint Servo embedding example](https://github.com/slint-ui/slint/tree/master/examples/servo).
 
-## Status (2026-11-11)
+## Status (2026-12-05)
 
-- `grafting` 0.6.0 is the published baseline; `main` carries subsequent compatibility
-  and diagnostic changes. It makes borrowed Metal frame descriptors move-only and carries
-  feature-selected wgpu 28/29/30, including the corrected wgpu-28 Metal arm.
-  wgpu 29 remains the default while the GUI ecosystem straddles majors.
+- `grafting` 0.6.2 is on crates.io. The source candidate adds wgpu 31
+  alongside 28, 29 (default), and 30. Select the same major as your host.
+- On the candidate, use `ImportOptions::transfer` or
+  `ServoFactory::new_with_transfer` to prefer GPU with CPU fallback, require
+  GPU, or require CPU. The strict modes return an error if unavailable.
+  [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
+  can supply CPU pixels; the [Servo adapter](servo-wgpu-interop-adapter/)
+  makes the choice before the page swaps its framebuffer.
 - Servo demos and the adapter use the crates.io `servo` 0.8.0 release (2026-11-07),
   with Surfman 0.14, gleam 0.15 and glow 0.17 read from its manifests. The
   runtime receipts below predate the bump and describe Servo 0.7.0

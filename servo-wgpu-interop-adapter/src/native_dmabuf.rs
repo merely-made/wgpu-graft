@@ -5,6 +5,11 @@
 use super::*;
 use grafting::{NeutralNativeFrame, surfman_gl::PendingDmaBufFrame};
 
+pub(super) enum ReadyFrame {
+    Native(NeutralNativeFrame),
+    Texture(ImportedTexture, grafting::TransferPath),
+}
+
 /// Linux producer that exports completed DMA-BUF snapshots without importing
 /// on a host device or reading pixels through the CPU. Each acquisition polls
 /// once; incomplete GPU work remains private to this producer.
@@ -13,10 +18,19 @@ pub struct ServoDmaBufAdapter {
 }
 impl ServoDmaBufAdapter {
     pub fn new(device: &wgpu::Device, size: PhysicalSize<u32>) -> Result<Self, InteropError> {
+        Self::with_fallback(device, size, None)
+    }
+    pub(super) fn with_fallback(
+        device: &wgpu::Device,
+        size: PhysicalSize<u32>,
+        fallback: Option<HostWgpuContext>,
+    ) -> Result<Self, InteropError> {
         let inner = Rc::new(ServoWgpuRenderingContext::new_for_device(size, device)?);
         Ok(Self {
             context: Rc::new(NativeRenderingContext {
                 inner,
+                cpu_importer: fallback.map(WgpuTextureImporter::new),
+                cpu_frame: RefCell::new(None),
                 pending: RefCell::new(None),
                 error: RefCell::new(None),
             }),
@@ -25,26 +39,57 @@ impl ServoDmaBufAdapter {
     pub fn rendering_context(&self) -> Rc<dyn RenderingContext> {
         self.context.clone()
     }
+    pub(super) fn take_cpu_frame(&self) -> Option<ImportedTexture> {
+        self.context.cpu_frame.borrow_mut().take()
+    }
     pub fn has_pending_frame(&self) -> bool {
         self.context.pending.borrow().is_some()
     }
     pub fn try_acquire_frame(&self) -> Result<Option<NeutralNativeFrame>, InteropError> {
+        self.poll_pending(PendingDmaBufFrame::try_take_frame)
+    }
+    pub(super) fn poll_ready(
+        &self,
+        host: Option<&HostWgpuContext>,
+    ) -> Result<Option<ReadyFrame>, InteropError> {
+        if let Some(cpu) = self.take_cpu_frame() {
+            return Ok(Some(ReadyFrame::Texture(cpu, grafting::TransferPath::Cpu)));
+        }
+        if let Some(host) = host {
+            let policy = if self.context.cpu_importer.is_some() {
+                grafting::FrameTransfer::PreferGpu
+            } else {
+                grafting::FrameTransfer::GpuOnly
+            };
+            self.poll_pending(|frame| frame.try_import_frame(host, policy))
+                .map(|ready| ready.map(|(texture, path)| ReadyFrame::Texture(texture, path)))
+        } else {
+            self.try_acquire_frame().map(|ready| ready.map(ReadyFrame::Native))
+        }
+    }
+    fn poll_pending<T>(
+        &self,
+        take: impl FnOnce(&mut PendingDmaBufFrame) -> Result<Option<T>, InteropError>,
+    ) -> Result<Option<T>, InteropError> {
         if let Some(error) = self.context.error.borrow_mut().take() {
             return Err(error);
         }
         let mut pending = self.context.pending.borrow_mut();
-        let result = match pending.as_mut() {
-            Some(p) => p.try_take_frame()?,
-            None => return Ok(None),
+        let Some(frame) = pending.as_mut() else {
+            return Ok(None);
         };
-        if result.is_some() {
+        let result = take(frame);
+        if !matches!(result, Ok(None)) {
+            // A fence error retires this snapshot; never publish it as complete.
             pending.take();
         }
-        Ok(result)
+        result
     }
 }
 struct NativeRenderingContext {
     inner: Rc<ServoWgpuRenderingContext>,
+    cpu_importer: Option<WgpuTextureImporter>,
+    cpu_frame: RefCell<Option<ImportedTexture>>,
     pending: RefCell<Option<PendingDmaBufFrame>>,
     error: RefCell<Option<InteropError>>,
 }
@@ -60,14 +105,38 @@ impl RenderingContext for NativeRenderingContext {
     }
     fn resize(&self, size: PhysicalSize<u32>) {
         self.pending.borrow_mut().take();
+        self.cpu_frame.borrow_mut().take();
         self.inner.resize(size);
     }
     fn present(&self) {
         self.pending.borrow_mut().take();
         self.error.borrow_mut().take();
-        match self.inner.frame_producer.borrow().export_dmabuf_frame() {
+        self.cpu_frame.borrow_mut().take();
+        let exported = self.inner.frame_producer.borrow().export_dmabuf_frame();
+        match exported {
             Ok(frame) => *self.pending.borrow_mut() = Some(frame),
-            Err(error) => *self.error.borrow_mut() = Some(error),
+            Err(gpu) => {
+                let Some(importer) = &self.cpu_importer else {
+                    *self.error.borrow_mut() = Some(gpu);
+                    self.inner.present_without_wait();
+                    return;
+                };
+                let mut options = ImportOptions::default();
+                options.transfer = grafting::FrameTransfer::CpuOnly;
+                match self
+                    .inner
+                    .acquire_native_frame()
+                    .and_then(|frame| importer.import_frame(frame, &options))
+                {
+                    Ok(texture) => *self.cpu_frame.borrow_mut() = Some(texture),
+                    Err(cpu) => {
+                        *self.error.borrow_mut() = Some(InteropError::BothTransfersFailed {
+                            gpu: Box::new(gpu),
+                            cpu: Box::new(cpu),
+                        })
+                    },
+                }
+            },
         }
         self.inner.present_without_wait();
     }

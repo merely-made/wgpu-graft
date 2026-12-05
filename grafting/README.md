@@ -22,12 +22,26 @@ A "producer" (Servo, a GL renderer, a video decoder, etc.) renders into a native
 - `HostWgpuContext` — wraps the host's `wgpu::Device` and `wgpu::Queue`
 - `NativeFrame` — platform-specific frame produced by the offscreen renderer
 - `ImportedTexture` — the result of importing a `NativeFrame` into wgpu
-- `ImportOptions` — controls import behavior (format, usage flags)
+- `ImportOptions` — controls frame transfer, orientation, and format
 - `CapabilityMatrix` — runtime query of what the current platform/driver supports
 - `InteropBackend` — detected backend (Vulkan, Metal, DX12)
 - `FrameProducer` / `TextureImporter` — traits for the produce/import pipeline
 - `WgpuTextureImporter` — default `TextureImporter` implementation
 - `InteropSynchronizer` — trait for cross-API synchronization policies
+
+## Choose how pixels reach the host
+
+Set `ImportOptions::transfer` to `FrameTransfer::GpuOnly` to forbid CPU
+readback, or to `CpuOnly` to require CPU pixels. The default, `PreferGpu`,
+tries GPU sharing first. Raw GL and Surfman producers can read their own
+framebuffer if GPU sharing fails. A host can also submit packed RGBA pixels as
+`NativeFrame::CpuRgba`. A bare native handle without a producer-side CPU
+reader returns `CpuTransferUnavailable` in CPU-only mode.
+
+Use `WgpuTextureImporter::import_frame_with_path` to receive the texture and
+the path actually taken. Displaying CPU pixels still uploads them to the
+host device. An epoch cache needs fresh pixels for a CPU snapshot; a reused
+GPU resource notification alone cannot update it.
 
 ## Native resource ownership
 

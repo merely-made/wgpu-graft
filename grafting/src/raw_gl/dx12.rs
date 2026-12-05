@@ -18,9 +18,7 @@
 //! Vulkan on Windows, use [`super::windows::import_gl_framebuffer_vulkan_win32`].
 
 use dpi::PhysicalSize;
-use glow::HasContext;
 use std::ffi::c_void;
-use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_HEAP_FLAG_SHARED, D3D12_HEAP_PROPERTIES, D3D12_HEAP_TYPE_DEFAULT, D3D12_RESOURCE_DESC,
     D3D12_RESOURCE_DIMENSION_TEXTURE2D, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
@@ -58,9 +56,9 @@ pub fn import_gl_framebuffer_dx12(
     size: PhysicalSize<u32>,
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
-    use gl::Gles2 as Gl;
 
     unsafe {
+        let api = super::external_copy::entry_points(gl, gl_extension_loader)?;
         let hal_device =
             host.device
                 .as_hal::<wgpu::wgc::api::Dx12>()
@@ -123,88 +121,12 @@ pub fn import_gl_framebuffer_dx12(
             )
             .map_err(|e| InteropError::Dx12(e.to_string()))?;
 
-        // Import the NT handle into GL via GL_EXT_memory_object_win32.
-        let gl_with_extensions = Gl::load_with(|function_name| gl_extension_loader(function_name));
-
-        if !gl_with_extensions.CreateMemoryObjectsEXT.is_loaded()
-            || !gl_with_extensions.ImportMemoryWin32HandleEXT.is_loaded()
-            || !gl_with_extensions.TexStorageMem2DEXT.is_loaded()
-        {
-            let _ = CloseHandle(shared_handle);
-            return Err(InteropError::OpenGl(
-                "GL_EXT_memory_object_win32 not available (ANGLE's D3D11 backend \
-                 does not support external memory extensions — use CPU readback instead)"
-                    .into(),
-            ));
-        }
-
-        let mut memory_object = 0u32;
-        gl_with_extensions.CreateMemoryObjectsEXT(1, &mut memory_object);
-        gl_with_extensions.ImportMemoryWin32HandleEXT(
-            memory_object,
-            alloc_info.SizeInBytes,
-            gl::HANDLE_TYPE_D3D12_RESOURCE_EXT,
-            shared_handle.0 as *mut c_void,
-        );
-
-        // The NT handle has been imported into GL; close our copy.
-        let _ = CloseHandle(shared_handle);
-
-        // Create a GL texture backed by the shared D3D12 memory.
-        let texture = gl.create_texture().map_err(InteropError::OpenGl)?;
-        gl.bind_texture(gl::TEXTURE_2D, Some(texture));
-        gl_with_extensions.TexStorageMem2DEXT(
-            gl::TEXTURE_2D,
-            1,
-            gl::RGBA8,
-            size.width as i32,
-            size.height as i32,
-            memory_object,
-            0,
-        );
-
-        // Blit from the source FBO to the shared texture with a Y-flip so that
-        // the resulting texture has top-left origin.
-        let draw_framebuffer = gl.create_framebuffer().map_err(InteropError::OpenGl)?;
-
-        let read_framebuffer = if source_fbo == 0 {
-            None
-        } else {
-            Some(glow::NativeFramebuffer(
-                std::num::NonZeroU32::new(source_fbo)
-                    .ok_or(InteropError::InvalidFrame("invalid FBO id"))?,
-            ))
-        };
-
-        gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, Some(draw_framebuffer));
-        gl.framebuffer_texture_2d(
-            gl::DRAW_FRAMEBUFFER,
-            gl::COLOR_ATTACHMENT0,
-            gl::TEXTURE_2D,
-            Some(texture),
-            0,
-        );
-
-        gl.bind_framebuffer(gl::READ_FRAMEBUFFER, read_framebuffer);
-        gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, Some(draw_framebuffer));
-        gl.blit_framebuffer(
-            0,
-            0,
-            size.width as i32,
-            size.height as i32,
-            0,
-            size.height as i32, // Y-flip: dst top = src bottom
-            size.width as i32,
-            0,
-            gl::COLOR_BUFFER_BIT,
-            gl::NEAREST,
-        );
-        gl.flush();
-
-        // Clean up GL resources (the D3D12 resource stays alive via COM refcount in wgpu).
-        gl.delete_framebuffer(draw_framebuffer);
-        gl.delete_texture(texture);
-        gl_with_extensions.DeleteMemoryObjectsEXT(1, &memory_object);
+        use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+        let handle = OwnedHandle::from_raw_handle(shared_handle.0 as *mut c_void);
+        super::external_copy::copy(gl, &api, source_fbo, size, false, |object| {
+            api.ImportMemoryWin32HandleEXT(object, alloc_info.SizeInBytes, gl::HANDLE_TYPE_D3D12_RESOURCE_EXT, handle.as_raw_handle());
+            super::external_copy::check_memory_import(gl)
+        })?;
 
         // Wrap the D3D12 resource as a wgpu texture.
         // texture_from_raw is an associated function — no &self needed.

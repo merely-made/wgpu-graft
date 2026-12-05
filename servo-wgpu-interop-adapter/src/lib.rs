@@ -448,8 +448,8 @@ impl RenderingContext for CapturingRenderingContext {
 /// Importing *after* `present()` (post-swap) reads the wrong buffer of the
 /// double-buffered attached swap chain, which alternates blank/stale content
 /// and causes flicker. This mirrors how [`CapturingRenderingContext`] reads for
-/// the CPU path, but avoids CPU readback. Default normalization copies the
-/// imported image into a fresh GPU texture with top-left origin.
+/// the CPU path. GPU transfer avoids CPU readback; the default may instead
+/// read the producer framebuffer if GPU sharing fails.
 ///
 /// Call [`ImportingRenderingContext::take_imported`] after
 /// [`servo::WebView::paint`] and an explicit call to this context's
@@ -460,6 +460,7 @@ pub struct ImportingRenderingContext {
     importer: WgpuTextureImporter,
     options: ImportOptions,
     last_texture: RefCell<Option<ImportedTexture>>,
+    transfer_path: std::cell::Cell<Option<grafting::TransferPath>>,
     last_error: RefCell<Option<InteropError>>,
     diagnostic_failed: std::cell::Cell<bool>,
 }
@@ -481,6 +482,7 @@ impl ImportingRenderingContext {
             importer,
             options,
             last_texture: RefCell::new(None),
+            transfer_path: std::cell::Cell::new(None),
             last_error: RefCell::new(None),
             diagnostic_failed: std::cell::Cell::new(false),
         }
@@ -532,6 +534,7 @@ impl RenderingContext for ImportingRenderingContext {
         // A failed paint must not leave a previous, unconsumed frame available
         // as though it belonged to this paint.
         self.last_texture.borrow_mut().take();
+        self.transfer_path.set(None);
         self.last_error.borrow_mut().take();
         if self.diagnostic_failed.get() {
             *self.last_error.borrow_mut() = Some(InteropError::InvalidFrame(
@@ -560,9 +563,10 @@ impl RenderingContext for ImportingRenderingContext {
         let result = self
             .inner
             .acquire_native_frame()
-            .and_then(|frame| self.importer.import_frame(frame, &self.options));
+            .and_then(|frame| self.importer.import_frame_with_path(frame, &self.options));
         match result {
-            Ok(imported) => {
+            Ok((imported, path)) => {
+                self.transfer_path.set(Some(path));
                 if resize_trace_enabled() {
                     eprintln!("[servo-resize-trace] hook-import generation={} declared={:?} texture={:?}", imported.generation, imported.size, imported.texture.size());
                 }
@@ -609,6 +613,7 @@ impl RenderingContext for ImportingRenderingContext {
 
 pub struct ServoWgpuInteropAdapter {
     importer: WgpuTextureImporter,
+    options: ImportOptions,
     rendering_context: Rc<ServoWgpuRenderingContext>,
     #[cfg(feature = "servo")]
     importing_context: Rc<ImportingRenderingContext>,
@@ -632,23 +637,57 @@ impl ServoWgpuInteropAdapter {
         size: PhysicalSize<u32>,
         diagnostic_gpu_sync: DiagnosticGpuSync,
     ) -> Result<Self, InteropError> {
-        if !cfg!(feature = "servo") && diagnostic_gpu_sync != DiagnosticGpuSync::Existing {
+        let mut options = ImportOptions::default();
+        options.diagnostic_gpu_sync = diagnostic_gpu_sync;
+        Self::new_with_options(device, queue, size, options)
+    }
+
+    /// Apply the host's transfer choice before Servo swaps its GL framebuffer.
+    pub fn new_with_options(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        size: PhysicalSize<u32>,
+        mut options: ImportOptions,
+    ) -> Result<Self, InteropError> {
+        let diagnostic = options.diagnostic_gpu_sync != DiagnosticGpuSync::Existing;
+        if diagnostic && options.transfer == grafting::FrameTransfer::CpuOnly {
+            return Err(InteropError::InvalidFrame(
+                "GPU diagnostics require a GPU transfer",
+            ));
+        }
+        if !cfg!(feature = "servo") && diagnostic {
             return Err(InteropError::InvalidFrame(
                 "Servo GPU synchronization diagnostic requires the Servo present hook",
             ));
         }
         // LUID-match surfman/ANGLE to the host wgpu GPU so the zero-copy shared
         // handle stays on a single GPU (cross-GPU sharing garbles → flicker).
-        let rendering_context = Rc::new(ServoWgpuRenderingContext::new_for_device(size, &device)?);
+        let cpu_context = || {
+            ServoWgpuRenderingContext::new(size)
+                .map_err(|err| InteropError::Surfman(format!("{err:?}")))
+        };
+        let context = match options.transfer {
+            grafting::FrameTransfer::CpuOnly => cpu_context()?,
+            _ => match ServoWgpuRenderingContext::new_for_device(size, &device) {
+                Ok(context) => context,
+                Err(gpu)
+                    if options.transfer == grafting::FrameTransfer::PreferGpu && !diagnostic =>
+                {
+                    // This context need not live on the host GPU. Never try to
+                    // share its buffers across unmatched physical adapters.
+                    options.transfer = grafting::FrameTransfer::CpuOnly;
+                    cpu_context().map_err(|cpu| InteropError::BothTransfersFailed {
+                        gpu: Box::new(gpu),
+                        cpu: Box::new(cpu),
+                    })?
+                },
+                Err(error) => return Err(error),
+            },
+        };
+        let rendering_context = Rc::new(context);
         let importer =
             WgpuTextureImporter::new(HostWgpuContext::new(device.clone(), queue.clone()));
 
-        #[cfg(feature = "servo")]
-        let options = {
-            let mut options = ImportOptions::default();
-            options.diagnostic_gpu_sync = diagnostic_gpu_sync;
-            options
-        };
         #[cfg(feature = "servo")]
         let importing_context = Rc::new(ImportingRenderingContext::with_options(
             rendering_context.clone(),
@@ -658,6 +697,7 @@ impl ServoWgpuInteropAdapter {
 
         Ok(Self {
             importer,
+            options,
             rendering_context,
             #[cfg(feature = "servo")]
             importing_context,
@@ -686,6 +726,12 @@ impl ServoWgpuInteropAdapter {
         self.importing_context.take_imported_result()
     }
 
+    /// How the most recent successful pre-present import crossed into the host.
+    #[cfg(feature = "servo")]
+    pub fn last_transfer_path(&self) -> Option<grafting::TransferPath> {
+        self.importing_context.transfer_path.get()
+    }
+
     pub fn rendering_context_handle(&self) -> Rc<ServoWgpuRenderingContext> {
         self.rendering_context.clone()
     }
@@ -698,12 +744,30 @@ impl ServoWgpuInteropAdapter {
         &self,
         options: &ImportOptions,
     ) -> Result<ImportedTexture, InteropError> {
+        use grafting::{FrameTransfer, UnsupportedReason};
+        let mut options = *options;
+        // A CPU context can use a different physical adapter. An explicit
+        // frame request may narrow the constructor's policy, never widen it.
+        options.transfer = match (self.options.transfer, options.transfer) {
+            (FrameTransfer::CpuOnly, FrameTransfer::GpuOnly) => {
+                return Err(InteropError::Unsupported(
+                    UnsupportedReason::GpuTransferUnavailable,
+                ));
+            },
+            (FrameTransfer::GpuOnly, FrameTransfer::CpuOnly) => {
+                return Err(InteropError::Unsupported(
+                    UnsupportedReason::CpuTransferUnavailable,
+                ));
+            },
+            (FrameTransfer::PreferGpu, requested) => requested,
+            (required, _) => required,
+        };
         let frame = self.rendering_context.acquire_native_frame()?;
-        self.importer.import_frame(frame, options)
+        self.importer.import_frame(frame, &options)
     }
 
     pub fn import_current_frame_default(&self) -> Result<ImportedTexture, InteropError> {
-        self.import_current_frame(&ImportOptions::default())
+        self.import_current_frame(&self.options)
     }
 
     pub fn importer(&self) -> &WgpuTextureImporter {

@@ -149,6 +149,23 @@ impl FrameProducer for SurfmanFrameProducer {
 }
 
 impl GlFramebufferSourceImpl for SurfmanGlFrameSource {
+    fn read_cpu(&self, _frame: &GlFramebufferSource) -> Result<crate::CpuRgbaFrame, InteropError> {
+        self.context
+            .make_current()
+            .map_err(|e| InteropError::Surfman(format!("{e:?}")))?;
+        let surface = self
+            .context
+            .device
+            .borrow()
+            .context_surface_info(&self.context.context.borrow())
+            .map_err(|error| InteropError::Surfman(format!("{error:?}")))?
+            .ok_or(InteropError::InvalidFrame(
+                "no bound Surfman surface to read",
+            ))?;
+        let fbo = surface.framebuffer_object.map_or(0, |f| f.0.get());
+        crate::CpuRgbaFrame::read_gl(&self.context.glow_gl, fbo, self.size, self.generation)
+    }
+
     fn import_into(
         &self,
         _frame: &GlFramebufferSource,

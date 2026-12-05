@@ -4,6 +4,83 @@
 use grafting::{FrameSize, HostWgpuContext, wgpu};
 mod support;
 
+#[test]
+#[ignore = "requires a native host GPU for the final CPU-frame upload"]
+fn transfer_policy_keeps_cpu_uploads_distinct_from_gpu_sharing() {
+    use grafting::{
+        CpuRgbaFrame, FrameTransfer, ImportOptions, InteropError, NativeFrame, TextureOrigin,
+        TransferPath, UnsupportedReason, WgpuTextureImporter,
+    };
+    let backend = if cfg!(target_os = "windows") {
+        wgpu::Backends::DX12
+    } else {
+        wgpu::Backends::METAL
+    };
+    let (host, _) = hosts(backend);
+    let importer = WgpuTextureImporter::new(host.clone());
+    let pixels = || {
+        NativeFrame::CpuRgba(CpuRgbaFrame {
+            size: dpi::PhysicalSize::new(16, 16),
+            pixels: (0..256)
+                .flat_map(|i| {
+                    if i < 128 {
+                        [255, 0, 0, 255]
+                    } else {
+                        [0, 0, 255, 255]
+                    }
+                })
+                .collect(),
+            origin: TextureOrigin::BottomLeft,
+            generation: 3,
+        })
+    };
+    let mut options = ImportOptions::default();
+    options.transfer = FrameTransfer::GpuOnly;
+    assert!(matches!(
+        importer.import_frame_with_path(pixels(), &options),
+        Err(InteropError::Unsupported(
+            UnsupportedReason::GpuTransferUnavailable
+        ))
+    ));
+    for transfer in [FrameTransfer::PreferGpu, FrameTransfer::CpuOnly] {
+        options.transfer = transfer;
+        let (image, path) = importer.import_frame_with_path(pixels(), &options).unwrap();
+        assert_eq!(path, TransferPath::Cpu);
+        let actual = support::read(&host, &image.texture);
+        let expected: Vec<u8> = (0..256)
+            .flat_map(|i| {
+                if i < 128 {
+                    [0, 0, 255, 255]
+                } else {
+                    [255, 0, 0, 255]
+                }
+            })
+            .collect();
+        assert_eq!(actual, expected);
+    }
+    let mut cache = grafting::EpochCachedImporter::from_importer(importer);
+    let fresh = || grafting::EpochFrame::NewResource {
+        resource_epoch: 4,
+        frame: pixels(),
+    };
+    cache.update(fresh(), &options).unwrap();
+    assert!(
+        cache
+            .update(
+                grafting::EpochFrame::ReusedResource { resource_epoch: 4 },
+                &options
+            )
+            .is_err()
+    );
+    options.transfer = FrameTransfer::GpuOnly;
+    assert!(matches!(
+        cache.update(fresh(), &options),
+        Err(InteropError::Unsupported(
+            UnsupportedReason::GpuTransferUnavailable
+        ))
+    ));
+}
+
 fn hosts(backend: wgpu::Backends) -> (HostWgpuContext, HostWgpuContext) {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
         backends: backend,

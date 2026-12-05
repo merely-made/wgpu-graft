@@ -14,8 +14,8 @@
 
 use ash::vk;
 use dpi::PhysicalSize;
-use glow::HasContext;
 use std::ffi::c_void;
+use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 
 use crate::{HostWgpuContext, InteropError, gl_bindings as gl};
 
@@ -38,7 +38,7 @@ pub fn import_gl_framebuffer_vulkan(
     size: PhysicalSize<u32>,
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
-    use gl::Gles2 as Gl;
+    use super::external_copy::ExternalAllocation;
 
     unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
@@ -47,6 +47,15 @@ pub fn import_gl_framebuffer_vulkan(
                 actual: "non-Vulkan",
             },
         )?;
+        if !hal_device
+            .enabled_device_extensions()
+            .contains(&ash::khr::external_memory_fd::NAME)
+        {
+            return Err(InteropError::Vulkan(
+                "host device did not enable VK_KHR_external_memory_fd".into(),
+            ));
+        }
+        let api = super::external_copy::entry_points(gl, gl_extension_loader)?;
         let vulkan_device = hal_device.raw_device().clone();
         let vulkan_instance = hal_device.shared_instance().raw_instance();
         let physical_device = hal_device.raw_physical_device();
@@ -80,6 +89,11 @@ pub fn import_gl_framebuffer_vulkan(
             )
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
+        let mut allocation = ExternalAllocation {
+            device: vulkan_device.clone(),
+            image: vulkan_image,
+            memory: vk::DeviceMemory::null(),
+        };
         let memory_requirements = vulkan_device.get_image_memory_requirements(vulkan_image);
         let memory_properties =
             vulkan_instance.get_physical_device_memory_properties(physical_device);
@@ -113,6 +127,7 @@ pub fn import_gl_framebuffer_vulkan(
             )
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
+        allocation.memory = memory;
         vulkan_device
             .bind_image_memory(vulkan_image, memory, 0)
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
@@ -127,119 +142,28 @@ pub fn import_gl_framebuffer_vulkan(
             )
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
-        let gl_with_extensions = Gl::load_with(|function_name| gl_extension_loader(function_name));
-
-        if !gl_with_extensions.CreateMemoryObjectsEXT.is_loaded()
-            || !gl_with_extensions.ImportMemoryFdEXT.is_loaded()
-            || !gl_with_extensions.TexStorageMem2DEXT.is_loaded()
-        {
-            vulkan_device.destroy_image(vulkan_image, None);
-            vulkan_device.free_memory(memory, None);
-            return Err(InteropError::OpenGl(
-                "GL_EXT_memory_object_fd not available — the GL driver does not \
-                 support external memory extensions"
-                    .into(),
-            ));
-        }
-
-        let mut memory_object = 0;
-        gl_with_extensions.CreateMemoryObjectsEXT(1, &mut memory_object);
-        gl_with_extensions.MemoryObjectParameterivEXT(
-            memory_object,
-            gl::DEDICATED_MEMORY_OBJECT_EXT,
-            &1,
-        );
-        gl_with_extensions.ImportMemoryFdEXT(
-            memory_object,
-            memory_requirements.size,
-            gl::HANDLE_TYPE_OPAQUE_FD_EXT,
-            memory_handle,
-        );
-
-        let texture = gl.create_texture().map_err(InteropError::OpenGl)?;
-        gl.bind_texture(gl::TEXTURE_2D, Some(texture));
-        gl_with_extensions.TexStorageMem2DEXT(
-            gl::TEXTURE_2D,
-            1,
-            gl::RGBA8,
-            size.width as i32,
-            size.height as i32,
-            memory_object,
-            0,
-        );
-
-        let draw_framebuffer = gl.create_framebuffer().map_err(InteropError::OpenGl)?;
-
-        let read_framebuffer = if source_fbo == 0 {
-            None
-        } else {
-            Some(glow::NativeFramebuffer(
-                std::num::NonZeroU32::new(source_fbo)
-                    .ok_or(InteropError::InvalidFrame("invalid FBO id"))?,
-            ))
-        };
-
-        gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, Some(draw_framebuffer));
-        gl.framebuffer_texture_2d(
-            gl::DRAW_FRAMEBUFFER,
-            gl::COLOR_ATTACHMENT0,
-            gl::TEXTURE_2D,
-            Some(texture),
-            0,
-        );
-
-        gl.bind_framebuffer(gl::READ_FRAMEBUFFER, read_framebuffer);
-        gl.bind_framebuffer(gl::DRAW_FRAMEBUFFER, Some(draw_framebuffer));
-        gl.blit_framebuffer(
-            0,
-            0,
-            size.width as i32,
-            size.height as i32,
-            0,
-            size.height as i32,
-            size.width as i32,
-            0,
-            gl::COLOR_BUFFER_BIT,
-            gl::NEAREST,
-        );
-        gl.flush();
-        gl.delete_framebuffer(draw_framebuffer);
-        gl.delete_texture(texture);
-        gl_with_extensions.DeleteMemoryObjectsEXT(1, &memory_object);
+        // EXT_memory_object_fd transfers the descriptor only on success.
+        let fd = OwnedFd::from_raw_fd(memory_handle);
+        super::external_copy::copy(gl, &api, source_fbo, size, true, |object| {
+            api.ImportMemoryFdEXT(
+                object,
+                memory_requirements.size,
+                gl::HANDLE_TYPE_OPAQUE_FD_EXT,
+                fd.as_raw_fd(),
+            );
+            super::external_copy::check_memory_import(gl)?;
+            let _consumed_by_gl = fd.into_raw_fd();
+            Ok(())
+        })?;
 
         let imported = crate::wgpu_compat::create_texture_from_hal::<wgpu_hal::api::Vulkan>(
-                &host.device,
-                hal_device.texture_from_raw(
-                    vulkan_image,
-                    &wgpu_hal::TextureDescriptor {
-                        #[cfg(feature = "wgpu-31")]
-                        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
-                        label: None,
-                        size: wgpu::Extent3d {
-                            width: size.width,
-                            height: size.height,
-                            depth_or_array_layers: 1,
-                        },
-                        format: wgpu::TextureFormat::Rgba8Unorm,
-                        dimension: wgpu::TextureDimension::D2,
-                        mip_level_count: 1,
-                        sample_count: 1,
-                        usage: wgpu::TextureUses::RESOURCE
-                            | wgpu::TextureUses::COLOR_TARGET
-                            | wgpu::TextureUses::COPY_SRC,
-                        view_formats: Vec::new(),
-                        memory_flags: wgpu_hal::MemoryFlags::empty(),
-                    },
-                    Some(Box::new(move || {
-                        vulkan_device.destroy_image(vulkan_image, None);
-                        vulkan_device.free_memory(memory, None);
-                    })),
-                    wgpu_hal::vulkan::TextureMemory::External,
-                ),
-                &wgpu::TextureDescriptor {
+            &host.device,
+            hal_device.texture_from_raw(
+                vulkan_image,
+                &wgpu_hal::TextureDescriptor {
                     #[cfg(feature = "wgpu-31")]
                     texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
-                    label: Some("gl-frame-vulkan-import"),
+                    label: None,
                     size: wgpu::Extent3d {
                         width: size.width,
                         height: size.height,
@@ -249,15 +173,37 @@ pub fn import_gl_framebuffer_vulkan(
                     dimension: wgpu::TextureDimension::D2,
                     mip_level_count: 1,
                     sample_count: 1,
-                    usage: wgpu::TextureUsages::TEXTURE_BINDING
-                        | wgpu::TextureUsages::RENDER_ATTACHMENT
-                        | wgpu::TextureUsages::COPY_SRC,
-                    view_formats: &[],
+                    usage: wgpu::TextureUses::RESOURCE
+                        | wgpu::TextureUses::COLOR_TARGET
+                        | wgpu::TextureUses::COPY_SRC,
+                    view_formats: Vec::new(),
+                    memory_flags: wgpu_hal::MemoryFlags::empty(),
                 },
-                // The imported Vulkan image was created in UNDEFINED layout.
-                wgpu::TextureUses::UNINITIALIZED,
-                true,
-            );
+                Some(Box::new(move || drop(allocation))),
+                wgpu_hal::vulkan::TextureMemory::External,
+            ),
+            &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
+                label: Some("gl-frame-vulkan-import"),
+                size: wgpu::Extent3d {
+                    width: size.width,
+                    height: size.height,
+                    depth_or_array_layers: 1,
+                },
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                dimension: wgpu::TextureDimension::D2,
+                mip_level_count: 1,
+                sample_count: 1,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            },
+            // The imported Vulkan image was created in UNDEFINED layout.
+            wgpu::TextureUses::UNINITIALIZED,
+            true,
+        );
 
         Ok(imported)
     }

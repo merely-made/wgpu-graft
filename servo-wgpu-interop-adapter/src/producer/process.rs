@@ -58,6 +58,7 @@ pub(super) fn require_owner(owner: ThreadId) -> Result<(), ServoProducerError> {
 
 /// Builds views on the process root it initialized.
 pub struct ServoFactory {
+    transfer: grafting::FrameTransfer,
     owner: ThreadId,
     config: ServoProducerConfig,
     device: wgpu::Device,
@@ -101,16 +102,33 @@ impl ServoFactory {
     /// by this process's Servo views, independently of any per-node profile.
     ///
     /// # Errors
-    /// Refuses an unprovisioned host device (Linux), an empty profile,
-    /// construction off the original UI thread, and a second construction.
+    /// Refuses an empty profile, construction off the original UI thread,
+    /// and a second construction. An unprovisioned Linux host uses CPU pixels.
     pub fn new(
         config: ServoProducerConfig,
         device: wgpu::Device,
         queue: wgpu::Queue,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Result<Self, ServoProducerError> {
+        Self::new_with_transfer(
+            config,
+            device,
+            queue,
+            wake,
+            grafting::FrameTransfer::PreferGpu,
+        )
+    }
+
+    /// Open views that cross into the host only through the selected path.
+    pub fn new_with_transfer(
+        config: ServoProducerConfig,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        wake: Arc<dyn Fn() + Send + Sync>,
+        transfer: grafting::FrameTransfer,
+    ) -> Result<Self, ServoProducerError> {
         #[cfg(target_os = "linux")]
-        {
+        let transfer = {
             let host = grafting::HostWgpuContext::new(device.clone(), queue.clone());
             // Inspect the enabled native extensions before process-global
             // Servo initialization. Recovery cannot silently lose native import.
@@ -121,13 +139,19 @@ impl ServoFactory {
                         .enabled_device_extensions()
                         .contains(&c"VK_EXT_queue_family_foreign")
                 });
-            if host.backend != grafting::InteropBackend::Vulkan || !host.dmabuf_support || !foreign
+            let foreign_import_row = cfg!(any(feature = "wgpu-30", feature = "wgpu-31"));
+            if !foreign_import_row || !host.dmabuf_support || !foreign
             {
-                return Err(spawn_error(
-                    "Servo DMA-BUF requires a Vulkan host provisioned for foreign native import",
-                ));
+                if transfer == grafting::FrameTransfer::GpuOnly {
+                    return Err(spawn_error(
+                        "Servo DMA-BUF requires wgpu 30 or newer and a Vulkan host provisioned for foreign native import",
+                    ));
+                }
+                grafting::FrameTransfer::CpuOnly
+            } else {
+                transfer
             }
-        }
+        };
         if config.profile_name.trim().is_empty() || config.profile_dir.as_os_str().is_empty() {
             return Err(spawn_error(
                 "Servo needs an explicitly named profile directory",
@@ -177,6 +201,7 @@ impl ServoFactory {
                 wake,
             }));
             Ok(Self {
+                transfer,
                 owner,
                 config,
                 device,
@@ -205,7 +230,7 @@ impl ServoFactory {
         }
         let url = Url::parse(&request.url).map_err(|error| spawn_error(error.to_string()))?;
         let size = PhysicalSize::new(request.width.max(1), request.height.max(1));
-        let interop = Interop::new(&self.device, &self.queue, size, &self.config)?;
+        let interop = Interop::new(&self.device, &self.queue, size, &self.config, self.transfer)?;
         let delegate = Rc::new(Delegate::new(request.url.clone(), root.wake.clone()));
         let view = WebViewBuilder::new(&root.servo, interop.rendering_context())
             .url(url)
@@ -218,8 +243,8 @@ impl ServoFactory {
             delegate,
             root,
             frame_epoch: 0,
-            device: self.device.clone(),
-            queue: self.queue.clone(),
+            last_transfer: None,
+            host: grafting::HostWgpuContext::new(self.device.clone(), self.queue.clone()),
             pressed_keys: HashMap::new(),
         })
     }

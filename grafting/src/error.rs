@@ -12,6 +12,10 @@ use crate::sync::SyncMechanism;
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum UnsupportedReason {
+    /// This producer supplied only a GPU handle and no CPU reader.
+    CpuTransferUnavailable,
+    /// This producer supplied bytes rather than a shareable GPU frame.
+    GpuTransferUnavailable,
     /// The platform code path exists but has not been implemented yet.
     PlatformNotImplemented,
     /// No wgpu backend could be detected on the host device.
@@ -42,6 +46,11 @@ pub enum UnsupportedReason {
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum InteropError {
+    #[error("GPU transfer failed ({gpu}); CPU fallback failed ({cpu})")]
+    BothTransfersFailed {
+        gpu: Box<InteropError>,
+        cpu: Box<InteropError>,
+    },
     /// The requested interop path is not supported for the given reason.
     #[error("unsupported interop path: {0:?}")]
     Unsupported(UnsupportedReason),

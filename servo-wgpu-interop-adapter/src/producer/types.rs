@@ -157,7 +157,7 @@ pub struct ServoImportedFrame {
 /// Frame custody by platform path.
 #[derive(Debug)]
 pub enum ServoFramePayload {
-    /// macOS/Windows: pre-present import onto the host device.
+    /// A texture imported or uploaded onto the host device on any platform.
     Imported(ServoImportedFrame),
     /// Linux: a completed DMA-BUF snapshot, not yet imported.
     #[cfg(target_os = "linux")]

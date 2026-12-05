@@ -20,12 +20,27 @@ this behind its `servo` feature. The crate re-exports `servo` and `grafting`, so
 a host never names the Servo revision. Accessibility updates cross the boundary
 as AccessKit serde JSON because Servo pins its own AccessKit version.
 
-## Which path to use
+## Choose how frames reach the host
 
-- **CPU readback** (`ServoWgpuRenderingContext::read_full_frame()`): Works on all platforms. Simpler to integrate — just display the returned image in your framework's image widget. Adds a GPU→CPU→GPU round-trip per frame.
-- **GPU import** (`ServoWgpuInteropAdapter`): Avoids CPU frame readback, but requires compatible native sharing support between Servo's GL producer and the host wgpu backend. Default GL normalization copies the imported surface into a fresh GPU texture with top-left origin. Linux uses Vulkan external memory and Apple uses IOSurface/Metal. On Windows this adapter requires DX12 to match the host's physical GPU and imports ANGLE D3D11 output through a shared NT handle. Graft's lower-level Windows Vulkan importer is a separate route; this adapter constructor refuses a Vulkan host device.
+`ServoFactory::new_with_transfer(config, device, queue, wake, policy)` accepts
+`grafting::FrameTransfer::{PreferGpu, GpuOnly, CpuOnly}`. The default prefers
+GPU sharing and permits a producer-side CPU copy. A strict choice reports an
+error instead of switching paths. `ServoSurface::last_transfer_path()` reports
+how the last delivered frame crossed into the host. After a CPU copy the host
+still gets a texture it can display.
 
-The CPU readback demos ([xilem](../demo-servo-xilem/), [gpui](../demo-servo-gpui/)) use `read_full_frame()`. The [winit demo](../demo-servo-winit/) tries GPU import first and falls back to CPU readback.
+Use `acquire_host_frame()` for a displayable texture on every platform.
+The lower-level `acquire_frame()` can instead return a completed Linux DMA-BUF.
+With the host-texture entry point, a failed Vulkan import in prefer-GPU mode
+reads the same producer snapshot; it does not wait for another page repaint.
+
+For direct embedding use `ServoWgpuInteropAdapter::new_with_options` and set
+`ImportOptions::transfer`. The hook captures the framebuffer before Servo
+swaps buffers. GPU sharing needs compatible native devices: Windows matches
+the ANGLE and DX12 adapters, macOS uses Metal, and Linux can hand a provisioned
+Vulkan host a completed DMA-BUF. CPU-only does not require that pairing.
+Call `ServoWgpuRenderingContext::read_full_frame()` if you want an image in
+CPU memory rather than a host texture.
 
 ## Feature flags
 
@@ -37,20 +52,15 @@ Without `servo`, only the surfman-level types are available (useful for testing 
 
 ## Usage
 
-The adapter is unpublished. Use its exact Git revision; the published Graft
-core package has a separate distribution status.
-
-The installation below pins the qualified Servo 0.7 supplier source
-`7907ff295da2c20c2a791419e6658d1c05350345`. Its eleven Windows typed rows and
-DX12/wgpu 30 GPU initial/click/resize gate are recorded in the
-[current receipt](../docs/receipts/servo_current_20261007/README.md). This is a
-documentation follow-up: runtime source is unchanged, and the native receipt
-remains bound to the archived source of that earlier commit.
+The Servo bridge is not yet on crates.io. Its release candidate uses registry
+Servo 0.8.0 and requires the next Graft core package. Until both packages are
+published, the commands below describe the release target, not an installable
+registry release. The [previous Windows run](../docs/receipts/servo_current_20261007/README.md)
+used Servo 0.7 and does not qualify these packages.
 
 ```toml
 [dependencies]
-grafting-servo = { git = "https://github.com/merely-made/wgpu-graft", rev = "7907ff295da2c20c2a791419e6658d1c05350345", default-features = false, features = ["wgpu-30", "servo"] }
-servo = { git = "https://github.com/servo/servo", rev = "aac43a3f31a259f04a574f5ec4e959c943ad7cc7" }
+grafting-servo = { version = "0.1.0", default-features = false, features = ["wgpu-30", "servo"] }
 ```
 
 ```rust

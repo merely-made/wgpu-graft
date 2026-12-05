@@ -7,7 +7,10 @@
 //! cross the native-frame boundary, so FrameSync::None means producer-complete,
 //! not implicit GL/Vulkan ordering. No CPU pixels or completion wait are used.
 use super::SurfmanFrameContext;
-use crate::{InteropError, NeutralNativeFrame};
+use crate::{
+    CpuRgbaFrame, FrameTransfer, HostWgpuContext, ImportedTexture, InteropError,
+    NeutralNativeFrame, SyncMechanism, TextureOrigin, TransferPath,
+};
 use glow::HasContext;
 use grafting_frame::{
     DmaBufImage, DmaBufPlane, FrameMetadata, FrameSize, FrameSync, OwnedNativeImage, PixelFormat,
@@ -27,6 +30,85 @@ pub struct PendingDmaBufFrame {
     backing: Option<LinearBacking>,
 }
 impl PendingDmaBufFrame {
+    /// Poll the snapshot and deliver a host texture. If native import fails in
+    /// prefer-GPU mode, read the completed GL snapshot, not the next back buffer.
+    pub fn try_import_frame(
+        &mut self,
+        host: &HostWgpuContext,
+        policy: FrameTransfer,
+    ) -> Result<Option<(ImportedTexture, TransferPath)>, InteropError> {
+        let Some(frame) = self.try_take_frame()? else {
+            return Ok(None);
+        };
+        let metadata = frame.metadata();
+        let size = dpi::PhysicalSize::new(metadata.size.width, metadata.size.height);
+        let cpu = || {
+            let fbo = self
+                .framebuffer
+                .ok_or(InteropError::InvalidFrame("missing snapshot framebuffer"))?;
+            let mut pixels = CpuRgbaFrame::read_gl(
+                &self.context.glow_gl,
+                fbo.0.get(),
+                size,
+                metadata.generation,
+            )?;
+            // The export blit already flipped the source; row zero in this
+            // framebuffer is the logical top row. Never flip it a second time.
+            pixels.origin = TextureOrigin::TopLeft;
+            Ok((pixels.upload(host, false)?, TransferPath::Cpu))
+        };
+        if policy == FrameTransfer::CpuOnly {
+            return cpu().map(Some);
+        }
+        let (_, image, _) = frame.into_parts();
+        let OwnedNativeImage::DmaBufImage(image) = image else {
+            return Err(InteropError::InvalidFrame("snapshot was not a DMA-BUF"));
+        };
+        use crate::vulkan_dmabuf::{
+            VulkanDmaBufImport, VulkanDmaBufPlane, VulkanDmaBufQueueOwnership, import_dmabuf,
+        };
+        let (buffers, planes, fourcc, modifier) = image.into_parts();
+        let format = crate::wgpu::TextureFormat::Rgba8Unorm;
+        let descriptor = VulkanDmaBufImport::new(
+            size,
+            format,
+            fourcc,
+            modifier,
+            buffers,
+            planes
+                .into_iter()
+                .map(|p| VulkanDmaBufPlane {
+                    buffer_index: p.buffer_index as usize,
+                    offset: p.offset,
+                    stride: p.stride,
+                })
+                .collect(),
+            VulkanDmaBufQueueOwnership::Foreign,
+        );
+        match descriptor.and_then(|descriptor| import_dmabuf(descriptor, host)) {
+            Ok(texture) => Ok(Some((
+                ImportedTexture {
+                    texture,
+                    format,
+                    size,
+                    origin: TextureOrigin::TopLeft,
+                    generation: metadata.generation,
+                    consumer_sync: SyncMechanism::None,
+                },
+                TransferPath::Gpu,
+            ))),
+            Err(gpu) if policy == FrameTransfer::PreferGpu => {
+                cpu()
+                    .map(Some)
+                    .map_err(|cpu| InteropError::BothTransfersFailed {
+                        gpu: Box::new(gpu),
+                        cpu: Box::new(cpu),
+                    })
+            }
+            Err(error) => Err(error),
+        }
+    }
+
     /// Poll on the creating GL thread. Pending returns immediately and retains
     /// all custody. A completed frame can be taken only once.
     pub fn try_take_frame(&mut self) -> Result<Option<NeutralNativeFrame>, InteropError> {

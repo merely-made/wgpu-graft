@@ -22,35 +22,54 @@ use super::{
     },
 };
 
-#[cfg(target_os = "linux")]
-pub(super) struct Interop(crate::ServoDmaBufAdapter);
-#[cfg(not(target_os = "linux"))]
-pub(super) struct Interop(crate::ServoWgpuInteropAdapter);
+pub(super) enum Interop {
+    #[cfg(target_os = "linux")]
+    Native(crate::ServoDmaBufAdapter),
+    Imported(crate::ServoWgpuInteropAdapter),
+}
 
 impl Interop {
-    #[cfg_attr(target_os = "linux", allow(unused_variables))]
     pub(super) fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         size: PhysicalSize<u32>,
         config: &ServoProducerConfig,
+        transfer: grafting::FrameTransfer,
     ) -> Result<Self, ServoProducerError> {
+        let mut options = grafting::ImportOptions::default();
+        options.transfer = transfer;
         #[cfg(target_os = "linux")]
-        let adapter = crate::ServoDmaBufAdapter::new(device, size);
-        #[cfg(not(target_os = "linux"))]
-        let adapter = crate::ServoWgpuInteropAdapter::new_with_diagnostic_sync(
+        if transfer != grafting::FrameTransfer::CpuOnly {
+            let fallback = (transfer == grafting::FrameTransfer::PreferGpu)
+                .then(|| grafting::HostWgpuContext::new(device.clone(), queue.clone()));
+            match crate::ServoDmaBufAdapter::with_fallback(device, size, fallback) {
+                Ok(adapter) => return Ok(Self::Native(adapter)),
+                Err(error) if transfer == grafting::FrameTransfer::GpuOnly => {
+                    return Err(ServoProducerError::Spawn(error.to_string()));
+                },
+                Err(_) => options.transfer = grafting::FrameTransfer::CpuOnly,
+            }
+        }
+        // Linux native snapshots use their own completion fence.
+        if !cfg!(target_os = "linux") {
+            options.diagnostic_gpu_sync = config.gpu_sync;
+        }
+        crate::ServoWgpuInteropAdapter::new_with_options(
             device.clone(),
             queue.clone(),
             size,
-            config.gpu_sync,
-        );
-        adapter
-            .map(Self)
-            .map_err(|error| ServoProducerError::Spawn(error.to_string()))
+            options,
+        )
+        .map(Self::Imported)
+        .map_err(|error| ServoProducerError::Spawn(error.to_string()))
     }
 
     pub(super) fn rendering_context(&self) -> Rc<dyn RenderingContext> {
-        self.0.rendering_context()
+        match self {
+            #[cfg(target_os = "linux")]
+            Self::Native(adapter) => adapter.rendering_context(),
+            Self::Imported(adapter) => adapter.rendering_context(),
+        }
     }
 }
 
@@ -63,8 +82,8 @@ pub struct ServoSurface {
     pub(super) delegate: Rc<Delegate>,
     pub(super) root: Rc<ProcessRoot>,
     pub(super) frame_epoch: u64,
-    pub(super) device: wgpu::Device,
-    pub(super) queue: wgpu::Queue,
+    pub(super) last_transfer: Option<grafting::TransferPath>,
+    pub(super) host: grafting::HostWgpuContext,
     pub(super) pressed_keys: HashMap<u32, Key>,
 }
 
@@ -98,13 +117,18 @@ impl ServoSurface {
     /// Import or normalization failures, and frames that disagree with their
     /// own metadata.
     #[cfg(target_os = "linux")]
-    pub fn acquire_frame(&mut self) -> Result<Option<ServoFrame>, ServoProducerError> {
+    fn acquire_native_frame(
+        &mut self,
+        host_texture: bool,
+    ) -> Result<Option<ServoFrame>, ServoProducerError> {
+        use crate::native_dmabuf::ReadyFrame;
         let frame_error = |e: grafting::InteropError| ServoProducerError::Frame(e.to_string());
         self.root.servo.spin_event_loop();
-        let Some(Interop(interop)) = self.interop.as_ref() else {
+        let Some(Interop::Native(interop)) = self.interop.as_ref() else {
             return Ok(None);
         };
-        let mut native = interop.try_acquire_frame().map_err(frame_error)?;
+        let host = host_texture.then_some(&self.host);
+        let mut native = interop.poll_ready(host).map_err(frame_error)?;
         if native.is_none() {
             if interop.has_pending_frame() {
                 return Ok(None);
@@ -114,11 +138,14 @@ impl ServoSurface {
             }
             self.view().paint();
             interop.rendering_context().present();
-            native = interop.try_acquire_frame().map_err(frame_error)?;
+            native = interop.poll_ready(host).map_err(frame_error)?;
         }
-        let Some(frame) = native else {
-            return Ok(None);
+        let frame = match native {
+            Some(ReadyFrame::Texture(texture, path)) => return self.imported_frame(texture, path),
+            Some(ReadyFrame::Native(frame)) => frame,
+            None => return Ok(None),
         };
+        self.last_transfer = Some(grafting::TransferPath::Gpu);
         let metadata = frame.metadata();
         self.frame_epoch = metadata.generation;
         Ok(Some(ServoFrame {
@@ -135,15 +162,21 @@ impl ServoSurface {
     /// # Errors
     /// Import or normalization failures, and frames that disagree with their
     /// own metadata.
-    #[cfg(not(target_os = "linux"))]
     pub fn acquire_frame(&mut self) -> Result<Option<ServoFrame>, ServoProducerError> {
+        #[cfg(target_os = "linux")]
+        if matches!(self.interop.as_ref(), Some(Interop::Native(_))) {
+            return self.acquire_native_frame(false);
+        }
         let frame_error = |detail: String| ServoProducerError::Frame(detail);
         self.root.servo.spin_event_loop();
         if !self.delegate.ready.replace(false) && !self.delegate.animating.get() {
             return Ok(None);
         }
         self.view().paint();
-        let interop = &self.interop.as_ref().expect("live Servo surface").0;
+        #[allow(irrefutable_let_patterns)]
+        let Some(Interop::Imported(interop)) = self.interop.as_ref() else {
+            return Err(frame_error("Servo surface has no texture importer".into()));
+        };
         // Upstream WebView::paint draws without presenting. Present through
         // the importing context so its hook runs before the GL buffer swap.
         interop.rendering_context().present();
@@ -151,6 +184,45 @@ impl ServoSurface {
             .take_imported_texture_result()
             .map_err(|error| frame_error(error.to_string()))?
             .ok_or_else(|| frame_error("Servo pre-present import produced no frame".into()))?;
+        let path = interop.last_transfer_path().ok_or_else(|| {
+            frame_error("pre-present import did not report its transfer path".into())
+        })?;
+        self.imported_frame(imported, path)
+    }
+
+    /// Producer-to-host path for the last frame returned by acquisition.
+    pub fn last_transfer_path(&self) -> Option<grafting::TransferPath> {
+        self.last_transfer
+    }
+
+    /// Poll a ready-to-display texture on the factory's device. On Linux a
+    /// failed Vulkan import in prefer-GPU mode falls back to the same completed
+    /// producer snapshot. A pending frame is not replaced with stale pixels.
+    pub fn acquire_host_frame(&mut self) -> Result<Option<ServoImportedFrame>, ServoProducerError> {
+        #[cfg(target_os = "linux")]
+        let frame = if matches!(self.interop.as_ref(), Some(Interop::Native(_))) {
+            self.acquire_native_frame(true)?
+        } else {
+            self.acquire_frame()?
+        };
+        #[cfg(not(target_os = "linux"))]
+        let frame = self.acquire_frame()?;
+        match frame.map(|frame| frame.payload) {
+            Some(ServoFramePayload::Imported(frame)) => Ok(Some(frame)),
+            #[cfg(target_os = "linux")]
+            Some(ServoFramePayload::DmaBuf(_)) => Err(ServoProducerError::Frame(
+                "host texture acquisition returned an unimported DMA-BUF".into(),
+            )),
+            None => Ok(None),
+        }
+    }
+
+    fn imported_frame(
+        &mut self,
+        imported: grafting::ImportedTexture,
+        path: grafting::TransferPath,
+    ) -> Result<Option<ServoFrame>, ServoProducerError> {
+        let frame_error = ServoProducerError::Frame;
         let actual_size = imported.texture.size();
         if imported.origin != TextureOrigin::TopLeft
             || imported.format != wgpu::TextureFormat::Rgba8Unorm
@@ -176,12 +248,13 @@ impl ServoSurface {
             .frame_epoch
             .checked_add(1)
             .ok_or_else(|| frame_error("Servo frame epoch exhausted".into()))?;
+        self.last_transfer = Some(path);
         let (width, height) = (imported.size.width, imported.size.height);
         Ok(Some(ServoFrame {
             payload: ServoFramePayload::Imported(ServoImportedFrame {
                 imported,
-                device: self.device.clone(),
-                queue: self.queue.clone(),
+                device: self.host.device.clone(),
+                queue: self.host.queue.clone(),
                 resource_epoch: self.frame_epoch,
             }),
             width,

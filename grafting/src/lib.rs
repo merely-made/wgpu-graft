@@ -51,6 +51,9 @@ mod sync_metal;
 #[cfg(target_os = "linux")]
 mod sync_vulkan;
 
+mod transfer;
+pub use transfer::{CpuRgbaFrame, FrameTransfer, TransferPath};
+
 #[cfg(target_os = "linux")]
 pub mod vulkan_dmabuf;
 #[cfg(all(target_os = "linux", graft_wgpu_30_plus))]
@@ -169,6 +172,7 @@ pub enum TextureOrigin {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum NativeFrameKind {
+    CpuRgba,
     /// A GL framebuffer that will be imported via the platform-specific path.
     #[cfg(feature = "gl")]
     GlFramebufferSource,
@@ -294,7 +298,9 @@ impl DiagnosticGpuSync {
 #[derive(Clone, Copy, Debug)]
 #[non_exhaustive]
 pub struct ImportOptions {
-    /// If `true` (default), the importer runs a GPU blit/shader pass to
+    /// Allowed transfer into this host.
+    pub transfer: FrameTransfer,
+    /// If `true` (default), the importer reorders rows on the selected path to
     /// flip the texture to [`TextureOrigin::TopLeft`]. Set to `false` only
     /// if you want the raw GL bottom-left orientation.
     pub normalize_origin: bool,
@@ -310,6 +316,7 @@ pub struct ImportOptions {
 impl Default for ImportOptions {
     fn default() -> Self {
         Self {
+            transfer: FrameTransfer::PreferGpu,
             normalize_origin: true,
             normalize_format: true,
             diagnostic_gpu_sync: DiagnosticGpuSync::Existing,
@@ -652,11 +659,12 @@ impl Dx12SharedResource {
 /// A frame produced by a [`FrameProducer`], ready to be imported by a
 /// [`TextureImporter`].
 ///
-/// All four variants have working import implementations.
-/// `VulkanExternalImage` is Linux-only; the others are gated on their
-/// respective platforms.
+/// CPU frames can be uploaded on any host. Native GPU handles require the
+/// matching backend; an external Vulkan image uses Linux DMA-BUF import.
 #[non_exhaustive]
 pub enum NativeFrame {
+    /// An owned CPU snapshot; no GPU resource crosses the producer boundary.
+    CpuRgba(CpuRgbaFrame),
     /// A GL framebuffer — the primary, fully-implemented path.
     #[cfg(feature = "gl")]
     GlFramebufferSource(GlFramebufferSource),
@@ -672,6 +680,7 @@ pub enum NativeFrame {
 impl NativeFrame {
     pub fn kind(&self) -> NativeFrameKind {
         match self {
+            NativeFrame::CpuRgba(_) => NativeFrameKind::CpuRgba,
             #[cfg(feature = "gl")]
             NativeFrame::GlFramebufferSource(_) => NativeFrameKind::GlFramebufferSource,
             NativeFrame::VulkanExternalImage(_) => NativeFrameKind::VulkanExternalImage,
@@ -682,6 +691,7 @@ impl NativeFrame {
 
     pub fn producer_sync(&self) -> SyncMechanism {
         match self {
+            NativeFrame::CpuRgba(_) => SyncMechanism::None,
             #[cfg(feature = "gl")]
             NativeFrame::GlFramebufferSource(frame) => frame.producer_sync(),
             NativeFrame::VulkanExternalImage(frame) => frame.metadata().producer_sync,
@@ -786,6 +796,8 @@ pub enum EpochFrame {
 }
 
 struct CachedEpochTexture {
+    policy: FrameTransfer,
+    path: TransferPath,
     resource_epoch: u64,
     imported: ImportedTexture,
 }
@@ -839,23 +851,32 @@ impl EpochCachedImporter {
         frame: EpochFrame,
         options: &ImportOptions,
     ) -> Result<&ImportedTexture, InteropError> {
+        let gpu_cache_matches = |epoch| {
+            self.cached.as_ref().is_some_and(|cached| {
+                cached.resource_epoch == epoch
+                    && cached.policy == options.transfer
+                    && cached.path == TransferPath::Gpu
+            })
+        };
         match frame {
             EpochFrame::NewResource {
                 resource_epoch,
                 frame,
             } => {
-                if self.resource_epoch() != Some(resource_epoch) {
-                    let imported = self.importer.import_frame(frame, options)?;
+                if matches!(&frame, NativeFrame::CpuRgba(_)) || !gpu_cache_matches(resource_epoch) {
+                    let (imported, path) = self.importer.import_frame_with_path(frame, options)?;
                     self.cached = Some(CachedEpochTexture {
+                        policy: options.transfer,
+                        path,
                         resource_epoch,
                         imported,
                     });
                 }
             }
             EpochFrame::ReusedResource { resource_epoch } => {
-                if self.resource_epoch() != Some(resource_epoch) {
+                if !gpu_cache_matches(resource_epoch) {
                     return Err(InteropError::InvalidFrame(
-                        "reused resource epoch has no matching cached import",
+                        "reused resource epoch needs a matching GPU import; submit fresh pixels after a CPU copy or policy change",
                     ));
                 }
             }
@@ -877,7 +898,10 @@ impl EpochCachedImporter {
             return Ok(());
         };
 
-        if cached.imported.size.width == 0 || cached.imported.size.height == 0 {
+        if cached.path == TransferPath::Cpu
+            || cached.imported.size.width == 0
+            || cached.imported.size.height == 0
+        {
             return Ok(());
         }
 
@@ -965,6 +989,17 @@ impl TextureImporter for WgpuTextureImporter {
         frame: NativeFrame,
         options: &ImportOptions,
     ) -> Result<ImportedTexture, InteropError> {
+        self.import_frame_with_path(frame, options)
+            .map(|(texture, _)| texture)
+    }
+}
+impl WgpuTextureImporter {
+    /// Import one complete frame and report whether GPU sharing or CPU pixels were used.
+    pub fn import_frame_with_path(
+        &self,
+        frame: NativeFrame,
+        options: &ImportOptions,
+    ) -> Result<(ImportedTexture, TransferPath), InteropError> {
         if options.diagnostic_gpu_sync != DiagnosticGpuSync::Existing {
             if !cfg!(target_os = "windows") || self.host.backend != InteropBackend::Dx12 {
                 return Err(InteropError::InvalidFrame(
@@ -983,21 +1018,73 @@ impl TextureImporter for WgpuTextureImporter {
                 ));
             }
         }
+        let cpu_only = options.transfer == FrameTransfer::CpuOnly;
+        match &frame {
+            NativeFrame::CpuRgba(_) if options.transfer == FrameTransfer::GpuOnly => {
+                return Err(InteropError::Unsupported(
+                    UnsupportedReason::GpuTransferUnavailable,
+                ));
+            },
+            NativeFrame::CpuRgba(_) => {},
+            #[cfg(feature = "gl")]
+            NativeFrame::GlFramebufferSource(_) => {},
+            _ if cpu_only => {
+                return Err(InteropError::Unsupported(
+                    UnsupportedReason::CpuTransferUnavailable,
+                ));
+            },
+            _ => {},
+        }
+        if cpu_only && options.diagnostic_gpu_sync != DiagnosticGpuSync::Existing {
+            return Err(InteropError::InvalidFrame(
+                "GPU sync diagnostics cannot run on a CPU-only transfer",
+            ));
+        }
         self.synchronizer
             .producer_complete(&frame, frame.producer_sync())?;
 
-        // `options` drives the GL bottom-left normalize pass only; the
-        // shared-texture paths return top-left already.
-        #[cfg(not(feature = "gl"))]
-        let _ = options;
-
+        let mut path = TransferPath::Gpu;
         let imported = match frame {
+            NativeFrame::CpuRgba(pixels) => {
+                path = TransferPath::Cpu;
+                pixels.upload(&self.host, options.normalize_origin)
+            },
             #[cfg(feature = "gl")]
-            NativeFrame::GlFramebufferSource(frame_source) => {
-                frame_source
-                    .importer
-                    .import_into(&frame_source, &self.host, options)
-            }
+            NativeFrame::GlFramebufferSource(source) => {
+                let read_cpu = || {
+                    source
+                        .importer
+                        .read_cpu(&source)?
+                        .upload(&self.host, options.normalize_origin)
+                };
+                if cpu_only {
+                    path = TransferPath::Cpu;
+                    read_cpu()
+                } else {
+                    let gpu = source.importer.import_into(&source, &self.host, options);
+                    match gpu {
+                        Err(gpu_error)
+                            if options.transfer == FrameTransfer::PreferGpu
+                                && options.diagnostic_gpu_sync == DiagnosticGpuSync::Existing =>
+                        {
+                            match read_cpu() {
+                                Ok(pixels) => {
+                                    path = TransferPath::Cpu;
+                                    Ok(pixels)
+                                },
+                                Err(InteropError::Unsupported(
+                                    UnsupportedReason::CpuTransferUnavailable,
+                                )) => Err(gpu_error),
+                                Err(cpu_error) => Err(InteropError::BothTransfersFailed {
+                                    gpu: Box::new(gpu_error),
+                                    cpu: Box::new(cpu_error),
+                                }),
+                            }
+                        },
+                        result => result,
+                    }
+                }
+            },
             NativeFrame::VulkanExternalImage(frame) => {
                 import_vulkan_external_image(frame, &self.host)
             }
@@ -1048,7 +1135,7 @@ impl TextureImporter for WgpuTextureImporter {
 
         self.synchronizer
             .consumer_ready(&imported, imported.consumer_sync)?;
-        Ok(imported)
+        Ok((imported, path))
     }
 }
 
@@ -1139,6 +1226,16 @@ impl CapabilityMatrix {
 
 #[cfg(feature = "gl")]
 pub trait GlFramebufferSourceImpl {
+    /// Read on the producer side. Native-handle-only third-party producers
+    /// need not provide a CPU path.
+    fn read_cpu(&self, _frame: &GlFramebufferSource) -> Result<CpuRgbaFrame, InteropError> {
+        Err(InteropError::Unsupported(
+            UnsupportedReason::CpuTransferUnavailable,
+        ))
+    }
+
+    /// Import using GPU resources only. Put any producer-side pixel readback
+    /// in `read_cpu` so a host that forbids CPU transfer can rely on its choice.
     fn import_into(
         &self,
         frame: &GlFramebufferSource,

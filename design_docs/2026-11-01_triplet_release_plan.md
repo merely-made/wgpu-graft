@@ -189,6 +189,14 @@ asynchronous event model and capability truth.
 
 ## Decisions
 
+- **D3, host-selected frame transfer (2026-12-05), refines P2/P7:** Graft,
+  Scry, Weld and cue let the host prefer GPU with CPU fallback, require GPU,
+  or require CPU. This concerns how pixels cross from producer to host, not
+  how the page paints or how the host displays it. A strict choice returns a
+  specific error when unavailable and never silently switches paths. CPU
+  pixels may be uploaded for display. Test both strict choices and force the
+  preferred path to fail on native hardware.
+
 - **D2, host wgpu compatibility (2026-12-04), refines P2/P3:** retain
   working older host majors and add 31 without switching the default. Each
   combined host build uses exactly one wgpu major. The CI host set is private
