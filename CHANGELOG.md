@@ -4,6 +4,11 @@ All notable changes to this project will be documented here.
 
 ## [Unreleased]
 
+- Add an opt-in `wgpu-31` host row to Graft and the Servo bridge. The
+  default stays at 29; 28 and 30 remain selectable. Preserve external
+  pixels on first use and reject failed native queue submissions before
+  reporting a handoff.
+
 ## [grafting 0.6.3, grafting-servo 0.1.0] - 2026-11-13
 
 ### grafting 0.6.3

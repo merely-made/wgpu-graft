@@ -258,6 +258,8 @@ pub fn import_angle_d3d11_frame(
     // ANGLE surfaces use D3D11_RESOURCE_MISC_SHARED (legacy/KMT handle), not
     // SHARED_NTHANDLE. We must import with D3D11_TEXTURE_KMT handle type.
     let hal_desc = wgpu_hal::TextureDescriptor {
+        #[cfg(feature = "wgpu-31")]
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
         label: Some("angle-d3d11-kmt-import"),
         size: wgpu::Extent3d {
             width: size.width,
@@ -284,6 +286,8 @@ pub fn import_angle_d3d11_frame(
                 &host.device,
                 hal_texture,
                 &wgpu::TextureDescriptor {
+                    #[cfg(feature = "wgpu-31")]
+                    texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                     label: Some("angle-d3d11-kmt-import"),
                     size: wgpu::Extent3d {
                         width: size.width,
@@ -300,6 +304,7 @@ pub fn import_angle_d3d11_frame(
                 },
                 // The imported Vulkan image was created in UNDEFINED layout.
                 wgpu::TextureUses::UNINITIALIZED,
+                true,
             )
     };
 

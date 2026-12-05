@@ -114,6 +114,26 @@ impl SharedMetalSurface {
         };
         let surface = unsafe { IOSurfaceRef::new(properties.as_opaque()) }
             .ok_or_else(|| InteropError::Metal("IOSurface allocation failed".into()))?;
+        // HAL imports have no implicit clear operation in wgpu 31. Initialize
+        // this fresh allocation once, before either device can access it.
+        // This does not touch incoming frames or run on reuse.
+        #[cfg(feature = "wgpu-31")]
+        // SAFETY: we exclusively own this just-created IOSurface. Its mapped
+        // base address is valid for the full allocation under lock.
+        unsafe {
+            let options = objc2_io_surface::IOSurfaceLockOptions::empty();
+            if surface.lock(options, std::ptr::null_mut()) != 0 {
+                return Err(InteropError::Metal("locking new IOSurface failed".into()));
+            }
+            surface
+                .base_address()
+                .cast::<u8>()
+                .as_ptr()
+                .write_bytes(0, surface.alloc_size());
+            if surface.unlock(options, std::ptr::null_mut()) != 0 {
+                return Err(InteropError::Metal("unlocking new IOSurface failed".into()));
+            }
+        }
         let surface = OwnedIoSurface::new(surface);
         let texture = wrap(&surface, size, pixel, host, None)?;
         Ok(Self { surface, texture })
@@ -269,6 +289,8 @@ fn wrap(
             &host.device,
             hal,
             &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                 label: Some("graft-iosurface"),
                 size: wgpu::Extent3d {
                     width: size.width,
@@ -285,6 +307,7 @@ fn wrap(
                 view_formats: &[],
             },
             wgpu::TextureUses::RESOURCE,
+            true,
         ))
     }
 }

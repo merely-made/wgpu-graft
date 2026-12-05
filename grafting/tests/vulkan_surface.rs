@@ -1,65 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-#![cfg(all(target_os = "linux", feature = "wgpu-30"))]
+#![cfg(all(target_os = "linux", graft_wgpu_30_plus))]
 use grafting::wgpu;
 use grafting::{
-    FrameSize, HostWgpuContext,
+    FrameSize,
     vulkan_dmabuf::create_dmabuf_host_context,
     vulkan_surface::{SharedVulkanSurface, import_surface},
 };
-use std::time::{Duration, Instant};
-fn wait(mut ready: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
-    while !ready() {
-        assert!(Instant::now() < deadline, "Vulkan surface deadline");
-        std::thread::sleep(Duration::from_millis(1));
-    }
-}
-fn read(host: &HostWgpuContext, texture: &wgpu::Texture) -> Vec<u8> {
-    let stride = 256;
-    let buffer = host.device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("native qualification readback"),
-        size: stride * 16,
-        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-        mapped_at_creation: false,
-    });
-    let mut encoder = host.device.create_command_encoder(&Default::default());
-    encoder.copy_texture_to_buffer(
-        texture.as_image_copy(),
-        wgpu::TexelCopyBufferInfo {
-            buffer: &buffer,
-            layout: wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(stride as u32),
-                rows_per_image: Some(16),
-            },
-        },
-        texture.size(),
-    );
-    host.queue.submit([encoder.finish()]);
-    let (tx, rx) = std::sync::mpsc::channel();
-    buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    wait(|| {
-        host.device.poll(wgpu::PollType::Poll).unwrap();
-        match rx.try_recv() {
-            Ok(r) => {
-                r.unwrap();
-                true
-            },
-            Err(std::sync::mpsc::TryRecvError::Empty) => false,
-            Err(e) => panic!("{e}"),
-        }
-    });
-    let mapped = buffer.slice(..).get_mapped_range().unwrap();
-    let bytes = mapped
-        .chunks(stride as usize)
-        .flat_map(|row| row[..64].to_vec())
-        .collect();
-    drop(mapped);
-    buffer.unmap();
-    bytes
-}
+mod support;
+use support::{read, wait};
+use std::time::Duration;
 #[test]
 #[ignore = "requires hardware Vulkan with linear RGBA8 DMA-BUF export/import"]
 fn native_storage_round_trip_and_reuse_require_final_reference_release() {
@@ -83,6 +32,8 @@ fn native_storage_round_trip_and_reuse_require_final_reference_release() {
     let producer = create_dmabuf_host_context(&adapter, &Default::default()).unwrap();
     let consumer = create_dmabuf_host_context(&adapter, &Default::default()).unwrap();
     let source = producer.device.create_texture(&wgpu::TextureDescriptor {
+        #[cfg(feature = "wgpu-31")]
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
         label: Some("local source"),
         size: wgpu::Extent3d {
             width: 16,

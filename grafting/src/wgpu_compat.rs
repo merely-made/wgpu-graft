@@ -11,8 +11,20 @@
 //! `TextureUses::UNINITIALIZED` internally. wgpu 30 makes the imported
 //! resource's state explicit, so each import path supplies the state it has
 //! established at the HAL boundary. Routing the version split through here
-//! keeps 28/29 behavior intact while making the 30 contract visible at every
-//! import site.
+//! keeps 28/29 behavior intact. On 31, the caller must separately identify
+//! whether the image already contains defined pixels; external frames do,
+//! newly allocated producer surfaces do not.
+
+/// Native paths must not announce a completed handoff if submission failed.
+pub(crate) fn submit(
+    queue: &wgpu::Queue,
+    buffer: wgpu::CommandBuffer,
+) -> Option<wgpu::SubmissionIndex> {
+    let submission = queue.submit([buffer]);
+    #[cfg(not(feature = "wgpu-31"))]
+    let submission = Some(submission);
+    submission
+}
 
 /// Wrap an already-created HAL texture in a `wgpu::Texture`, identically
 /// across the carried wgpu majors.
@@ -20,21 +32,30 @@
 /// # Safety
 ///
 /// Same contract as `wgpu::Device::create_texture_from_hal`: `hal_texture`
-/// must come from this device, match `desc`, and be initialized. On wgpu 30,
+/// must come from this device, match `desc`, and have defined pixels if
+/// `contents_defined` is true. On wgpu 30+,
 /// `initial_state` must match the resource's actual backend state.
 pub(crate) unsafe fn create_texture_from_hal<A: wgpu_hal::Api>(
     device: &wgpu::Device,
     hal_texture: A::Texture,
     desc: &wgpu::TextureDescriptor<'_>,
     initial_state: wgpu::TextureUses,
+    contents_defined: bool,
 ) -> wgpu::Texture {
-    #[cfg(feature = "wgpu-30")]
+    #[cfg(not(feature = "wgpu-31"))]
+    let _ = contents_defined;
+    // The tracker layout and first-read initialization are independent.
+    #[cfg(feature = "wgpu-31")]
+    unsafe {
+        device.create_texture_from_hal::<A>(hal_texture, desc, initial_state, contents_defined)
+    }
+    #[cfg(all(feature = "wgpu-30", not(feature = "wgpu-31")))]
     unsafe {
         device.create_texture_from_hal::<A>(hal_texture, desc, initial_state)
     }
-    #[cfg(not(feature = "wgpu-30"))]
+    #[cfg(not(graft_wgpu_30_plus))]
     let _ = initial_state;
-    #[cfg(not(feature = "wgpu-30"))]
+    #[cfg(not(graft_wgpu_30_plus))]
     unsafe {
         device.create_texture_from_hal::<A>(hal_texture, desc)
     }

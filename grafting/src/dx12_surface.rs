@@ -72,8 +72,15 @@ fn common(encoder: &mut wgpu::CommandEncoder, texture: &wgpu::Texture) {
         }),
     );
 }
-fn wrap(resource: ID3D12Resource, size: FrameSize, host: &HostWgpuContext) -> wgpu::Texture {
+fn wrap(
+    resource: ID3D12Resource,
+    size: FrameSize,
+    host: &HostWgpuContext,
+    contents_defined: bool,
+) -> wgpu::Texture {
     let desc = wgpu::TextureDescriptor {
+        #[cfg(feature = "wgpu-31")]
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
         label: Some("graft shared DX12 surface"),
         size: wgpu::Extent3d {
             width: size.width,
@@ -99,11 +106,15 @@ fn wrap(resource: ID3D12Resource, size: FrameSize, host: &HostWgpuContext) -> wg
             desc.size,
             1,
             1,
+            #[cfg(feature = "wgpu-31")]
+            None,
         );
-        host.device.create_texture_from_hal::<wgpu::hal::api::Dx12>(
+        crate::wgpu_compat::create_texture_from_hal::<wgpu::hal::api::Dx12>(
+            &host.device,
             texture,
             &desc,
             wgpu::TextureUses::PRESENT,
+            contents_defined,
         )
     }
 }
@@ -169,7 +180,7 @@ impl SharedDx12Surface {
         let fence_handle = share(&device, &fence)?;
         Ok(Self {
             host: HostWgpuContext::new(host.device.clone(), host.queue.clone()),
-            texture: wrap(resource, size, host),
+            texture: wrap(resource, size, host, false),
             resource_handle,
             fence_handle,
             fence,
@@ -220,7 +231,8 @@ impl SharedDx12Surface {
             self.texture.size(),
         );
         common(&mut encoder, &self.texture);
-        self.host.queue.submit([encoder.finish()]);
+        crate::wgpu_compat::submit(&self.host.queue, encoder.finish())
+            .ok_or(InteropError::InvalidFrame("DX12 copy was not submitted"))?;
         self.value = value;
         self.leased = true;
         // SAFETY: exclusive serialized producer queue ownership; the value is
@@ -333,7 +345,7 @@ pub fn import_surface(
     // SAFETY: host transport binds this live fence and odd publication value;
     // the producer submits the COMMON transition before signalling it.
     unsafe { queue.Wait(&ready, value) }.map_err(dx)?;
-    let texture = wrap(native, size, host);
+    let texture = wrap(native, size, host, true);
     let release = Dx12Release::new(host, queue, ready, completion, value + 1, dropped);
     Ok((texture, release))
 }

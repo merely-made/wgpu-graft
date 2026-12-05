@@ -15,13 +15,13 @@
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::MTLTexture;
-#[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+#[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
 use objc2_metal::MTLTextureType;
 
 #[cfg(all(
     feature = "wgpu-28",
     not(feature = "wgpu-29"),
-    not(feature = "wgpu-30")
+    not(graft_wgpu_30_plus)
 ))]
 use foreign_types_shared::ForeignType;
 
@@ -69,10 +69,10 @@ pub fn import_metal_texture_ref(
         #[cfg(all(
             feature = "wgpu-28",
             not(feature = "wgpu-29"),
-            not(feature = "wgpu-30")
+            not(graft_wgpu_30_plus)
         ))]
         let metal_texture = metal::Texture::from_ptr(Retained::into_raw(retained).cast());
-        #[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+        #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
         let metal_texture = retained;
 
         let copy_size = wgpu::hal::CopyExtent {
@@ -82,7 +82,7 @@ pub fn import_metal_texture_ref(
         };
         // hal 30 added a `drop_callback` parameter. The moved retain gives
         // wgpu its texture lifetime; no callback is needed for this transfer.
-        #[cfg(feature = "wgpu-30")]
+        #[cfg(graft_wgpu_30_plus)]
         let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
             metal_texture,
             metadata.format,
@@ -92,7 +92,7 @@ pub fn import_metal_texture_ref(
             copy_size,
             None, // drop_callback
         );
-        #[cfg(all(feature = "wgpu-29", not(feature = "wgpu-30")))]
+        #[cfg(all(feature = "wgpu-29", not(graft_wgpu_30_plus)))]
         let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
             metal_texture,
             metadata.format,
@@ -104,7 +104,7 @@ pub fn import_metal_texture_ref(
         #[cfg(all(
             feature = "wgpu-28",
             not(feature = "wgpu-29"),
-            not(feature = "wgpu-30")
+            not(graft_wgpu_30_plus)
         ))]
         let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
             metal_texture,
@@ -119,6 +119,8 @@ pub fn import_metal_texture_ref(
             &host.device,
             hal_texture,
             &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                 label: Some("metal-texture-ref-import"),
                 size: wgpu::Extent3d {
                     width: metadata.size.width,
@@ -133,6 +135,7 @@ pub fn import_metal_texture_ref(
                 view_formats: &[],
             },
             wgpu::TextureUses::RESOURCE,
+            true,
         )
     };
 

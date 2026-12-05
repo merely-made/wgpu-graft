@@ -11,6 +11,13 @@ use std::path::Path;
 use gl_generator::{Api, Fallbacks, Profile, Registry, StructGenerator};
 
 fn main() {
+    // Both expose explicit initial texture usage and tracked native-surface imports.
+    println!("cargo::rustc-check-cfg=cfg(graft_wgpu_30_plus)");
+    if env::var_os("CARGO_FEATURE_WGPU_30").is_some()
+        || env::var_os("CARGO_FEATURE_WGPU_31").is_some()
+    {
+        println!("cargo::rustc-cfg=graft_wgpu_30_plus");
+    }
     // The GL bindings back the `gl` feature's raw_gl path only. Non-GL consumers
     // (wgpu-weld, wgpu-scry's shared-texture import) build grafting without `gl`,
     // so skip the codegen entirely — `lib.rs`'s `gl_bindings` module is gated the

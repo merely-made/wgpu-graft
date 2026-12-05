@@ -164,7 +164,8 @@ impl Dx12Release {
         }
         let mut encoder = self.device.create_command_encoder(&Default::default());
         common(&mut encoder, texture);
-        self.queue.submit([encoder.finish()]);
+        crate::wgpu_compat::submit(&self.queue, encoder.finish())
+            .ok_or(invalid("DX12 release transition was not submitted"))?;
         self.sealed = true;
         // SAFETY: the host serializes this queue; this signal follows the final
         // submitted COMMON barrier and retains the matching fence.

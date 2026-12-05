@@ -95,9 +95,9 @@ impl ImportedTextureNormalizer {
 
         // wgpu 29+ wraps bind group layout entries in `Option`; wgpu 28 takes
         // bare references. Only difference in this descriptor between them.
-        #[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+        #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
         let bind_group_layouts: &[Option<&wgpu::BindGroupLayout>] = &[Some(&bind_group_layout)];
-        #[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(feature = "wgpu-30")))]
+        #[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(graft_wgpu_30_plus)))]
         let bind_group_layouts: &[&wgpu::BindGroupLayout] = &[&bind_group_layout];
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -161,8 +161,10 @@ impl ImportedTextureNormalizer {
         queue: &wgpu::Queue,
         source_texture: &wgpu::Texture,
         size: PhysicalSize<u32>,
-    ) -> (wgpu::Texture, wgpu::SubmissionIndex) {
+    ) -> (wgpu::Texture, Option<wgpu::SubmissionIndex>) {
         let output = device.create_texture(&wgpu::TextureDescriptor {
+            #[cfg(feature = "wgpu-31")]
+            texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
             label: Some("normalized-imported-frame"),
             size: wgpu::Extent3d {
                 width: size.width,
@@ -226,7 +228,7 @@ impl ImportedTextureNormalizer {
             pass.draw(0..3, 0..1);
         }
 
-        let submission = queue.submit(std::iter::once(encoder.finish()));
+        let submission = crate::wgpu_compat::submit(queue, encoder.finish());
         (output, submission)
     }
 }

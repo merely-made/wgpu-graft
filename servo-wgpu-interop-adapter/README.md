@@ -31,7 +31,7 @@ The CPU readback demos ([xilem](../demo-servo-xilem/), [gpui](../demo-servo-gpui
 
 - **`servo`** (optional) — enables the upstream Servo dependency (crates.io `servo` 0.8) and Servo trait implementations. All Servo-embedding demos enable this feature.
 - **`no-wgl`** — forwards to `servo/no-wgl` for Windows hosts that use ANGLE EGL.
-- **`wgpu-28`**, **`wgpu-29`**, **`wgpu-30`** — select the host wgpu type family. Enable exactly one; the default is `wgpu-29`.
+- **`wgpu-28`**, **`wgpu-29`**, **`wgpu-30`**, **`wgpu-31`**: select the host wgpu type family. Enable exactly one; the default is `wgpu-29`. The 31 feature requires a Graft release newer than 0.6.2; it is a source-checkout feature until then.
 
 Without `servo`, only the surfman-level types are available (useful for testing the adapter layer without pulling in all of Servo).
 

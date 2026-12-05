@@ -8,15 +8,29 @@
 
 // Alias the feature-selected wgpu back to `wgpu` crate-wide, matching grafting.
 // The newest enabled version wins, same precedence as grafting's.
-#[cfg(feature = "wgpu-30")]
-extern crate wgpu_30 as wgpu;
-#[cfg(all(feature = "wgpu-29", not(feature = "wgpu-30")))]
-extern crate wgpu_29 as wgpu;
-#[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(feature = "wgpu-30")))]
+#[cfg(all(
+    feature = "wgpu-28",
+    not(feature = "wgpu-29"),
+    not(any(feature = "wgpu-30", feature = "wgpu-31"))
+))]
 extern crate wgpu_28 as wgpu;
-#[cfg(not(any(feature = "wgpu-28", feature = "wgpu-29", feature = "wgpu-30")))]
+#[cfg(all(
+    feature = "wgpu-29",
+    not(any(feature = "wgpu-30", feature = "wgpu-31"))
+))]
+extern crate wgpu_29 as wgpu;
+#[cfg(all(feature = "wgpu-30", not(feature = "wgpu-31")))]
+extern crate wgpu_30 as wgpu;
+#[cfg(feature = "wgpu-31")]
+extern crate wgpu_31 as wgpu;
+#[cfg(not(any(
+    feature = "wgpu-28",
+    feature = "wgpu-29",
+    feature = "wgpu-30",
+    feature = "wgpu-31"
+)))]
 compile_error!(
-    "servo-wgpu-interop-adapter needs one wgpu version feature: `wgpu-29` (default), `wgpu-30`, or `wgpu-28`"
+    "servo-wgpu-interop-adapter needs one wgpu version feature: `wgpu-29` (default), `wgpu-28`, `wgpu-30`, or `wgpu-31`"
 );
 
 use std::{cell::RefCell, rc::Rc};

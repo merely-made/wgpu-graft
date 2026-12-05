@@ -84,9 +84,13 @@ fn import_dx12_shared_handle(
             },
             1, // mip_level_count
             1, // sample_count
+            #[cfg(feature = "wgpu-31")]
+            None,
         );
 
         let desc = wgpu::TextureDescriptor {
+            #[cfg(feature = "wgpu-31")]
+            texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
             label: Some("dx12-shared-texture-import"),
             size: wgpu::Extent3d {
                 width: metadata.size.width,
@@ -107,6 +111,7 @@ fn import_dx12_shared_handle(
             &desc,
             // D3D12 shared resources are handed over in COMMON state.
             wgpu::TextureUses::UNINITIALIZED,
+            true,
         )
     };
 

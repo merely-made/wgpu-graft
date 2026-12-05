@@ -189,6 +189,15 @@ asynchronous event model and capability truth.
 
 ## Decisions
 
+- **D2, host wgpu compatibility (2026-12-04), refines P2/P3:** retain
+  working older host majors and add 31 without switching the default. Each
+  combined host build uses exactly one wgpu major. The CI host set is private
+  Windows, macOS and Linux; GitHub Actions stays disabled. Demonstrate each
+  supported row separately. For 31 also round-trip nonzero producer pixels
+  on the native import paths: successful compilation does not test whether
+  wgpu cleared the imported image on first read.
+  Netrender and cue stay on 30 until the Vello suppliers support 31.
+
 - **D1, 0.6.1 stays published and is recorded as breaking (2026-11-01), settles
   P1:** Mark: "could we note 0.61 as having a breaking change? And since it's out
   right now, hold it until the next publish, and then publish grafting?"
@@ -198,6 +207,17 @@ asynchronous event model and capability truth.
   Links: area release · plans triplet_release · summary 0.6.1 stays published with its break recorded; the next Graft publish is 0.7.0.
 
 ## Findings
+
+- 2026-12-04: crates.io has 0.6.2, including shared DX12 storage. The
+  November 13 source cut `db9d6be` set `grafting` 0.6.3 and
+  `grafting-servo` 0.1.0; neither version was on crates.io at this check.
+  The older train numbers above are historical, not evidence of publication.
+- 2026-12-04: wgpu 31's native import distinguishes the resource state from
+  whether its pixels are defined. Its HAL imports have no implicit clear
+  implementation. Reading a fresh, uncleared IOSurface failed validation on
+  Apple M4. Initializing the allocation once fixed first-read and reuse;
+  imported producer frames must instead preserve the supplied pixels.
+  `grafting/tests/native_texture_contents.rs` exercises both Metal and DX12.
 
 - 2026-10-22: Scry 0.7.2 and Weld 0.15.0 require `grafting ^0.6.0`; Welding
   builds it with default features off. Turnstone pins `grafting` and

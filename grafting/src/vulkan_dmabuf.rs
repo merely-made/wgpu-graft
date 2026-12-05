@@ -52,6 +52,8 @@ pub enum VulkanDmaBufQueueOwnership {
     /// from `VK_QUEUE_FAMILY_FOREIGN_EXT` and leaves it shader-readable.
     Foreign,
     /// The image is locally created and still in `VK_IMAGE_LAYOUT_UNDEFINED`.
+    /// Its imported DMA-BUF holds producer pixels; this describes the Vulkan
+    /// image layout, not a request to initialize or clear the backing buffer.
     /// This preserves the historical [`VulkanExternalImage`] contract.
     LocalUninitialized,
 }
@@ -227,13 +229,14 @@ fn map_drm_format(
     const DRM_FORMAT_XRGB8888: u32 = 0x3432_5258; // XR24
     const DRM_FORMAT_XBGR8888: u32 = 0x3432_4258; // XB24
 
+    let srgb = fallback != fallback.remove_srgb_suffix();
     match drm_format {
-        DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888 => Ok(if fallback.is_srgb() {
+        DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888 => Ok(if srgb {
             vk::Format::B8G8R8A8_SRGB
         } else {
             vk::Format::B8G8R8A8_UNORM
         }),
-        DRM_FORMAT_ABGR8888 | DRM_FORMAT_XBGR8888 => Ok(if fallback.is_srgb() {
+        DRM_FORMAT_ABGR8888 | DRM_FORMAT_XBGR8888 => Ok(if srgb {
             vk::Format::R8G8B8A8_SRGB
         } else {
             vk::Format::R8G8B8A8_UNORM
@@ -258,12 +261,12 @@ pub fn import_dmabuf(
     import_inner(
         frame,
         host,
-        #[cfg(feature = "wgpu-30")]
+        #[cfg(graft_wgpu_30_plus)]
         None,
     )
 }
 
-#[cfg(feature = "wgpu-30")]
+#[cfg(graft_wgpu_30_plus)]
 pub(crate) fn import_tracked(
     frame: VulkanDmaBufImport,
     host: &HostWgpuContext,
@@ -275,7 +278,7 @@ pub(crate) fn import_tracked(
 fn import_inner(
     frame: VulkanDmaBufImport,
     host: &HostWgpuContext,
-    #[cfg(feature = "wgpu-30")] tracking: Option<&mut super::vulkan_surface::ImportTracking>,
+    #[cfg(graft_wgpu_30_plus)] tracking: Option<&mut super::vulkan_surface::ImportTracking>,
 ) -> Result<wgpu::Texture, InteropError> {
     let mut plane_fds = PlaneFdGuard::new(frame.buffers);
 
@@ -302,7 +305,7 @@ fn import_inner(
     }
     validate_plane_layout(&plane_fds.0, &frame.planes)?;
 
-    #[cfg(not(feature = "wgpu-30"))]
+    #[cfg(not(graft_wgpu_30_plus))]
     if frame.queue_ownership == VulkanDmaBufQueueOwnership::Foreign {
         return Err(InteropError::Vulkan(
             "foreign-queue DMABUF import requires wgpu 30 so the established \
@@ -357,7 +360,7 @@ fn import_inner(
             .tiling(vk::ImageTiling::DRM_FORMAT_MODIFIER_EXT)
             .usage({
                 let usage = vk::ImageUsageFlags::SAMPLED | vk::ImageUsageFlags::TRANSFER_SRC;
-                #[cfg(feature = "wgpu-30")]
+                #[cfg(graft_wgpu_30_plus)]
                 {
                     if tracking.is_some() {
                         usage | vk::ImageUsageFlags::TRANSFER_DST
@@ -365,7 +368,7 @@ fn import_inner(
                         usage
                     }
                 }
-                #[cfg(not(feature = "wgpu-30"))]
+                #[cfg(not(graft_wgpu_30_plus))]
                 {
                     usage
                 }
@@ -404,6 +407,8 @@ fn import_inner(
         };
 
         let hal_descriptor = wgpu_hal::TextureDescriptor {
+            #[cfg(feature = "wgpu-31")]
+            texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
             label: Some("grafting-dmabuf-import"),
             size: wgpu::Extent3d {
                 width,
@@ -419,7 +424,7 @@ fn import_inner(
             view_formats: Vec::new(),
         };
         let vk_device_for_drop = vk_device.clone();
-        #[cfg(feature = "wgpu-30")]
+        #[cfg(graft_wgpu_30_plus)]
         let drop_callback: wgpu_hal::DropCallback = if let Some(tracking) = tracking {
             let storage =
                 super::vulkan_surface::Storage::new(host, vk_device.clone(), vulkan_image, memory);
@@ -436,7 +441,7 @@ fn import_inner(
                 vk_device_for_drop.free_memory(memory, None);
             })
         };
-        #[cfg(not(feature = "wgpu-30"))]
+        #[cfg(not(graft_wgpu_30_plus))]
         let drop_callback: wgpu_hal::DropCallback = Box::new(move || {
             vk_device_for_drop.destroy_image(vulkan_image, None);
             vk_device_for_drop.free_memory(memory, None);
@@ -452,6 +457,8 @@ fn import_inner(
             &host.device,
             hal_texture,
             &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                 label: Some("grafting-dmabuf-import"),
                 size: wgpu::Extent3d {
                     width,
@@ -466,6 +473,7 @@ fn import_inner(
                 view_formats: &[],
             },
             initial_state,
+            true,
         )
     };
     if let Some((device, queue_family)) = acquisition {
@@ -486,7 +494,8 @@ fn import_inner(
         // command buffer is tracked/retired by wgpu; retain its image until
         // that submission completes, then allow normal texture retirement.
         let keep_alive = texture.clone();
-        host.queue.submit([encoder.finish()]);
+        crate::wgpu_compat::submit(&host.queue, encoder.finish())
+            .ok_or(InteropError::InvalidFrame("Vulkan acquire was not submitted"))?;
         host.queue.on_submitted_work_done(move || drop(keep_alive));
     }
     Ok(texture)
@@ -697,7 +706,7 @@ pub fn create_dmabuf_host_context(
         }
     });
 
-    #[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+    #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
     let open = unsafe {
         hal_adapter
             .open_with_callback(
@@ -708,7 +717,7 @@ pub fn create_dmabuf_host_context(
             )
             .map_err(|err| InteropError::Vulkan(format!("open_with_callback: {err}")))?
     };
-    #[cfg(not(any(feature = "wgpu-29", feature = "wgpu-30")))]
+    #[cfg(not(any(feature = "wgpu-29", graft_wgpu_30_plus)))]
     let open = unsafe {
         hal_adapter
             .open_with_callback(desc.required_features, &desc.memory_hints, Some(callback))

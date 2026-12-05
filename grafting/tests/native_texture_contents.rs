@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MPL-2.0
+#![cfg(all(any(target_os = "macos", target_os = "windows"), graft_wgpu_30_plus))]
+
+use grafting::{FrameSize, HostWgpuContext, wgpu};
+mod support;
+
+fn hosts(backend: wgpu::Backends) -> (HostWgpuContext, HostWgpuContext) {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backends: backend,
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    });
+    let adapter = pollster::block_on(instance.enumerate_adapters(backend))
+        .into_iter()
+        .find(|a| {
+            matches!(
+                a.get_info().device_type,
+                wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::DiscreteGpu
+            )
+        })
+        .expect("native hardware adapter");
+    eprintln!("Graft import test: {:?}", adapter.get_info());
+    let host = || {
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&Default::default())).unwrap();
+        HostWgpuContext::new(device, queue)
+    };
+    (host(), host())
+}
+
+fn write(host: &HostWgpuContext, texture: &wgpu::Texture, color: [u8; 4]) -> Vec<u8> {
+    let bytes = color.repeat(16 * 16);
+    host.queue.write_texture(
+        texture.as_image_copy(),
+        &bytes,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(64),
+            rows_per_image: Some(16),
+        },
+        texture.size(),
+    );
+    host.queue.submit([]);
+    bytes
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+#[ignore = "requires a native DX12 adapter with shared resources and fences"]
+fn dx12_external_pixels_survive_first_read_and_reuse() {
+    use grafting::dx12_surface::{SharedDx12Surface, import_surface};
+    use std::os::windows::io::AsHandle;
+    let (producer, consumer) = hosts(wgpu::Backends::DX12);
+    let size = FrameSize::new(16, 16);
+    let source = producer.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("external image contents test"),
+        size: wgpu::Extent3d {
+            width: 16,
+            height: 16,
+            depth_or_array_layers: 1,
+        },
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        dimension: wgpu::TextureDimension::D2,
+        mip_level_count: 1,
+        sample_count: 1,
+        usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        #[cfg(feature = "wgpu-31")]
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
+    });
+    let mut surface = SharedDx12Surface::new(&producer, size).unwrap();
+    for color in [[25, 70, 13, 180], [220, 40, 200, 255]] {
+        let expected = write(&producer, &source, color);
+        // SAFETY: this test owns the producer device and has submitted the only writer.
+        unsafe { surface.copy_from(&source) }.unwrap();
+        let (resource, fence, value) = surface.export().unwrap();
+        let (texture, mut release) = import_surface(
+            resource.as_handle(),
+            fence.as_handle(),
+            value,
+            size,
+            &consumer,
+        )
+        .unwrap();
+        assert_eq!(support::read(&consumer, &texture), expected);
+        release.seal(&texture).unwrap();
+        drop(texture);
+        support::wait(|| release.poll_released().unwrap());
+        // SAFETY: the only import's exact release witness has completed.
+        unsafe { surface.acknowledge_release() }.unwrap();
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "requires a native Metal adapter with IOSurface"]
+fn metal_external_pixels_survive_first_read_and_reuse() {
+    use grafting::{
+        PixelFormat,
+        metal_surface::{SharedMetalSurface, import_surface, lookup_surface},
+    };
+    let (producer, consumer) = hosts(wgpu::Backends::METAL);
+    let size = FrameSize::new(16, 16);
+    let pixel = PixelFormat::Rgba8Unorm;
+    let surface = SharedMetalSurface::new(&producer, size, pixel).unwrap();
+    assert_eq!(
+        support::read(&producer, surface.texture()),
+        vec![0; 16 * 16 * 4]
+    );
+    for color in [[25, 70, 13, 180], [220, 40, 200, 255]] {
+        let expected = write(&producer, surface.texture(), color);
+        producer
+            .device
+            .poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: Some(std::time::Duration::from_secs(20)),
+            })
+            .unwrap();
+        let right = surface.export_right().unwrap();
+        let (texture, mut release) =
+            import_surface(lookup_surface(&right).unwrap(), size, pixel, &consumer).unwrap();
+        assert_eq!(support::read(&consumer, &texture), expected);
+        release.seal().unwrap();
+        drop(texture);
+        support::wait(|| release.poll_released().unwrap());
+    }
+}

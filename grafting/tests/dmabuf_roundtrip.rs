@@ -251,11 +251,8 @@ fn setup_vulkan_host() -> HostWgpuContext {
         .expect("no Vulkan adapter available");
     let desc = wgpu::DeviceDescriptor {
         label: Some("dmabuf-roundtrip-device"),
-        required_features: wgpu::Features::empty(),
-        required_limits: wgpu::Limits::default(),
-        experimental_features: wgpu::ExperimentalFeatures::disabled(),
         memory_hints: wgpu::MemoryHints::Performance,
-        trace: wgpu::Trace::Off,
+        ..Default::default()
     };
     grafting::vulkan_dmabuf::create_dmabuf_host_context(&adapter, &desc)
         .expect("create_dmabuf_host_context")
@@ -551,9 +548,9 @@ fn readback_rgba(
         .expect("poll");
     rx.recv().expect("recv map_async").expect("map_async error");
 
-    #[cfg(feature = "wgpu-30")]
+    #[cfg(graft_wgpu_30_plus)]
     let data = slice.get_mapped_range().expect("get_mapped_range failed");
-    #[cfg(not(feature = "wgpu-30"))]
+    #[cfg(not(graft_wgpu_30_plus))]
     let data = slice.get_mapped_range();
     let mut out = Vec::with_capacity((unpadded_bpr * height) as usize);
     for row in 0..height as usize {

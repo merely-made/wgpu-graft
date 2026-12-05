@@ -61,19 +61,14 @@ uses, or the imported texture will not share a device.
 
 ```toml
 [dependencies]
-# Default: wgpu 29, plus the surfman GL producer path.
-grafting = "0.6.0"
-
-# Same, against wgpu 28.
-grafting = { version = "0.6.1", default-features = false, features = ["wgpu-28", "surfman"] }
-
-# Shared-texture import only (DX12 / Metal / Vulkan DMABUF). No GL, no
-# surfman, no glow. This is what wgpu-weld takes.
-grafting = { version = "0.6.1", default-features = false, features = ["wgpu-29"] }
-
-# Same shared-texture surface against wgpu 30.
-grafting = { version = "0.6.1", default-features = false, features = ["wgpu-30"] }
+# Example: the host uses wgpu 30 and imports native textures.
+grafting = { version = "0.6.2", default-features = false, features = ["wgpu-30"] }
 ```
+
+For a wgpu 28 or 29 host, change that feature to `wgpu-28` or `wgpu-29`.
+Add `surfman` for the GL producer. With default features enabled Graft
+selects wgpu 29 and Surfman. This checkout also has an opt-in `wgpu-31`
+feature; the published 0.6.2 crate does not.
 
 ## Completed Linux native snapshots
 

@@ -212,6 +212,8 @@ pub fn import_gl_framebuffer_vulkan(
                 hal_device.texture_from_raw(
                     vulkan_image,
                     &wgpu_hal::TextureDescriptor {
+                        #[cfg(feature = "wgpu-31")]
+                        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                         label: None,
                         size: wgpu::Extent3d {
                             width: size.width,
@@ -235,6 +237,8 @@ pub fn import_gl_framebuffer_vulkan(
                     wgpu_hal::vulkan::TextureMemory::External,
                 ),
                 &wgpu::TextureDescriptor {
+                    #[cfg(feature = "wgpu-31")]
+                    texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                     label: Some("gl-frame-vulkan-import"),
                     size: wgpu::Extent3d {
                         width: size.width,
@@ -252,6 +256,7 @@ pub fn import_gl_framebuffer_vulkan(
                 },
                 // The imported Vulkan image was created in UNDEFINED layout.
                 wgpu::TextureUses::UNINITIALIZED,
+                true,
             );
 
         Ok(imported)

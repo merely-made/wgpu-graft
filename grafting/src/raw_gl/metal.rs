@@ -22,7 +22,7 @@ use objc2_metal::{
 #[cfg(all(
     feature = "wgpu-28",
     not(feature = "wgpu-29"),
-    not(feature = "wgpu-30")
+    not(graft_wgpu_30_plus)
 ))]
 use foreign_types_shared::ForeignType;
 
@@ -56,7 +56,12 @@ impl MetalImporter {
     ) -> Result<wgpu::Texture, InteropError> {
         let metal_texture = self.create_metal_texture(device, iosurface, size)?;
         let hal_texture = self.wrap_as_wgpu_hal(device, metal_texture, size)?;
-        Ok(self.normalizer.normalize(device, queue, &hal_texture, size))
+        let (texture, submission) =
+            self.normalizer.normalize_with_submission(device, queue, &hal_texture, size);
+        submission.ok_or(InteropError::InvalidFrame(
+            "native normalization submission did not start",
+        ))?;
+        Ok(texture)
     }
 
     fn create_metal_texture(
@@ -76,7 +81,7 @@ impl MetalImporter {
             #[cfg(all(
                 feature = "wgpu-28",
                 not(feature = "wgpu-29"),
-                not(feature = "wgpu-30")
+                not(graft_wgpu_30_plus)
             ))]
             let device_raw = Retained::retain(
                 metal_device
@@ -85,7 +90,7 @@ impl MetalImporter {
                     .cast::<ProtocolObject<dyn MTLDevice>>(),
             )
             .ok_or_else(|| InteropError::Metal("failed to retain Metal device".into()))?;
-            #[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+            #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
             let device_raw = metal_device.raw_device().clone();
 
             let descriptor = MTLTextureDescriptor::new();
@@ -121,7 +126,7 @@ impl MetalImporter {
             // hal 30 added a `drop_callback` parameter; None preserves the
             // pre-30 behavior (the retained MTLTexture keeps the surface
             // alive, nothing extra to run on drop).
-            #[cfg(feature = "wgpu-30")]
+            #[cfg(graft_wgpu_30_plus)]
             let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
                 metal_texture,
                 wgpu::TextureFormat::Bgra8Unorm,
@@ -131,7 +136,7 @@ impl MetalImporter {
                 copy_size,
                 None, // drop_callback
             );
-            #[cfg(all(feature = "wgpu-29", not(feature = "wgpu-30")))]
+            #[cfg(all(feature = "wgpu-29", not(graft_wgpu_30_plus)))]
             let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
                 metal_texture,
                 wgpu::TextureFormat::Bgra8Unorm,
@@ -143,7 +148,7 @@ impl MetalImporter {
             #[cfg(all(
                 feature = "wgpu-28",
                 not(feature = "wgpu-29"),
-                not(feature = "wgpu-30")
+                not(graft_wgpu_30_plus)
             ))]
             let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
                 metal::Texture::from_ptr(Retained::into_raw(metal_texture).cast()),
@@ -159,6 +164,8 @@ impl MetalImporter {
                     wgpu_device,
                     hal_texture,
                     &wgpu::TextureDescriptor {
+                        #[cfg(feature = "wgpu-31")]
+                        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                         label: Some("iosurface-metal-import"),
                         size: wgpu::Extent3d {
                             width: size.width,
@@ -174,6 +181,7 @@ impl MetalImporter {
                         view_formats: &[],
                     },
                     wgpu::TextureUses::RESOURCE,
+                    true,
                 ),
             )
         }

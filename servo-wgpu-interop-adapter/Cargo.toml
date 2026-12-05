@@ -14,6 +14,7 @@ name = "servo_wgpu_interop_adapter"
 default = ["wgpu-29"]
 # Select the wgpu version to match the host; forwarded to grafting.
 # The newest enabled version takes precedence.
+wgpu-31 = ["dep:wgpu_31", "grafting/wgpu-31"]
 wgpu-30 = ["dep:wgpu_30", "grafting/wgpu-30"]
 wgpu-29 = ["dep:wgpu_29", "grafting/wgpu-29"]
 wgpu-28 = ["dep:wgpu_28", "grafting/wgpu-28"]
@@ -42,6 +43,7 @@ serde_json = { version = "1", optional = true }
 accesskit = { version = "0.24.1", features = ["serde"], optional = true }
 surfman = "0.14.0"
 dpi = "0.1.2"
+wgpu_31 = { package = "wgpu", version = "31.0.1", features = ["metal"], optional = true }
 wgpu_30 = { package = "wgpu", version = "30.0.2", features = ["metal"], optional = true }
 wgpu_29 = { package = "wgpu", version = "29.0.1", features = ["metal"], optional = true }
 wgpu_28 = { package = "wgpu", version = "28.0.0", features = ["metal"], optional = true }

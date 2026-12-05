@@ -34,7 +34,7 @@ use objc2_metal::{MTLDevice, MTLSharedEvent, MTLSharedEventHandle};
 #[cfg(all(
     feature = "wgpu-28",
     not(feature = "wgpu-29"),
-    not(feature = "wgpu-30")
+    not(graft_wgpu_30_plus)
 ))]
 use foreign_types_shared::ForeignType;
 
@@ -87,13 +87,13 @@ impl MetalSharedEventSynchronizer {
             #[cfg(all(
                 feature = "wgpu-28",
                 not(feature = "wgpu-29"),
-                not(feature = "wgpu-30")
+                not(graft_wgpu_30_plus)
             ))]
             let device = Retained::retain(
                 hal_device.raw_device().as_ptr().cast::<ProtocolObject<dyn MTLDevice>>(),
             )
             .ok_or_else(|| InteropError::Metal("failed to retain Metal device".into()))?;
-            #[cfg(any(feature = "wgpu-29", feature = "wgpu-30"))]
+            #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
             let device = hal_device.raw_device().clone();
             drop(hal_device);
 

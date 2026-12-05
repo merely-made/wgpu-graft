@@ -221,12 +221,16 @@ pub fn import_gl_framebuffer_dx12(
             },
             1, // mip_level_count
             1, // sample_count
+            #[cfg(feature = "wgpu-31")]
+            None,
         );
 
         let imported = crate::wgpu_compat::create_texture_from_hal::<wgpu_hal::api::Dx12>(
                 &host.device,
             hal_texture,
             &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                 label: Some("gl-frame-dx12-import"),
                 size: wgpu::Extent3d {
                     width: size.width,
@@ -244,6 +248,7 @@ pub fn import_gl_framebuffer_dx12(
             },
             // This shareable D3D12 texture is created in COMMON state.
             wgpu::TextureUses::UNINITIALIZED,
+            true,
         );
 
         Ok(imported)

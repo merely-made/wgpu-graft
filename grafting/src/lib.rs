@@ -15,24 +15,29 @@
 // alongside grafting risks resolving a different major, and an imported texture
 // only works on a device from the matching one. Our own integration tests go
 // through the re-export for the same reason.
-#[cfg(feature = "wgpu-30")]
+#[cfg(feature = "wgpu-31")]
+pub extern crate wgpu_31 as wgpu;
+#[cfg(feature = "wgpu-31")]
+pub extern crate wgpu_hal_31 as wgpu_hal;
+
+#[cfg(all(feature = "wgpu-30", not(feature = "wgpu-31")))]
 pub extern crate wgpu_30 as wgpu;
-#[cfg(feature = "wgpu-30")]
+#[cfg(all(feature = "wgpu-30", not(feature = "wgpu-31")))]
 pub extern crate wgpu_hal_30 as wgpu_hal;
 
-#[cfg(all(feature = "wgpu-29", not(feature = "wgpu-30")))]
+#[cfg(all(feature = "wgpu-29", not(graft_wgpu_30_plus)))]
 pub extern crate wgpu_29 as wgpu;
-#[cfg(all(feature = "wgpu-29", not(feature = "wgpu-30")))]
+#[cfg(all(feature = "wgpu-29", not(graft_wgpu_30_plus)))]
 pub extern crate wgpu_hal_29 as wgpu_hal;
 
-#[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(feature = "wgpu-30")))]
+#[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(graft_wgpu_30_plus)))]
 pub extern crate wgpu_28 as wgpu;
-#[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(feature = "wgpu-30")))]
+#[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(graft_wgpu_30_plus)))]
 pub extern crate wgpu_hal_28 as wgpu_hal;
 
-#[cfg(not(any(feature = "wgpu-28", feature = "wgpu-29", feature = "wgpu-30")))]
+#[cfg(not(any(feature = "wgpu-28", feature = "wgpu-29", graft_wgpu_30_plus)))]
 compile_error!(
-    "grafting needs one wgpu version feature: enable `wgpu-29` (default), `wgpu-30`, or `wgpu-28` to match your host's wgpu"
+    "grafting needs one wgpu version feature: enable `wgpu-29` (default), `wgpu-28`, `wgpu-30`, or `wgpu-31` to match your host's wgpu"
 );
 
 mod error;
@@ -48,13 +53,13 @@ mod sync_vulkan;
 
 #[cfg(target_os = "linux")]
 pub mod vulkan_dmabuf;
-#[cfg(all(target_os = "linux", feature = "wgpu-30"))]
+#[cfg(all(target_os = "linux", graft_wgpu_30_plus))]
 pub mod vulkan_surface;
 
 #[cfg(target_vendor = "apple")]
 mod metal_texture_ref;
 
-#[cfg(all(target_os = "macos", feature = "wgpu-30"))]
+#[cfg(all(target_os = "macos", graft_wgpu_30_plus))]
 pub mod metal_surface;
 
 #[cfg(target_vendor = "apple")]
@@ -63,7 +68,7 @@ pub use metal_texture_ref::{import_metal_texture_borrowed, import_metal_texture_
 #[cfg(target_os = "windows")]
 mod dx12_shared_texture;
 
-#[cfg(all(target_os = "windows", feature = "wgpu-30"))]
+#[cfg(all(target_os = "windows", graft_wgpu_30_plus))]
 pub mod dx12_surface;
 
 /// Import a D3D12/D3D11 shared NT handle (described by [`Dx12SharedTexture`])
@@ -911,7 +916,8 @@ impl EpochCachedImporter {
                 depth_or_array_layers: 1,
             },
         );
-        queue.submit(std::iter::once(encoder.finish()));
+        crate::wgpu_compat::submit(queue, encoder.finish())
+            .ok_or(InteropError::InvalidFrame("texture copy was not submitted"))?;
         Ok(())
     }
 }
@@ -1015,6 +1021,9 @@ impl TextureImporter for WgpuTextureImporter {
                 &imported.texture,
                 imported.size,
             );
+            let submission = submission.ok_or(InteropError::InvalidFrame(
+                "native normalization submission did not start",
+            ))?;
             if let Some(timeout) = options.diagnostic_gpu_sync.normalization_timeout() {
                 // The source allocation is reused by a later GL producer blit.
                 // Finish this exact read/copy before allowing that reuse; queue

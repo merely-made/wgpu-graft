@@ -445,12 +445,16 @@ fn init_size_dependent_state(
             extent,
             1,
             1,
+            #[cfg(feature = "wgpu-31")]
+            None,
         );
 
         let wgpu_texture = crate::wgpu_compat::create_texture_from_hal::<wgpu_hal::api::Dx12>(
                 &wgpu_device,
             hal_texture,
             &wgpu::TextureDescriptor {
+                #[cfg(feature = "wgpu-31")]
+                texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
                 label: Some("angle-d3d11-shared-dx12-import"),
                 size: extent,
                 format: wgpu::TextureFormat::Rgba8Unorm,
@@ -464,6 +468,7 @@ fn init_size_dependent_state(
             },
             // The D3D11/ANGLE share path opens this resource as D3D12 COMMON.
             wgpu::TextureUses::UNINITIALIZED,
+            true,
         );
 
         Ok(SizeDependentState {

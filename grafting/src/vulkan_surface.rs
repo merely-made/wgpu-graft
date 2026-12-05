@@ -64,7 +64,11 @@ fn usage() -> vk::ImageUsageFlags {
         | vk::ImageUsageFlags::TRANSFER_SRC
         | vk::ImageUsageFlags::TRANSFER_DST
 }
-fn transition(host: &HostWgpuContext, texture: &wgpu::Texture, state: wgpu::TextureUses) {
+fn transition(
+    host: &HostWgpuContext,
+    texture: &wgpu::Texture,
+    state: wgpu::TextureUses,
+) -> Result<(), InteropError> {
     let mut encoder = host.device.create_command_encoder(&Default::default());
     encoder.transition_resources(
         std::iter::empty(),
@@ -74,7 +78,9 @@ fn transition(host: &HostWgpuContext, texture: &wgpu::Texture, state: wgpu::Text
             state,
         }),
     );
-    host.queue.submit([encoder.finish()]);
+    crate::wgpu_compat::submit(&host.queue, encoder.finish())
+        .ok_or(InteropError::InvalidFrame("Vulkan transition was not submitted"))?;
+    Ok(())
 }
 fn raw_submit(
     host: &HostWgpuContext,
@@ -99,7 +105,8 @@ fn raw_submit(
     }
     let done = Arc::new(AtomicBool::new(false));
     let callback = done.clone();
-    host.queue.submit([encoder.finish()]);
+    crate::wgpu_compat::submit(&host.queue, encoder.finish())
+        .ok_or(InteropError::InvalidFrame("Vulkan handoff was not submitted"))?;
     host.queue.on_submitted_work_done(move || {
         drop(storage);
         callback.store(true, Ordering::Release);
@@ -285,7 +292,7 @@ impl SharedVulkanSurface {
                 "export source shape/format/usage mismatch",
             ));
         }
-        transition(&self.host, source, wgpu::TextureUses::COPY_SRC);
+        transition(&self.host, source, wgpu::TextureUses::COPY_SRC)?;
         let source_image = unsafe {
             source
                 .as_hal::<wgpu::wgc::api::Vulkan>()
