@@ -10,17 +10,17 @@ GUI frameworks. Derived from the
 
 ## Status (2026-12-05)
 
-- `grafting` 0.6.2 is on crates.io. The source candidate adds wgpu 31
-  alongside 28, 29 (default), and 30. Select the same major as your host.
-- On the candidate, use `ImportOptions::transfer` or
-  `ServoFactory::new_with_transfer` to prefer GPU with CPU fallback, require
-  GPU, or require CPU. The strict modes return an error if unavailable.
+- [`grafting` 0.6.3](https://crates.io/crates/grafting/0.6.3) supports wgpu
+  28, 29 (default), 30 and 31. Select the same major as your host.
+- Use `ImportOptions::transfer` to prefer GPU with CPU fallback, require GPU,
+  or require CPU. The strict modes return an error if unavailable.
   [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
   can supply CPU pixels; the [Servo adapter](servo-wgpu-interop-adapter/)
-  makes the choice before the page swaps its framebuffer.
+  in this checkout uses `ServoFactory::new_with_transfer` to make the choice
+  before the page swaps its framebuffer. The bridge was not part of the 0.6.3 release.
 - GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
   waits for the GPU and is also a slow path, even though it transfers GPU storage.
-- On Windows, the candidate [ANGLE-to-DX12 path](grafting/README.md#windows-angle-to-dx12)
+- On Windows, the [ANGLE-to-DX12 path](grafting/README.md#windows-angle-to-dx12)
   rotates three shared textures. A GPU fence protects each slot; the texture
   returned to the host keeps its pixels when that slot is reused or resized.
 - Servo demos and the adapter use the crates.io `servo` 0.8.0 release (2026-11-07),
@@ -42,10 +42,11 @@ GUI frameworks. Derived from the
 - Linux foreign-image consumers construct the unified host device through
   `vulkan_dmabuf::create_dmabuf_host_context`, which enables the complete
   external-memory, DRM-modifier, and foreign-queue extension set.
-- The CI workflows were removed on 2026-10-28 (`0743b3b`), so there is no
-  hosted CI at present; checks are run by hand. Until then, trusted RADV,
-  NVIDIA, Apple Silicon, and Intel Mac runners executed the reference Servo
-  demo's deterministic imported-pixel, input, and resize gate.
+- The private fleet tested the 0.6.3 archive on Windows (NVIDIA DX12),
+  Fedora (AMD RADV), and Metal on Apple Silicon and an Intel Mac. GitHub
+  Actions remains off. The former workflows tested the reference Servo
+  demo's imported pixels, input and resize; that is separate from the
+  Graft native tests for this release.
   RADV also executed RGBA and BGRA DMA-BUF pixel round trips.
   Shared-allocation multi-plane layouts are supported; disjoint plane
   allocations return a specific typed error and close every transferred fd.
@@ -64,7 +65,7 @@ or archives them.
 `grafting` is for anyone importing a native GPU texture into a wgpu host:
 
 ```sh
-cargo add grafting              # wgpu-29 default; wgpu-30 and wgpu-28 behind features
+cargo add grafting              # wgpu-29 by default; 28, 30 and 31 are optional
 ```
 
 The demos are copy-and-adapt references for embedding Servo web content in

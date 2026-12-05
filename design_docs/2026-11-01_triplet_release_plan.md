@@ -1,6 +1,10 @@
 # Triplet release plan: the next Graft, Scry and Weld train
 
-**Status:** 2026-11-01: cut from `2026-09-03_wgpu_triplet_release_plan.md`,
+**Status (2026-12-05):** Graft 0.6.3 published after the four-host private
+fleet gate, including the Windows ANGLE fence. Scry and Weld have not been
+published as part of this cut. See [Progress](#progress) for the tested scope.
+
+**History:** 2026-11-01: cut from `2026-09-03_wgpu_triplet_release_plan.md`,
 archived whole in `archive_docs/2026-11-01/` with its receipts and run
 narratives. Landed there: the September release (`grafting` 0.6.0, `scrying`
 0.7.0/0.7.1, `welding` 0.14.0/0.14.1) with its crates.io-only four-host proof
@@ -10,7 +14,7 @@ diagnostics; `scrying` 0.7.2 and `welding` 0.15.0 (2026-10-07, 2026-10-17); the
 Servo v0.7.0 migration qualified on the Windows supplier; the opt-in
 `DiagnosticGpuSync` checkpoint; `grafting-frame` 0.1.1 (2026-10-23) and
 `grafting` 0.6.1 (2026-10-24, through the Linux native Cue plan). P1 (0.6.1's
-disposition and changelog) landed 2026-11-01 (D1). Open: the Graft 0.7 / Scry 0.8
+disposition and changelog) landed 2026-11-01 (D1). Open at that cut: the Graft 0.7 / Scry 0.8
 / Weld 0.15.1 train (P2), a gate mechanism and four-host proof after CI removal
 (P3), the Servo GPU ordering fence (P4), the Servo consumer gates (P5), hygiene
 (P6) and the combined host demo (P7).
@@ -294,6 +298,20 @@ asynchronous event model and capability truth.
 
 ## Progress
 
+- 2026-12-05: [`grafting` 0.6.3](https://crates.io/crates/grafting/0.6.3)
+  was published from tag `grafting-v0.6.3` (`ab4336d`). The downloaded
+  archive matched the four-host fleet candidate byte for byte (SHA-256
+  `c1218ec74f0ab558ba98556db1f1c4afdb46c0bcbe63a9450797998aa70357f1`).
+  Windows RTX 4060 and Linux RADV Renoir exercised native pixels on wgpu
+  28–31. Apple M4 and Intel Mac/Radeon Pro Vega 56 built all four majors
+  and passed the native Metal first-read/reuse tests on 30 and 31.
+- After publication, the Weld and Scry consumer builds used the crates.io
+  package with that checksum. CEF 156 delivered checked pixels on Windows
+  DX12, macOS Metal and Linux Vulkan. Scry passed WebView2 and WKWebView
+  capture/resize, WPE DMA-BUF pixel import, and CPU transfer controls on
+  both GTK backends. The Windows and Mac producer demos exercised wgpu 30;
+  Linux exercised the opt-in 31 consumer patches natively. Neither producer
+  was published or had its opt-in patch merged by this verification.
 - 2026-12-05: qualify `grafting` 0.6.3 on its own before publishing; this
   does not release the Servo bridge, Weld or Scry. For this cut, test the
   archive on Windows DX12, Fedora RADV and both Apple Silicon and Intel

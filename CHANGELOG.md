@@ -2,34 +2,35 @@
 
 All notable changes to this project will be documented here.
 
-## [Unreleased]
+## [grafting 0.6.3](https://crates.io/crates/grafting/0.6.3) - 2026-12-05
 
 - Let the host choose GPU-only, CPU-only or GPU with CPU fallback for frame
   transfer. Raw GL and Surfman can read pixels on the producer before uploading
   them to the host. The importer can report which path delivered each frame.
 
-- Add an opt-in `wgpu-31` host row to Graft and the Servo bridge. The
+- Add an opt-in `wgpu-31` host row to Graft. The
   default stays at 29; 28 and 30 remain selectable. Preserve external
   pixels on first use and reject failed native queue submissions before
   reporting a handoff.
 
-## [grafting 0.6.3, grafting-servo 0.1.0] - 2026-11-13
-
-### grafting 0.6.3
+- On Windows, rotate three shared ANGLE textures and fence their reuse on
+  the GPU. A held host texture retains its pixels across reuse and resize.
+  A full pool reports backpressure. Raw handle export keeps one allocation
+  per frame because it cannot observe the receiver's last read.
 
 - Add `surfman_gl::select_adapter_matching_luid` (Windows): pick the surfman
   (ANGLE D3D11) adapter on the GPU with a given DXGI adapter LUID, for hosts
   whose device is not wgpu's. `select_adapter_matching_surfman_luid` now
   delegates to it. Additive.
 
-### grafting-servo 0.1.0
+## Servo bridge and demo source changes (not published)
 
-First release of the Servo adapter, publishable now that Servo is on
+The Servo adapter is prepared as `grafting-servo` 0.1.0, now that Servo is on
 crates.io (`servo` 0.8.0). It owns the Servo producer moved out of Turnstone
 (behind the `servo` feature), the `ServoWgpuRenderingContext` /
 `ServoWgpuInteropAdapter` rendering contexts and import paths, and a `no-wgl`
 feature forwarding to `servo/no-wgl`. Pick the wgpu major with `wgpu-28`,
-`wgpu-29` (default) or `wgpu-30`. New in this release:
+`wgpu-29` (default), `wgpu-30` or `wgpu-31`. New in this source version:
 `ServoWgpuRenderingContext::new_for_adapter_luid` (Windows), for a host
 Direct3D 11 device such as GPUI's.
 
