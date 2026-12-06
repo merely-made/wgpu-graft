@@ -150,7 +150,7 @@ uses, or the imported texture will not share a device.
 ```toml
 [dependencies]
 # Example: the host uses wgpu 30 and imports native textures.
-grafting = { version = "0.6.3", default-features = false, features = ["wgpu-30"] }
+grafting = { version = "0.6.4", default-features = false, features = ["wgpu-30"] }
 ```
 
 For a wgpu 28, 29 or 31 host, use `wgpu-28`, `wgpu-29` or `wgpu-31`.

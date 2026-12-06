@@ -8,16 +8,17 @@ adapter sits on top, and ten demos show the embedding pattern across Rust
 GUI frameworks. Derived from the
 [Slint Servo embedding example](https://github.com/slint-ui/slint/tree/master/examples/servo).
 
-## Status (2026-12-05)
+## Status (2026-12-06)
 
-- [`grafting` 0.6.3](https://crates.io/crates/grafting/0.6.3) supports wgpu
+- [`grafting` 0.6.4](https://crates.io/crates/grafting/0.6.4) supports wgpu
   28, 29 (default), 30 and 31. Select the same major as your host.
 - Use `ImportOptions::transfer` to prefer GPU with CPU fallback, require GPU,
   or require CPU. The strict modes return an error if unavailable.
   [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
   can supply CPU pixels; the [Servo adapter](grafting/src/servo/README.md)
-  in this checkout uses `ServoFactory::new_with_transfer` to make the choice
-  before the page swaps its framebuffer. The bridge was not part of the 0.6.3 release.
+  (`grafting::servo`, the `servo` feature, from 0.6.4) uses
+  `ServoFactory::new_with_transfer` to make the choice before the page swaps
+  its framebuffer.
 - GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
   waits for the GPU and is also a slow path, even though it transfers GPU storage.
 - On Windows, the [ANGLE-to-DX12 path](grafting/README.md#windows-angle-to-dx12)

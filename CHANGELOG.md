@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented here.
 
-## grafting 0.6.4 (unreleased)
+## [grafting 0.6.4](https://crates.io/crates/grafting/0.6.4) - 2026-12-06
 
 - Fold the Servo adapter (formerly the unpublished `grafting-servo` crate) into
   grafting as `grafting::servo`. `servo-adapter` builds the surfman rendering
