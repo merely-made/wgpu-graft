@@ -36,7 +36,7 @@ use bevy::window::{PrimaryWindow, WindowResolution};
 use grafting::{Dx12SharedTexture, HostWgpuContext, SyncMechanism, import_dx12_shared_texture};
 use rustls::crypto::aws_lc_rs;
 use servo::{EventLoopWaker, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate};
-use servo_wgpu_interop_adapter::ServoWgpuInteropAdapter;
+use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use winit::dpi::PhysicalSize;
 

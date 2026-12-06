@@ -1,6 +1,6 @@
 [package]
 name = "grafting"
-version = "0.6.3"
+version = "0.6.4"
 edition = "2024"
 
 rust-version = "1.97.1"
@@ -31,6 +31,16 @@ wgpu-28 = [
 gl = ["dep:glow"]
 # surfman's GL producer builds on raw_gl, so it implies `gl`.
 surfman = ["gl", "dep:euclid", "dep:gleam", "dep:image", "dep:surfman"]
+# The Servo adapter (`grafting::servo`) without Servo itself: the surfman
+# rendering context and GL import. Hosts that keep Servo out of their lock use
+# this and let the application turn on `servo`.
+servo-adapter = ["surfman"]
+# Servo 0.8 from crates.io, its RenderingContext impls and the producer
+# (`grafting::servo::producer`). Servo pins ICU 2.1, so it cannot share a
+# resolve with crates that need a newer ICU line.
+servo = ["servo-adapter", "dep:servo", "dep:accesskit", "dep:serde_json", "dep:tracing", "dep:url", "dep:rustls"]
+# Forwarded to Servo for Windows builds that select ANGLE EGL instead of WGL.
+servo-no-wgl = ["servo", "servo/no-wgl"]
 
 [dependencies]
 grafting-frame = { path = "../grafting-frame", version = "0.1.0" }
@@ -59,6 +69,14 @@ glow = { version = "0.17.0", optional = true }
 image = { version = "0.25", optional = true }
 surfman = { version = "0.14.0", features = ["sm-angle-default"], optional = true }
 dpi = "0.1.2"
+# `servo` feature rows. Servo 0.8 pins accesskit 0.24 (with serde); the serde
+# form carries updates to hosts on other accesskit versions.
+servo = { version = "0.8.0", optional = true }
+accesskit = { version = "0.24.1", features = ["serde"], optional = true }
+serde_json = { version = "1", optional = true }
+tracing = { version = "0.1", optional = true }
+url = { version = "2", optional = true }
+rustls = { version = "0.23.37", optional = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))'.dependencies]
 ash = "0.38.0"

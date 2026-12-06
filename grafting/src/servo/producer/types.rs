@@ -5,7 +5,7 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use grafting::{DiagnosticGpuSync, ImportedTexture};
+use crate::{DiagnosticGpuSync, ImportedTexture};
 
 /// Failure classes the producer reports; hosts map them onto their own errors.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -161,7 +161,7 @@ pub enum ServoFramePayload {
     Imported(ServoImportedFrame),
     /// Linux: a completed DMA-BUF snapshot, not yet imported.
     #[cfg(target_os = "linux")]
-    DmaBuf(grafting::NeutralNativeFrame),
+    DmaBuf(crate::NeutralNativeFrame),
 }
 
 /// One composited frame.

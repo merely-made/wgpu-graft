@@ -3,7 +3,7 @@
 
 use std::{collections::HashMap, rc::Rc};
 
-use grafting::TextureOrigin;
+use crate::TextureOrigin;
 use servo::{
     DevicePoint, InputEvent, Key, KeyState, Location, Modifiers, MouseButtonAction,
     MouseButtonEvent, MouseMoveEvent, RenderingContext, WebView, WebViewPoint, WheelDelta,
@@ -24,8 +24,8 @@ use super::{
 
 pub(super) enum Interop {
     #[cfg(target_os = "linux")]
-    Native(crate::ServoDmaBufAdapter),
-    Imported(crate::ServoWgpuInteropAdapter),
+    Native(crate::servo::ServoDmaBufAdapter),
+    Imported(crate::servo::ServoWgpuInteropAdapter),
 }
 
 impl Interop {
@@ -34,27 +34,27 @@ impl Interop {
         queue: &wgpu::Queue,
         size: PhysicalSize<u32>,
         config: &ServoProducerConfig,
-        transfer: grafting::FrameTransfer,
+        transfer: crate::FrameTransfer,
     ) -> Result<Self, ServoProducerError> {
-        let mut options = grafting::ImportOptions::default();
+        let mut options = crate::ImportOptions::default();
         options.transfer = transfer;
         #[cfg(target_os = "linux")]
-        if transfer != grafting::FrameTransfer::CpuOnly {
-            let fallback = (transfer == grafting::FrameTransfer::PreferGpu)
-                .then(|| grafting::HostWgpuContext::new(device.clone(), queue.clone()));
-            match crate::ServoDmaBufAdapter::with_fallback(device, size, fallback) {
+        if transfer != crate::FrameTransfer::CpuOnly {
+            let fallback = (transfer == crate::FrameTransfer::PreferGpu)
+                .then(|| crate::HostWgpuContext::new(device.clone(), queue.clone()));
+            match crate::servo::ServoDmaBufAdapter::with_fallback(device, size, fallback) {
                 Ok(adapter) => return Ok(Self::Native(adapter)),
-                Err(error) if transfer == grafting::FrameTransfer::GpuOnly => {
+                Err(error) if transfer == crate::FrameTransfer::GpuOnly => {
                     return Err(ServoProducerError::Spawn(error.to_string()));
                 },
-                Err(_) => options.transfer = grafting::FrameTransfer::CpuOnly,
+                Err(_) => options.transfer = crate::FrameTransfer::CpuOnly,
             }
         }
         // Linux native snapshots use their own completion fence.
         if !cfg!(target_os = "linux") {
             options.diagnostic_gpu_sync = config.gpu_sync;
         }
-        crate::ServoWgpuInteropAdapter::new_with_options(
+        crate::servo::ServoWgpuInteropAdapter::new_with_options(
             device.clone(),
             queue.clone(),
             size,
@@ -82,8 +82,8 @@ pub struct ServoSurface {
     pub(super) delegate: Rc<Delegate>,
     pub(super) root: Rc<ProcessRoot>,
     pub(super) frame_epoch: u64,
-    pub(super) last_transfer: Option<grafting::TransferPath>,
-    pub(super) host: grafting::HostWgpuContext,
+    pub(super) last_transfer: Option<crate::TransferPath>,
+    pub(super) host: crate::HostWgpuContext,
     pub(super) pressed_keys: HashMap<u32, Key>,
 }
 
@@ -121,8 +121,8 @@ impl ServoSurface {
         &mut self,
         host_texture: bool,
     ) -> Result<Option<ServoFrame>, ServoProducerError> {
-        use crate::native_dmabuf::ReadyFrame;
-        let frame_error = |e: grafting::InteropError| ServoProducerError::Frame(e.to_string());
+        use crate::servo::native_dmabuf::ReadyFrame;
+        let frame_error = |e: crate::InteropError| ServoProducerError::Frame(e.to_string());
         self.root.servo.spin_event_loop();
         let Some(Interop::Native(interop)) = self.interop.as_ref() else {
             return Ok(None);
@@ -145,7 +145,7 @@ impl ServoSurface {
             Some(ReadyFrame::Native(frame)) => frame,
             None => return Ok(None),
         };
-        self.last_transfer = Some(grafting::TransferPath::Gpu);
+        self.last_transfer = Some(crate::TransferPath::Gpu);
         let metadata = frame.metadata();
         self.frame_epoch = metadata.generation;
         Ok(Some(ServoFrame {
@@ -191,7 +191,7 @@ impl ServoSurface {
     }
 
     /// Producer-to-host path for the last frame returned by acquisition.
-    pub fn last_transfer_path(&self) -> Option<grafting::TransferPath> {
+    pub fn last_transfer_path(&self) -> Option<crate::TransferPath> {
         self.last_transfer
     }
 
@@ -219,8 +219,8 @@ impl ServoSurface {
 
     fn imported_frame(
         &mut self,
-        imported: grafting::ImportedTexture,
-        path: grafting::TransferPath,
+        imported: crate::ImportedTexture,
+        path: crate::TransferPath,
     ) -> Result<Option<ServoFrame>, ServoProducerError> {
         let frame_error = ServoProducerError::Frame;
         let actual_size = imported.texture.size();

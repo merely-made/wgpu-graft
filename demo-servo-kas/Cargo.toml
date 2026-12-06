@@ -14,7 +14,7 @@ kas = "0.17.0"
 kas-wgpu = "0.17.0"
 servo = "0.8.0"
 rustls = "0.23.37"
-grafting-servo = { path = "../servo-wgpu-interop-adapter", default-features = false, features = ["servo", "wgpu-28"] }
+grafting = { path = "../grafting", default-features = false, features = ["servo", "wgpu-28"] }
 bytemuck = { version = "1", features = ["derive"] }
 url = "2.5.7"
 # The winit Kas 0.17 is built on, for the key mapping's KeyCode and KeyLocation.

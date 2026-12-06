@@ -1,23 +1,25 @@
-# grafting-servo
+# grafting::servo
 
-Servo-specific offscreen rendering adapter built on [`grafting`](../grafting/).
+Servo offscreen rendering adapter, built into [`grafting`](../../README.md) behind the
+`servo-adapter` and `servo` features. It was the separate `grafting-servo` crate
+before grafting 0.6.4; that crate remains in the repository as a re-export.
 
-This crate bridges Servo's rendering context to the host application. It provides two things:
+This module bridges Servo's rendering context to the host application. It provides two things:
 
 1. **`ServoWgpuRenderingContext`** — an offscreen `RenderingContext` that Servo renders into. Supports CPU readback via `read_full_frame()` (returns an `image::RgbaImage` of the current page).
 2. **`ServoWgpuInteropAdapter`** — native GPU import path that imports Servo's GL framebuffer into a host `wgpu::Texture` via the core interop crate.
 
 ## Producer
 
-With `servo`, the crate also ships the engine-side producer (`producer`
+With `servo`, the module also ships the engine-side producer (`producer`
 module): process root lifecycle (`ServoFactory::new`, `pump`, `shutdown`,
 `active_views`), one `ServoSurface` per view, and host-neutral input, cursor,
 navigation and accessibility vocabularies (`ServoMouseEvent`, `ServoKeyEvent`,
 `ServoCursor`, `ServoEvent`, `ServoFrame`). Hosts supply a `ServoProducerConfig`
 (profile name and directory, accessibility focus policy, GPU sync diagnostic)
 and adapt the types to their own surface contract; inker's `graft-engine` does
-this behind its `servo` feature. The crate re-exports `servo` and `grafting`, so
-a host never names the Servo revision. Accessibility updates cross the boundary
+this behind its `servo` feature. The module re-exports `servo`, so a host never
+names the Servo revision. Accessibility updates cross the boundary
 as AccessKit serde JSON because Servo pins its own AccessKit version.
 
 ## Choose how frames reach the host
@@ -44,27 +46,27 @@ CPU memory rather than a host texture.
 
 ## Feature flags
 
-- **`servo`** (optional) — enables the upstream Servo dependency (crates.io `servo` 0.8) and Servo trait implementations. All Servo-embedding demos enable this feature.
-- **`no-wgl`** — forwards to `servo/no-wgl` for Windows hosts that use ANGLE EGL.
-- **`wgpu-28`**, **`wgpu-29`**, **`wgpu-30`**, **`wgpu-31`**: select the host wgpu type family. Enable exactly one; the default is `wgpu-29`. The 31 feature requires a Graft release newer than 0.6.2; it is a source-checkout feature until then.
+- **`servo-adapter`**: this module without Servo (the surfman rendering context and GL import). Implies grafting's `surfman`.
+- **`servo`**: adds the upstream Servo dependency (crates.io `servo` 0.8), the Servo trait implementations and the producer. All Servo-embedding demos enable it. Servo pins ICU 2.1.
+- **`servo-no-wgl`**: forwards to `servo/no-wgl` for Windows hosts that use ANGLE EGL.
+- The host wgpu row is grafting's own `wgpu-28` / `wgpu-29` / `wgpu-30` / `wgpu-31` feature.
 
 Without `servo`, only the surfman-level types are available (useful for testing the adapter layer without pulling in all of Servo).
 
 ## Usage
 
-The Servo bridge is not yet on crates.io. Its release candidate uses registry
-Servo 0.8.0 and requires the next Graft core package. Until both packages are
-published, the commands below describe the release target, not an installable
-registry release. The [previous Windows run](../docs/receipts/servo_current_20261007/README.md)
+The Servo bridge ships in grafting 0.6.4 and uses registry Servo 0.8.0. Until
+0.6.4 is published, the commands below describe the release target, not an
+installable registry release. The [previous Windows run](../../../docs/receipts/servo_current_20261007/README.md)
 used Servo 0.7 and does not qualify these packages.
 
 ```toml
 [dependencies]
-grafting-servo = { version = "0.1.0", default-features = false, features = ["wgpu-30", "servo"] }
+grafting = { version = "0.6.4", default-features = false, features = ["wgpu-30", "servo"] }
 ```
 
-```rust
-use servo_wgpu_interop_adapter::ServoWgpuRenderingContext;
+```rust,ignore
+use grafting::servo::ServoWgpuRenderingContext;
 use winit::dpi::PhysicalSize;
 
 // Create the rendering context (implements Servo's RenderingContext trait)
@@ -81,7 +83,7 @@ See the demo crates for complete integration examples.
 For GPU import, hand `adapter.rendering_context()` to `WebViewBuilder`, then
 paint, present through that same importing context, and take its frame:
 
-```rust
+```rust,ignore
 webview.paint();
 adapter.rendering_context().present();
 let imported = adapter.take_imported_texture_result()?;
@@ -102,12 +104,12 @@ Pinned Servo clears the entire context and renders with buffer age zero on each
 explicit paint. This avoids Surfman's ANGLE preservation blit between default
 framebuffer IDs while retaining GL completion. The Windows wgpu 30 donor has
 passed GPU initial-pixel, click, and resize checks in the
-[current qualification receipt](../docs/receipts/servo_current_20261007/README.md).
+[current qualification receipt](../../../docs/receipts/servo_current_20261007/README.md).
 Current Turnstone host integration, accessibility, reopened-view reliability,
 and full teardown remain separate gates. The
-[earlier receipt](../docs/receipts/servo_present_hook_20261006/README.md) preserves
+[earlier receipt](../../../docs/receipts/servo_present_hook_20261006/README.md) preserves
 the intermittent default reopened-view failure and synchronization comparisons.
 
 ## License
 
-[MPL-2.0](../LICENSE)
+[MPL-2.0](../../../LICENSE)

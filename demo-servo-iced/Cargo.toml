@@ -31,10 +31,6 @@ pollster = "0.4.0"
 # wgpu-30 to match iced main; grafting + adapter must build with the same.
 grafting = { path = "../grafting", default-features = false, features = [
     "wgpu-30",
-    "surfman",
-] }
-grafting-servo = { path = "../servo-wgpu-interop-adapter", default-features = false, features = [
-    "wgpu-30",
     "servo",
 ] }
 url = "2.5.7"

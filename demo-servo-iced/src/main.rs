@@ -49,7 +49,7 @@ use servo::{
     MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, Servo,
     ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use servo_wgpu_interop_adapter::ServoWgpuRenderingContext;
+use grafting::servo::ServoWgpuRenderingContext;
 use url::Url;
 use winit::dpi::PhysicalSize;
 

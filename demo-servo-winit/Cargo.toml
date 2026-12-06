@@ -4,13 +4,13 @@ name = "demo-servo-winit"
 version = "0.1.0"
 edition = "2024"
 license = "MPL-2.0"
-description = "Minimal winit + wgpu proof host for servo-wgpu-interop"
+description = "Minimal winit + wgpu proof host for grafting::servo"
 
 [features]
 default = ["wgpu-29", "servo"]
-wgpu-29 = ["dep:wgpu_29", "grafting/wgpu-29", "grafting-servo/wgpu-29"]
-wgpu-30 = ["dep:wgpu_30", "grafting/wgpu-30", "grafting-servo/wgpu-30"]
-servo = ["grafting-servo/servo"]
+wgpu-29 = ["dep:wgpu_29", "grafting/wgpu-29"]
+wgpu-30 = ["dep:wgpu_30", "grafting/wgpu-30"]
+servo = ["grafting/servo"]
 
 [dependencies]
 demo-support = { path = "../demo-support" }
@@ -19,11 +19,10 @@ image = "0.25"
 servo = "0.8.0"
 pollster = "0.4.0"
 rustls = "0.23.37"
-grafting-servo = { path = "../servo-wgpu-interop-adapter", default-features = false }
 url = "2.5.7"
 wgpu_29 = { package = "wgpu", version = "29.0.1", features = ["metal"], optional = true }
 wgpu_30 = { package = "wgpu", version = "30.0.2", features = ["metal"], optional = true }
-grafting = { path = "../grafting", default-features = false }
+grafting = { path = "../grafting", default-features = false, features = ["servo-adapter"] }
 winit = "0.30.13"
 
 [target.'cfg(windows)'.dependencies]

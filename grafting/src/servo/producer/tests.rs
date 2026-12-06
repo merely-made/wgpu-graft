@@ -3,7 +3,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use grafting::DiagnosticGpuSync;
+use crate::DiagnosticGpuSync;
 use servo::{
     Key, NamedKey,
     accesskit::{Action, Node, NodeId, Rect, Role, Tree, TreeId, TreeUpdate, Uuid},

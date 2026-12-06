@@ -59,7 +59,7 @@ use servo::{
     RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
     WheelEvent, WheelMode,
 };
-use servo_wgpu_interop_adapter::{CapturingRenderingContext, ServoWgpuRenderingContext};
+use grafting::servo::{CapturingRenderingContext, ServoWgpuRenderingContext};
 use smallvec::SmallVec;
 use url::Url;
 use winit::dpi::PhysicalSize;

@@ -101,6 +101,10 @@ pub mod raw_gl;
 #[cfg(feature = "surfman")]
 pub mod surfman_gl;
 
+// Servo offscreen adapter (formerly the `grafting-servo` crate).
+#[cfg(feature = "servo-adapter")]
+pub mod servo;
+
 #[cfg(feature = "gl")]
 use std::rc::Rc;
 #[cfg(target_os = "windows")]

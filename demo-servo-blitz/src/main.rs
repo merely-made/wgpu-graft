@@ -34,7 +34,7 @@ use servo::{
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, Servo, ServoBuilder, WebView,
     WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use servo_wgpu_interop_adapter::ServoWgpuInteropAdapter;
+use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use vello::kurbo::{Affine, Rect};
 use vello::peniko::{Fill, ImageBrush, ImageSampler};

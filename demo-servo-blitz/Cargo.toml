@@ -15,8 +15,7 @@ vello = "0.11"
 servo = "0.8.0"
 rustls = "0.23.37"
 pollster = "0.4.0"
-grafting = { path = "../grafting", default-features = false, features = ["surfman", "wgpu-30"] }
-grafting-servo = { path = "../servo-wgpu-interop-adapter", default-features = false, features = ["servo", "wgpu-30"] }
+grafting = { path = "../grafting", default-features = false, features = ["servo", "wgpu-30"] }
 url = "2.5.7"
 winit = "0.30.13"
 wgpu = { version = "30.0.2", features = ["metal"] }

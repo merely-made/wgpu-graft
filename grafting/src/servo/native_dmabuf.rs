@@ -3,11 +3,11 @@
 
 //! Servo's pre-present GL snapshot enters the shared native frame boundary.
 use super::*;
-use grafting::{NeutralNativeFrame, surfman_gl::PendingDmaBufFrame};
+use crate::{NeutralNativeFrame, surfman_gl::PendingDmaBufFrame};
 
 pub(super) enum ReadyFrame {
     Native(NeutralNativeFrame),
-    Texture(ImportedTexture, grafting::TransferPath),
+    Texture(ImportedTexture, crate::TransferPath),
 }
 
 /// Linux producer that exports completed DMA-BUF snapshots without importing
@@ -53,13 +53,13 @@ impl ServoDmaBufAdapter {
         host: Option<&HostWgpuContext>,
     ) -> Result<Option<ReadyFrame>, InteropError> {
         if let Some(cpu) = self.take_cpu_frame() {
-            return Ok(Some(ReadyFrame::Texture(cpu, grafting::TransferPath::Cpu)));
+            return Ok(Some(ReadyFrame::Texture(cpu, crate::TransferPath::Cpu)));
         }
         if let Some(host) = host {
             let policy = if self.context.cpu_importer.is_some() {
-                grafting::FrameTransfer::PreferGpu
+                crate::FrameTransfer::PreferGpu
             } else {
-                grafting::FrameTransfer::GpuOnly
+                crate::FrameTransfer::GpuOnly
             };
             self.poll_pending(|frame| frame.try_import_frame(host, policy))
                 .map(|ready| ready.map(|(texture, path)| ReadyFrame::Texture(texture, path)))
@@ -122,7 +122,7 @@ impl RenderingContext for NativeRenderingContext {
                     return;
                 };
                 let mut options = ImportOptions::default();
-                options.transfer = grafting::FrameTransfer::CpuOnly;
+                options.transfer = crate::FrameTransfer::CpuOnly;
                 match self
                     .inner
                     .acquire_native_frame()

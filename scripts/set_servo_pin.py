@@ -47,7 +47,7 @@ SERVO_GIT = "https://github.com/servo/servo"
 # vendored third-party sources under patches/ are not ours to repin.
 MANIFEST_GLOB = "*/Cargo.toml"
 
-READMES = (Path("README.md"), Path("servo-wgpu-interop-adapter/README.md"))
+READMES = (Path("README.md"), Path("grafting/src/servo/README.md"))
 
 # `[dependencies]`, `[dev-dependencies]`, `[target.'cfg(...)'.dependencies]`, ...
 DEP_SECTION = re.compile(r"^\[.*dependencies\]$")

@@ -38,7 +38,7 @@ use servo::{
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, RenderingContext, Servo,
     ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use servo_wgpu_interop_adapter::{
+use grafting::servo::{
     CapturingRenderingContext, ServoWgpuInteropAdapter, ServoWgpuRenderingContext,
 };
 use tokio::sync::watch;

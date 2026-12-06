@@ -23,7 +23,7 @@ use gpui::ImportedTextureHandle;
 use gpui_macos::MetalTextureExt as _;
 use metal::MTLPixelFormat;
 use servo::RenderingContext;
-use servo_wgpu_interop_adapter::ServoWgpuInteropAdapter;
+use grafting::servo::ServoWgpuInteropAdapter;
 use winit::dpi::PhysicalSize;
 
 /// How many imported frames stay alive. bite-gpui's handle carries the

@@ -20,7 +20,7 @@ gpui = { package = "bite-gpui", version = "1.25.203", default-features = false, 
 image = "0.25"
 servo = "0.8.0"
 rustls = "0.23.37"
-grafting-servo = { path = "../servo-wgpu-interop-adapter", default-features = false, features = ["servo", "wgpu-30"] }
+grafting = { path = "../grafting", default-features = false, features = ["servo", "wgpu-30"] }
 smallvec = "1"
 url = "2.5.7"
 winit = "0.30.13"

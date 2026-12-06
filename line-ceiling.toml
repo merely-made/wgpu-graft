@@ -38,5 +38,13 @@ path = "grafting/src/vulkan_dmabuf.rs"
 reason = "Linux DMABUF to Vulkan/wgpu import. Existing source-size debt; a responsibility split must preserve VulkanDmaBufPlane, VulkanDmaBufQueueOwnership, VulkanDmaBufImport and existing module visibility."
 
 [[exception]]
-path = "servo-wgpu-interop-adapter/src/lib.rs"
+path = "grafting/src/servo/mod.rs"
 reason = "Src lib. Existing source-size debt; a responsibility split must preserve ServoWgpuRenderingContext, CapturingRenderingContext, ImportingRenderingContext and existing module visibility."
+
+[[exception]]
+path = "demo-servo-gpui/src/main.rs"
+reason = "Demo embedding Servo in a gpui application. Existing source-size debt surfaced by the grafting::servo import change; a responsibility split must preserve the gpui view, frame import and input wiring."
+
+[[exception]]
+path = "demo-servo-kas/src/main.rs"
+reason = "Demo embedding Servo in a Kas application. Existing source-size debt surfaced by the grafting::servo import change; a responsibility split must preserve the Kas widget, frame import and input wiring."

@@ -58,7 +58,7 @@ pub(super) fn require_owner(owner: ThreadId) -> Result<(), ServoProducerError> {
 
 /// Builds views on the process root it initialized.
 pub struct ServoFactory {
-    transfer: grafting::FrameTransfer,
+    transfer: crate::FrameTransfer,
     owner: ThreadId,
     config: ServoProducerConfig,
     device: wgpu::Device,
@@ -115,7 +115,7 @@ impl ServoFactory {
             device,
             queue,
             wake,
-            grafting::FrameTransfer::PreferGpu,
+            crate::FrameTransfer::PreferGpu,
         )
     }
 
@@ -125,11 +125,11 @@ impl ServoFactory {
         device: wgpu::Device,
         queue: wgpu::Queue,
         wake: Arc<dyn Fn() + Send + Sync>,
-        transfer: grafting::FrameTransfer,
+        transfer: crate::FrameTransfer,
     ) -> Result<Self, ServoProducerError> {
         #[cfg(target_os = "linux")]
         let transfer = {
-            let host = grafting::HostWgpuContext::new(device.clone(), queue.clone());
+            let host = crate::HostWgpuContext::new(device.clone(), queue.clone());
             // Inspect the enabled native extensions before process-global
             // Servo initialization. Recovery cannot silently lose native import.
             let foreign =
@@ -142,12 +142,12 @@ impl ServoFactory {
             let foreign_import_row = cfg!(any(feature = "wgpu-30", feature = "wgpu-31"));
             if !foreign_import_row || !host.dmabuf_support || !foreign
             {
-                if transfer == grafting::FrameTransfer::GpuOnly {
+                if transfer == crate::FrameTransfer::GpuOnly {
                     return Err(spawn_error(
                         "Servo DMA-BUF requires wgpu 30 or newer and a Vulkan host provisioned for foreign native import",
                     ));
                 }
-                grafting::FrameTransfer::CpuOnly
+                crate::FrameTransfer::CpuOnly
             } else {
                 transfer
             }
@@ -244,7 +244,7 @@ impl ServoFactory {
             root,
             frame_epoch: 0,
             last_transfer: None,
-            host: grafting::HostWgpuContext::new(self.device.clone(), self.queue.clone()),
+            host: crate::HostWgpuContext::new(self.device.clone(), self.queue.clone()),
             pressed_keys: HashMap::new(),
         })
     }

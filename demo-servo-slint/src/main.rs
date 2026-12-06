@@ -27,7 +27,7 @@ use std::time::Duration;
 use euclid::Scale;
 use rustls::crypto::aws_lc_rs;
 use servo::{EventLoopWaker, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate};
-use servo_wgpu_interop_adapter::ServoWgpuInteropAdapter;
+use grafting::servo::ServoWgpuInteropAdapter;
 use slint::ComponentHandle;
 use url::Url;
 use winit::dpi::PhysicalSize;

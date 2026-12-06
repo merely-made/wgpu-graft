@@ -25,7 +25,7 @@ use std::rc::Rc;
 use gpui::{GpuCanvasContext, ImportedTextureHandle};
 use gpui_windows::DirectXTextureExt as _;
 use servo::RenderingContext;
-use servo_wgpu_interop_adapter::ServoWgpuRenderingContext;
+use grafting::servo::ServoWgpuRenderingContext;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
 use windows::Win32::Graphics::Direct3D::{D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST, ID3DBlob};

@@ -21,7 +21,7 @@ use std::sync::Arc;
 use gpui::{GpuCanvasContext, ImportedTextureHandle};
 use gpui_linux::ImportedTextureExt as _;
 use servo::RenderingContext;
-use servo_wgpu_interop_adapter::ServoWgpuInteropAdapter;
+use grafting::servo::ServoWgpuInteropAdapter;
 use winit::dpi::PhysicalSize;
 
 /// GPUI's wgpu device and queue, borrowed by the boot frame.

@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented here.
 
+## grafting 0.6.4 (unreleased)
+
+- Fold the Servo adapter (formerly the unpublished `grafting-servo` crate) into
+  grafting as `grafting::servo`. `servo-adapter` builds the surfman rendering
+  context and GL import without Servo; `servo` adds Servo 0.8, its
+  `RenderingContext` implementations and the producer; `servo-no-wgl` forwards
+  Servo's `no-wgl`. Default features and the default dependency graph are
+  unchanged. Additive.
+- `grafting-servo` stays in the repository as an unpublished re-export of
+  `grafting::servo` with its old feature names, for git consumers. The demos
+  import `grafting::servo` directly.
+
 ## [grafting 0.6.3](https://crates.io/crates/grafting/0.6.3) - 2026-12-05
 
 - Let the host choose GPU-only, CPU-only or GPU with CPU fallback for frame

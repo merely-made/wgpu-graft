@@ -15,7 +15,7 @@ GUI frameworks. Derived from the
 - Use `ImportOptions::transfer` to prefer GPU with CPU fallback, require GPU,
   or require CPU. The strict modes return an error if unavailable.
   [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
-  can supply CPU pixels; the [Servo adapter](servo-wgpu-interop-adapter/)
+  can supply CPU pixels; the [Servo adapter](grafting/src/servo/README.md)
   in this checkout uses `ServoFactory::new_with_transfer` to make the choice
   before the page swaps its framebuffer. The bridge was not part of the 0.6.3 release.
 - GL pixel readback is a slow CPU fallback. A GL export that calls `glFinish`
