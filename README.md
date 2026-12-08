@@ -1,5 +1,69 @@
 # wgpu-graft
 
+Put another renderer's GPU frames into your `wgpu` textures. The
+[`grafting`](grafting/) crate imports a frame that some other producer drew
+(an OpenGL framebuffer, a Vulkan image, a Metal texture or IOSurface, a DX12
+shared texture) into a texture on the host's own `wgpu` device, sharing GPU
+memory where the platform allows it and copying CPU pixels where it does not.
+`grafting::servo` builds a Servo browser view on top of it, and ten demos show
+the same embedding in different Rust GUI toolkits.
+
+| Platform | GPU import | CPU fallback |
+| --- | --- | --- |
+| Windows | DX12 shared texture; ANGLE GL into DX12 | GL pixel readback |
+| macOS | Metal texture or IOSurface | GL pixel readback |
+| Linux | Vulkan DMA-BUF (single allocation, any plane count) | GL pixel readback |
+
+`grafting` supports `wgpu` 28, 29 (default), 30 and 31; pick the feature that
+matches your host. `grafting-frame` holds the `wgpu`-free frame and sync types,
+for producers that should not depend on `wgpu`.
+
+```toml
+[dependencies]
+grafting = "0.6"   # wgpu 29; or default-features = false, features = ["wgpu-30"]
+```
+
+```rust,ignore
+use grafting::{
+    FrameProducer, HostWgpuContext, ImportOptions, TextureImporter, WgpuTextureImporter,
+};
+
+let importer = WgpuTextureImporter::new(HostWgpuContext::new(device.clone(), queue.clone()));
+
+// Each frame, from any FrameProducer (the Servo adapter, raw GL, your own):
+let frame = producer.acquire_frame()?;
+let imported = importer.import_frame(frame, &ImportOptions::default())?;
+// imported.texture is a wgpu::Texture on your device, ready to bind.
+```
+
+`ImportOptions::transfer` chooses `PreferGpu` (default, falls back to CPU
+pixels), `GpuOnly` or `CpuOnly`; the strict modes return an error rather than
+switching. [`grafting/README.md`](grafting/README.md) covers each input type.
+
+## Known limits
+
+- GL pixel readback is a slow CPU path, and a GL export that calls `glFinish`
+  stalls on the GPU even though it shares GPU storage.
+- Linux DMA-BUF frames whose planes live in separate allocations are refused
+  with a typed error.
+- The Bevy and Iced demos are DX12-only; the other seven Servo demos run on
+  Windows, macOS and Linux.
+- Hardware checks run on a private fleet (Windows/NVIDIA, Fedora/AMD RADV,
+  Apple Silicon and Intel Macs); there is no public CI.
+
+The release-by-release record (receipts, Servo versions, retired lines) is
+under [Status and history](#status-and-history).
+
+## Related crates
+
+[`wgpu-scry`](https://github.com/merely-made/wgpu-scry) embeds the system
+webview and [`wgpu-weld`](https://github.com/merely-made/wgpu-weld) embeds
+CEF; both hand their native frames to `grafting`.
+[`wgpu-cue`](https://github.com/merely-made/wgpu-cue) gives all of them one
+host-side control and presentation interface.
+
+## Status and history
+
 Rust workspace for grafting an external GPU producer's texture onto
 host-owned `wgpu` textures. The framework-agnostic
 [`grafting`](grafting/) crate provides the low-level interop (GL FBO /
