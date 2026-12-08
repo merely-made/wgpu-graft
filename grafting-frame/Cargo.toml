@@ -1,12 +1,14 @@
 [package]
 name = "grafting-frame"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 
 rust-version = "1.97.1"
 license = "MPL-2.0"
 repository = "https://github.com/merely-made/wgpu-graft"
 description = "wgpu-free owned native frame and synchronization custody for graphics interop"
+keywords = ["texture", "interop", "gpu", "native-frame", "synchronization"]
+categories = ["graphics", "rendering"]
 readme = "README.md"
 
 [target.'cfg(target_os = "windows")'.dependencies]

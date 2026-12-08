@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented here.
 
+## grafting 0.6.5 and grafting-frame 0.1.2 (unreleased)
+
+- crates.io keywords and categories. Metadata only; no API or behaviour
+  change.
+
 ## [grafting 0.6.4](https://crates.io/crates/grafting/0.6.4) - 2026-12-06
 
 - Fold the Servo adapter (formerly the unpublished `grafting-servo` crate) into
