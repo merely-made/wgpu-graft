@@ -46,16 +46,22 @@ pub(crate) unsafe fn create_texture_from_hal<A: wgpu_hal::Api>(
     let _ = contents_defined;
     // The tracker layout and first-read initialization are independent.
     #[cfg(feature = "wgpu-31")]
+    // SAFETY: this function's contract passes `create_texture_from_hal`'s requirements
+    // through to the caller unchanged.
     unsafe {
         device.create_texture_from_hal::<A>(hal_texture, desc, initial_state, contents_defined)
     }
     #[cfg(all(feature = "wgpu-30", not(feature = "wgpu-31")))]
+    // SAFETY: this function's contract passes `create_texture_from_hal`'s requirements
+    // through to the caller unchanged.
     unsafe {
         device.create_texture_from_hal::<A>(hal_texture, desc, initial_state)
     }
     #[cfg(not(graft_wgpu_30_plus))]
     let _ = initial_state;
     #[cfg(not(graft_wgpu_30_plus))]
+    // SAFETY: this function's contract passes `create_texture_from_hal`'s requirements
+    // through to the caller unchanged.
     unsafe {
         device.create_texture_from_hal::<A>(hal_texture, desc)
     }

@@ -56,6 +56,9 @@ fn import_dx12_shared_handle(
         });
     }
 
+    // SAFETY: `handle` is a live NT shared handle for this call and the HAL device is
+    // only borrowed to open it. `metadata` is trusted to describe the resource:
+    // its size and format are not checked against GetDesc here.
     let texture = unsafe {
         let hal_device =
             host.device
@@ -139,8 +142,10 @@ mod tests {
 
     #[test]
     fn resource_token_keeps_the_handle_alive_after_frame_consumption() {
+        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let handle = unsafe { CreateEventW(None, false, false, None) }.expect("CreateEventW");
         let raw = handle.0;
+        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { std::os::windows::io::OwnedHandle::from_raw_handle(raw) };
         let resource = crate::Dx12SharedResource::from_owned_handle(owned);
         let allocation_key = resource.allocation_key();
@@ -150,16 +155,21 @@ mod tests {
         drop(frame);
 
         let mut flags = 0;
+        // SAFETY: `raw` is still owned by `resource` and `flags` is a live local.
         unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }
             .expect("resource token retains the handle");
         drop(resource);
+        // SAFETY: GetHandleInformation only reads the handle table; probing the closed
+        // value is the test's point.
         assert!(unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }.is_err());
     }
 
     #[test]
     fn frame_metadata_stays_copyable_while_resource_custody_is_explicit() {
+        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let handle = unsafe { CreateEventW(None, false, false, None) }.expect("CreateEventW");
         let raw = handle.0;
+        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { std::os::windows::io::OwnedHandle::from_raw_handle(raw) };
         let resource = crate::Dx12SharedResource::from_owned_handle(owned);
         let metadata = test_metadata();
@@ -170,6 +180,8 @@ mod tests {
         drop(frame);
 
         let mut flags = 0;
+        // SAFETY: GetHandleInformation only reads the handle table; probing the closed
+        // value is the test's point.
         assert!(unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }.is_err());
     }
 }

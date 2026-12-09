@@ -77,8 +77,10 @@ type FnQuerySurfacePointerANGLE = unsafe extern "system" fn(
 /// build). `GetModuleHandleA` returns the handle without incrementing the
 /// reference count; no `FreeLibrary` is needed.
 unsafe fn get_egl_fn(name: &[u8]) -> Option<*const c_void> {
-    // Safety: name must be a valid null-terminated ANSI string slice.
+    // SAFETY: the module name is a static NUL-terminated ANSI literal.
     let module = unsafe { GetModuleHandleA(windows::core::PCSTR(b"libEGL.dll\0".as_ptr())).ok()? };
+    // SAFETY: `module` is a loaded module handle and this function's contract requires
+    // `name` to be NUL-terminated.
     unsafe {
         GetProcAddress(module, windows::core::PCSTR(name.as_ptr())).map(|f| f as *const c_void)
     }
@@ -124,13 +126,16 @@ unsafe fn import_kmt_texture(
         .initial_layout(vk::ImageLayout::UNDEFINED)
         .push_next(&mut ext_mem_info);
 
+    // SAFETY: `image_info` and its pushed-next chain are locals that outlive the call.
     let vk_image = unsafe { raw_device.create_image(&image_info, None) }
         .map_err(|e| format!("vkCreateImage failed: {e:?}"))?;
 
     // 2. Memory requirements.
+    // SAFETY: `vk_image` was just created on `raw_device`.
     let mem_req = unsafe { raw_device.get_image_memory_requirements(vk_image) };
 
     // 3. Find a DEVICE_LOCAL memory type compatible with this image.
+    // SAFETY: `raw_physical` is the physical device `hal_device` was opened from.
     let mem_props = unsafe { raw_instance.get_physical_device_memory_properties(raw_physical) };
 
     let mem_type_index = (0..mem_props.memory_type_count as usize)
@@ -158,16 +163,22 @@ unsafe fn import_kmt_texture(
         .memory_type_index(mem_type_index as u32)
         .push_next(&mut import_info);
 
+    // SAFETY: the import info chain is a local that outlives the call, and this
+    // function's contract requires `share_handle` to be ANGLE's valid KMT handle.
     let memory = unsafe { raw_device.allocate_memory(&alloc_info, None) }
         .map_err(|e| format!("vkAllocateMemory (KMT import) failed: {e:?}"))?;
 
     // 5. Bind image to the imported memory.
+    // SAFETY: `memory` was just allocated for `vk_image` and nothing else is bound to it.
     unsafe { raw_device.bind_image_memory(vk_image, memory, 0) }.map_err(|e| {
+        // SAFETY: binding failed, so `memory` is unused and freed exactly once here.
         unsafe { raw_device.free_memory(memory, None) };
         format!("vkBindImageMemory failed: {e:?}")
     })?;
 
     // 6. Wrap in a wgpu-hal Vulkan texture (wgpu-hal owns the VkDeviceMemory).
+    // SAFETY: `vk_image` is bound to `memory` and matches `desc`; with no drop callback
+    // and Dedicated memory, wgpu-hal owns and frees both.
     Ok(unsafe {
         hal_device.texture_from_raw(
             vk_image,
@@ -187,20 +198,30 @@ unsafe fn import_kmt_texture(
 /// not a pbuffer, or if `libEGL.dll` is not loaded in the process.
 pub fn query_angle_share_handle() -> Option<HANDLE> {
     // Load standard EGL entry points from the already-loaded libEGL.dll.
+    // SAFETY: eglGetCurrentDisplay has exactly the `FnGetCurrentDisplay` signature, and
+    // `get_egl_fn` is given a NUL-terminated name.
     let get_display: FnGetCurrentDisplay = unsafe {
         let ptr = get_egl_fn(b"eglGetCurrentDisplay\0")?;
         std::mem::transmute(ptr)
     };
+    // SAFETY: eglGetCurrentSurface has exactly the `FnGetCurrentSurface` signature, and
+    // `get_egl_fn` is given a NUL-terminated name.
     let get_surface: FnGetCurrentSurface = unsafe {
         let ptr = get_egl_fn(b"eglGetCurrentSurface\0")?;
         std::mem::transmute(ptr)
     };
+    // SAFETY: eglQuerySurfacePointerANGLE has exactly the
+    // `FnQuerySurfacePointerANGLE` signature, and `get_egl_fn` is given a
+    // NUL-terminated name.
     let query_ptr: FnQuerySurfacePointerANGLE = unsafe {
         let ptr = get_egl_fn(b"eglQuerySurfacePointerANGLE\0")?;
         std::mem::transmute(ptr)
     };
 
+    // SAFETY: eglGetCurrentDisplay takes no arguments and only reads thread state.
     let display = unsafe { get_display() };
+    // SAFETY: eglGetCurrentSurface takes a valid EGL_DRAW selector and only reads
+    // thread state.
     let surface = unsafe { get_surface(EGL_DRAW) };
 
     if display.is_null() || surface.is_null() {
@@ -208,6 +229,8 @@ pub fn query_angle_share_handle() -> Option<HANDLE> {
     }
 
     let mut raw_handle: *mut c_void = std::ptr::null_mut();
+    // SAFETY: `display` and `surface` are the current non-null EGL objects and
+    // `raw_handle` is a live local out-parameter.
     let ok = unsafe {
         query_ptr(
             display,
@@ -248,6 +271,8 @@ pub fn import_angle_d3d11_frame(
         )
     })?;
 
+    // SAFETY: the HAL device is borrowed only for the KMT import below, which keeps no
+    // reference past this function.
     let hal_device = unsafe { host.device.as_hal::<wgpu::wgc::api::Vulkan>() }.ok_or(
         InteropError::BackendMismatch {
             expected: "Vulkan",

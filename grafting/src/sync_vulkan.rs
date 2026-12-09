@@ -64,6 +64,9 @@ impl VulkanSemaphoreSynchronizer {
             });
         }
 
+        // SAFETY: the HAL device and queue are borrowed only to clone their raw handles,
+        // which wgpu keeps alive for the host's lifetime; the semaphore created
+        // here is destroyed once in Drop.
         unsafe {
             let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
                 InteropError::BackendMismatch {
@@ -130,10 +133,12 @@ impl InteropSynchronizer for VulkanSemaphoreSynchronizer {
                 // duplicate. Vulkan consumes the duplicate only after a
                 // successful import; the frame retains and later closes its
                 // original descriptor.
+                // SAFETY: `semaphore_fd` is a live descriptor owned by the frame for this call.
                 let duplicated = unsafe { libc::dup(semaphore_fd.as_raw_fd()) };
                 if duplicated < 0 {
                     return Err(InteropError::Vulkan("dup wait semaphore fd failed".into()));
                 }
+                // SAFETY: `duplicated` is the fresh descriptor from dup, checked non-negative.
                 let duplicated = unsafe { OwnedFd::from_raw_fd(duplicated) };
 
                 let _guard = self
@@ -141,6 +146,9 @@ impl InteropSynchronizer for VulkanSemaphoreSynchronizer {
                     .lock()
                     .map_err(|_| InteropError::Vulkan("submit_lock poisoned".into()))?;
 
+                // SAFETY: Vulkan takes the duplicated fd only on success (released from RAII just
+                // after). `submit_lock` serializes this synchronizer's submissions, but
+                // wgpu's own submissions to the same queue are not under this lock.
                 unsafe {
                     self.external_semaphore_fd
                         .import_semaphore_fd(
@@ -190,6 +198,8 @@ impl InteropSynchronizer for VulkanSemaphoreSynchronizer {
 
 impl Drop for VulkanSemaphoreSynchronizer {
     fn drop(&mut self) {
+        // SAFETY: the semaphore was created on `vk_device` by this synchronizer and is
+        // destroyed once by its only owner.
         unsafe {
             self.vk_device
                 .destroy_semaphore(self.persistent_semaphore, None);

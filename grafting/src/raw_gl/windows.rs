@@ -54,6 +54,10 @@ pub fn import_gl_framebuffer_vulkan_win32(
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
 
+    // SAFETY: relies on the caller: `gl` must be current on this thread and
+    // `gl_extension_loader` must return real entry points for the names asked;
+    // this safe signature does not enforce either. Vulkan objects are created
+    // on the HAL device and owned by the returned texture.
     unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
             InteropError::BackendMismatch {

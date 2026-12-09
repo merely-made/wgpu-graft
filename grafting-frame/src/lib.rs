@@ -248,6 +248,8 @@ mod linux {
         ) -> Result<Self, DmaBufError> {
             let buffers = buffers
                 .into_iter()
+                // SAFETY: this function's contract requires each descriptor to be valid and
+                // uniquely owned by the caller, so each becomes one `OwnedFd`.
                 .map(|fd| unsafe { OwnedFd::from_raw_fd(fd) })
                 .collect();
             Self::new(buffers, planes, drm_format, drm_modifier)
@@ -427,10 +429,12 @@ mod tests {
     fn dx12_custody_clones_one_allocation_identity() {
         use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
+        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let raw = unsafe {
             windows::Win32::System::Threading::CreateEventW(None, true, false, None)
                 .expect("create test handle")
         };
+        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { OwnedHandle::from_raw_handle(raw.0) };
         let resource = Dx12SharedResource::from_owned_handle(owned);
         let clone = resource.clone();
@@ -447,6 +451,7 @@ mod tests {
 
         let (taken, mut peer) = UnixStream::pair().expect("create descriptor pair");
         let raw = taken.into_raw_fd();
+        // SAFETY: `raw` came from `into_raw_fd`, so this test owns it and hands it over once.
         let result = unsafe {
             DmaBufImage::from_raw_owned_parts(
                 vec![raw],

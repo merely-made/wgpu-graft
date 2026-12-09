@@ -59,6 +59,7 @@ pub fn select_adapter_matching_surfman_luid(
 
     #[cfg(target_os = "windows")]
     {
+        // SAFETY: the HAL device is borrowed only to read its adapter LUID.
         let wgpu_luid = unsafe {
             wgpu_device
                 .as_hal::<wgpu::wgc::api::Dx12>()
@@ -101,6 +102,9 @@ pub fn select_adapter_matching_luid(
                 continue;
             }
 
+            // SAFETY: surfman's `native_device()` returns a +1 reference (`clone().into_raw()`),
+            // which `from_raw` adopts and releases; the casts and DXGI queries take no
+            // other pointers.
             let surfman_luid = unsafe {
                 let d3d11_device: ID3D11Device =
                     match IUnknown::from_raw(d3d11_device_ptr as *mut _).cast() {

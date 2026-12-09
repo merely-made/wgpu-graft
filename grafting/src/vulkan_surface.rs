@@ -39,7 +39,7 @@ impl Storage {
 }
 impl Drop for Storage {
     fn drop(&mut self) {
-        // Each in-flight command retains storage through its queue callback.
+        // SAFETY: each in-flight command retains storage through its queue callback; freed once.
         unsafe {
             self.device.destroy_image(self.image, None);
             self.device.free_memory(self.memory, None);
@@ -88,6 +88,7 @@ fn raw_submit(
     record: impl FnOnce(&ash::Device, vk::CommandBuffer, u32),
 ) -> Result<Arc<AtomicBool>, InteropError> {
     let mut encoder = host.device.create_command_encoder(&Default::default());
+    // SAFETY: HAL borrows last only while `record` writes; `storage` lives until completion.
     unsafe {
         let hal = host
             .device
@@ -142,6 +143,7 @@ impl SharedVulkanSurface {
         {
             return Err(InteropError::InvalidFrame("invalid Vulkan surface extent"));
         }
+        // SAFETY: made on the HAL device; failures destroy what exists, success hands off to `Storage`.
         unsafe {
             let hal = host
                 .device
@@ -293,6 +295,7 @@ impl SharedVulkanSurface {
             ));
         }
         transition(&self.host, source, wgpu::TextureUses::COPY_SRC)?;
+        // SAFETY: only reads the raw VkImage, which `source` keeps alive through the submission.
         let source_image = unsafe {
             source
                 .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -305,6 +308,7 @@ impl SharedVulkanSurface {
         let done = raw_submit(
             &self.host,
             self.storage.clone(),
+            // SAFETY: records into raw_submit's encoder; `source`/`storage` keep the images alive.
             |device, command, family| unsafe {
                 // Keep ownership transfers layout-neutral. Both endpoints
                 // match GENERAL->GENERAL; local transitions happen separately.
@@ -423,6 +427,7 @@ impl SharedVulkanSurface {
         if !self.in_flight || !self.poll_ready()? {
             return Err(InteropError::InvalidFrame("export surface is not ready"));
         }
+        // SAFETY: the last release completed (checked above); the new fd moves into an `OwnedFd`.
         unsafe {
             let hal = self
                 .host
@@ -504,6 +509,7 @@ impl VulkanRelease {
         self.released = Some(raw_submit(
             &self.host,
             self.storage.clone(),
+            // SAFETY: records into raw_submit's encoder; `storage` keeps the image alive until done.
             |device, command, family| unsafe {
                 // Every consumer alias is gone. Discard consumed pixels
                 // instead of assuming wgpu's final tracked image layout.

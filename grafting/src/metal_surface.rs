@@ -112,6 +112,8 @@ impl SharedMetalSurface {
                 ],
             )
         };
+        // SAFETY: `properties` holds the four IOSurface keys with values of their
+        // documented types; IOSurfaceCreate copies what it needs.
         let surface = unsafe { IOSurfaceRef::new(properties.as_opaque()) }
             .ok_or_else(|| InteropError::Metal("IOSurface allocation failed".into()))?;
         // HAL imports have no implicit clear operation in wgpu 31. Initialize

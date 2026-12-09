@@ -127,6 +127,9 @@ impl CpuRgbaFrame {
         pixels.resize(bytes, 0);
         // Read on the producer context, before the host import boundary.
         // Do not leave caller-owned framebuffers, PBOs or pixel-pack settings bound.
+        // SAFETY: callers in this crate run this on the producer's context, current on
+        // this thread; the framebuffer, PBO and pack state it changes are saved
+        // first and restored before returning.
         unsafe {
             let version = gl.version();
             let extensions = gl.supported_extensions();

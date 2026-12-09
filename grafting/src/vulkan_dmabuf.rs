@@ -118,6 +118,8 @@ impl VulkanDmaBufImport {
 
         let buffers = buffers
             .into_iter()
+            // SAFETY: this function's contract requires each descriptor to be valid and
+            // uniquely owned by the caller, so each becomes one `OwnedFd`.
             .map(|fd| unsafe { OwnedFd::from_raw_fd(fd) })
             .collect();
         Self::new(
@@ -160,6 +162,7 @@ fn fd_identity(fd: RawFd) -> Option<FdIdentity> {
     if unsafe { libc::fstat(fd, stat.as_mut_ptr()) } != 0 {
         return None;
     }
+    // SAFETY: fstat returned 0, so it fully initialized `stat`.
     let stat = unsafe { stat.assume_init() };
     Some(FdIdentity {
         device: stat.st_dev,
@@ -319,6 +322,10 @@ fn import_inner(
     let height = frame.size.height;
 
     let mut acquisition = None;
+    // SAFETY: the HAL device is used for this import only; the image and memory are
+    // bound to the imported fds, then handed to wgpu with a drop callback that
+    // destroys them (or the tracked storage) exactly once, and every early
+    // return above that hand-off destroys what it created.
     let texture = unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
             InteropError::BackendMismatch {
@@ -482,6 +489,8 @@ fn import_inner(
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("grafting foreign image acquisition"),
             });
+        // SAFETY: the HAL texture is only borrowed to read its raw VkImage, which the wgpu
+        // texture keeps alive until the acquisition below is submitted.
         record_foreign_acquire(&device, &mut encoder, queue_family, unsafe {
             texture
                 .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -502,6 +511,7 @@ fn import_inner(
 }
 
 fn host_has_foreign_queue_support(host: &HostWgpuContext) -> bool {
+    // SAFETY: `as_hal` is only borrowed to read the enabled extension list.
     unsafe {
         host.device
             .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -522,9 +532,12 @@ unsafe fn allocate_and_bind_dmabuf_memory(
     dmabuf_buffer_index: usize,
     plane_fds: &mut PlaneFdGuard,
 ) -> Result<vk::DeviceMemory, InteropError> {
+    // SAFETY: `vulkan_image` is a live image created on `vk_device` by the caller.
     let memory_requirements = unsafe { vk_device.get_image_memory_requirements(vulkan_image) };
     let external_memory_fd_api = ash::khr::external_memory_fd::Device::new(vk_instance, vk_device);
     let mut fd_properties = vk::MemoryFdPropertiesKHR::default();
+    // SAFETY: `dmabuf_fd` is still owned by `plane_fds` and open for this query, and
+    // `fd_properties` is a live local.
     unsafe {
         external_memory_fd_api
             .get_memory_fd_properties(
@@ -538,6 +551,7 @@ unsafe fn allocate_and_bind_dmabuf_memory(
     let allowed_memory_type_bits =
         memory_requirements.memory_type_bits & fd_properties.memory_type_bits;
     let memory_properties =
+        // SAFETY: `physical_device` is the live device the HAL device was opened from.
         unsafe { vk_instance.get_physical_device_memory_properties(physical_device) };
     let memory_type_index = memory_properties.memory_types
         [..memory_properties.memory_type_count as usize]
@@ -553,6 +567,9 @@ unsafe fn allocate_and_bind_dmabuf_memory(
         .fd(dmabuf_fd);
     let mut dedicated_allocate_info =
         vk::MemoryDedicatedAllocateInfo::default().image(vulkan_image);
+    // SAFETY: the allocation info chain points at locals that outlive the call, the
+    // memory type was filtered to the image and fd's shared bits, and
+    // `dmabuf_fd` is open; on success Vulkan takes the fd.
     let memory = unsafe {
         vk_device
             .allocate_memory(
@@ -568,7 +585,10 @@ unsafe fn allocate_and_bind_dmabuf_memory(
 
     // A successful VkImportMemoryFdKHR allocation transfers ownership of fd.
     plane_fds.transfer_to_vulkan(dmabuf_buffer_index);
+    // SAFETY: `memory` was just allocated for this dedicated image and nothing else is
+    // bound to it yet.
     if let Err(err) = unsafe { vk_device.bind_image_memory(vulkan_image, memory, 0) } {
+        // SAFETY: binding failed, so `memory` is unused and freed exactly once here.
         unsafe { vk_device.free_memory(memory, None) };
         return Err(InteropError::Vulkan(format!(
             "vkBindImageMemory (DMABUF): {err}"
@@ -678,6 +698,8 @@ pub fn create_dmabuf_host_context(
 ) -> Result<HostWgpuContext, InteropError> {
     use wgpu_hal::vulkan::CreateDeviceCallbackArgs;
 
+    // SAFETY: the HAL adapter is borrowed only to open a device and is dropped before
+    // `create_device_from_hal`.
     let hal_adapter = unsafe {
         adapter
             .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -707,6 +729,8 @@ pub fn create_dmabuf_host_context(
     });
 
     #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
+    // SAFETY: the requested features and limits come from the caller's descriptor; the
+    // callback only appends extensions this module needs.
     let open = unsafe {
         hal_adapter
             .open_with_callback(
@@ -718,6 +742,8 @@ pub fn create_dmabuf_host_context(
             .map_err(|err| InteropError::Vulkan(format!("open_with_callback: {err}")))?
     };
     #[cfg(not(any(feature = "wgpu-29", graft_wgpu_30_plus)))]
+    // SAFETY: the requested features come from the caller's descriptor; the callback
+    // only appends extensions this module needs.
     let open = unsafe {
         hal_adapter
             .open_with_callback(desc.required_features, &desc.memory_hints, Some(callback))
@@ -725,6 +751,7 @@ pub fn create_dmabuf_host_context(
     };
     drop(hal_adapter);
 
+    // SAFETY: `open` was just created from this adapter's HAL and is handed to wgpu once.
     let (device, queue) = unsafe {
         adapter
             .create_device_from_hal::<wgpu::wgc::api::Vulkan>(open, desc)
@@ -779,8 +806,11 @@ mod tests {
 
     fn open_pipe_read_fd() -> OwnedFd {
         let mut fds = [0; 2];
+        // SAFETY: `fds` is a live two-element array, as pipe(2) requires.
         assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        // SAFETY: `fds[1]` is the write end just created and owned only by this function.
         unsafe { libc::close(fds[1]) };
+        // SAFETY: `fds[0]` is the read end just created and owned only by this function.
         unsafe { OwnedFd::from_raw_fd(fds[0]) }
     }
 
@@ -788,8 +818,10 @@ mod tests {
     fn duplicated_plane_fds_are_one_kernel_object() {
         let _fd_lock = lock_fd_table();
         let first = open_pipe_read_fd();
+        // SAFETY: `first` is a live owned fd; dup returns a new descriptor this test owns.
         let second = unsafe { libc::dup(first.as_raw_fd()) };
         assert!(second >= 0);
+        // SAFETY: `second` is the fresh descriptor from dup, checked non-negative.
         let second = unsafe { OwnedFd::from_raw_fd(second) };
         let buffers = vec![first, second];
         assert!(planes_share_kernel_object(&buffers, &[plane(0), plane(1)]));
@@ -803,6 +835,7 @@ mod tests {
         let guard = PlaneFdGuard::new(vec![fd]);
         assert!(planes_share_kernel_object(&guard.0, &[plane(0), plane(0)]));
         drop(guard);
+        // SAFETY: F_GETFD only queries the descriptor table entry and touches no memory.
         assert_eq!(unsafe { libc::fcntl(raw, libc::F_GETFD) }, -1);
     }
 
@@ -840,7 +873,9 @@ mod tests {
             ))
         ));
 
+        // SAFETY: F_GETFD only queries the descriptor table entry and touches no memory.
         assert_eq!(unsafe { libc::fcntl(first_raw, libc::F_GETFD) }, -1);
+        // SAFETY: F_GETFD only queries the descriptor table entry and touches no memory.
         assert_eq!(unsafe { libc::fcntl(second_raw, libc::F_GETFD) }, -1);
     }
 

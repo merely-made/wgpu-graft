@@ -119,6 +119,8 @@ impl PendingDmaBufFrame {
             .make_current()
             .map_err(|e| InteropError::Surfman(format!("{e:?}")))?;
         let gl = &self.context.glow_gl;
+        // SAFETY: the export's context was made current just above and the fence is the
+        // live sync object this export created on it.
         match unsafe { gl.client_wait_sync(self.fence.expect("live export fence"), 0, 0) } {
             glow::ALREADY_SIGNALED | glow::CONDITION_SATISFIED => Ok(self.frame.take()),
             glow::TIMEOUT_EXPIRED => Ok(None),
@@ -135,6 +137,8 @@ impl Drop for PendingDmaBufFrame {
         // waits and never makes its descriptors available to the consumer.
         if self.context.make_current().is_ok() {
             let gl = &self.context.glow_gl;
+            // SAFETY: the context is current, and each GL object was created by this export on
+            // it and is deleted once as it is taken out of its slot.
             unsafe {
                 if let Some(f) = self.fence.take() {
                     gl.delete_sync(f);
@@ -164,6 +168,7 @@ struct Egl {
 }
 impl Drop for Egl {
     fn drop(&mut self) {
+        // SAFETY: `library` came from a successful dlopen and this is its only dlclose.
         unsafe {
             libc::dlclose(self.library);
         }
@@ -171,6 +176,9 @@ impl Drop for Egl {
 }
 impl Egl {
     fn load() -> Result<Self, InteropError> {
+        // SAFETY: each symbol is resolved from the loaded libEGL and transmuted to its
+        // documented C prototype; EGL is only queried on the current context, and
+        // the library is closed on every error path.
         unsafe {
             let library = libc::dlopen(c"libEGL.so.1".as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
             if library.is_null() {
@@ -244,6 +252,9 @@ impl Egl {
         size: dpi::PhysicalSize<u32>,
     ) -> Result<(LinearBacking, DmaBufImage), InteropError> {
         use std::os::{fd::AsRawFd, unix::ffi::OsStrExt};
+        // SAFETY: every call goes through EGL/GBM entry points resolved with their C
+        // prototypes; arguments are live locals or objects held by `backing`, whose
+        // Drop releases them, and the exported fd moves into an `OwnedFd` at once.
         unsafe {
             let mut device = 0isize;
             if (self.query_display)(self.display, 0x322C, &mut device) == 0 || device == 0 {
@@ -369,6 +380,7 @@ struct Gbm {
 }
 impl Drop for Gbm {
     fn drop(&mut self) {
+        // SAFETY: `library` came from a successful dlopen and this is its only dlclose.
         unsafe {
             libc::dlclose(self.library);
         }
@@ -376,6 +388,8 @@ impl Drop for Gbm {
 }
 impl Gbm {
     fn load() -> Result<Self, InteropError> {
+        // SAFETY: each symbol is resolved from the loaded libgbm and transmuted to its
+        // documented C prototype, and the library is closed on every error path.
         unsafe {
             let library = libc::dlopen(c"libgbm.so.1".as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL);
             if library.is_null() {
@@ -422,6 +436,8 @@ struct LinearBacking {
 }
 impl Drop for LinearBacking {
     fn drop(&mut self) {
+        // SAFETY: each non-null handle was created by this backing's EGL or GBM entry
+        // points and is released once, image before buffer before device.
         unsafe {
             if !self.image.is_null() {
                 (self.egl.destroy_image)(self.egl.display, self.image);
@@ -461,6 +477,9 @@ pub(super) fn export(
         frame: None,
         backing: None,
     };
+    // SAFETY: the export's context is current on this thread; GL state saved here is
+    // restored before returning, and every created object is parked in
+    // `pending`, whose Drop deletes it.
     unsafe {
         for _ in 0..16 {
             if gl.get_error() == glow::NO_ERROR {

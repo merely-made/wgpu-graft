@@ -23,6 +23,8 @@ pub(super) fn verify_completed_snapshot() {
     context.prepare_for_rendering();
     let mut producer = SurfmanFrameProducer::new(context.clone(), PhysicalSize::new(WIDTH, HEIGHT));
     let gl = &context.glow_gl;
+    // SAFETY: the context was made current on this thread above, so these GL calls
+    // target its bound surface.
     unsafe {
         eprintln!(
             "native GL renderer: {}",
@@ -47,6 +49,8 @@ pub(super) fn verify_completed_snapshot() {
     // A CPU-only host must receive this very framebuffer, even on a machine
     // where the GPU path also works. Reading after host import wouldn't test that.
     let invert_pack_rows = gl.supported_extensions().contains("GL_MESA_pack_invert");
+    // SAFETY: the context is current on this thread; these pack parameters are valid
+    // enums (0x8758 only when GL_MESA_pack_invert is present).
     unsafe {
         gl.pixel_store_i32(glow::PACK_ROW_LENGTH, WIDTH as i32 + 4);
         if invert_pack_rows {
@@ -61,6 +65,8 @@ pub(super) fn verify_completed_snapshot() {
         .unwrap();
     assert_eq!(path, grafting::TransferPath::Cpu);
     let cpu_pixels = readback_rgba(&host.device, &host.queue, &cpu.texture, WIDTH, HEIGHT);
+    // SAFETY: the context is current on this thread; the pack state set above is
+    // checked and reset here.
     unsafe {
         assert_eq!(
             gl.get_parameter_i32(glow::PACK_ROW_LENGTH),
@@ -75,6 +81,7 @@ pub(super) fn verify_completed_snapshot() {
 
     // Disable just the available native route while keeping a real producer
     // and a real device for the upload. The strict policy must never read CPU.
+    // SAFETY: the context is current on this thread and the query only reads state.
     let source_fbo = unsafe { gl.get_parameter_framebuffer(glow::DRAW_FRAMEBUFFER_BINDING) };
     let mut raw = grafting::raw_gl::producer::RawGlFrameProducer::new(
         gl.clone(),
@@ -146,6 +153,8 @@ pub(super) fn verify_completed_snapshot() {
     ];
     // A snapshot must not alias a mutable Servo back buffer. Overwrite the
     // source before polling; the exported frame must retain the earlier paint.
+    // SAFETY: the context is current on this thread, so these GL calls target its
+    // bound surface.
     unsafe {
         gl.disable(glow::SCISSOR_TEST);
         gl.clear_color(1., 1., 0., 1.);

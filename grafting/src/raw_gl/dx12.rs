@@ -57,6 +57,10 @@ pub fn import_gl_framebuffer_dx12(
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
 
+    // SAFETY: relies on the caller: `gl` must be current on this thread and
+    // `gl_extension_loader` must return real entry points for the names asked;
+    // this safe signature does not enforce either. The D3D12 resource is held
+    // by COM reference and owned by the returned texture.
     unsafe {
         let api = super::external_copy::entry_points(gl, gl_extension_loader)?;
         let hal_device =

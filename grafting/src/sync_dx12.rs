@@ -74,6 +74,9 @@ impl Dx12FenceSynchronizer {
             });
         }
 
+        // SAFETY: the HAL device and queue are borrowed only to clone their COM
+        // references; the fence and its shared handle created here are owned by
+        // the synchronizer.
         let (fence, queue, shared_handle) = unsafe {
             let hal_device = host.device.as_hal::<wgpu::wgc::api::Dx12>().ok_or(
                 InteropError::BackendMismatch {
@@ -166,6 +169,8 @@ impl InteropSynchronizer for Dx12FenceSynchronizer {
                     // producer hasn't signalled.
                     return Ok(());
                 }
+                // SAFETY: `queue` and `fence` are live COM references held by the synchronizer;
+                // Wait only enqueues a GPU-side wait on the producer's value.
                 unsafe {
                     self.queue
                         .Wait(&self.fence, value)

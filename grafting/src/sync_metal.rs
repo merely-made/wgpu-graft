@@ -77,6 +77,8 @@ impl MetalSharedEventSynchronizer {
             });
         }
 
+        // SAFETY: the HAL device is borrowed only to retain its MTLDevice, from which the
+        // shared event is created and owned by the synchronizer.
         let shared_event = unsafe {
             let hal_device = host.device.as_hal::<wgpu::wgc::api::Metal>().ok_or(
                 InteropError::BackendMismatch {

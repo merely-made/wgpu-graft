@@ -70,6 +70,9 @@ impl MetalImporter {
         iosurface: &IOSurfaceRef,
         size: PhysicalSize<u32>,
     ) -> Result<Retained<ProtocolObject<dyn MTLTexture>>, InteropError> {
+        // SAFETY: the HAL device is borrowed only to retain its MTLDevice, and `iosurface`
+        // is a live reference the caller holds for this call; the descriptor
+        // matches its BGRA8 single-plane layout.
         unsafe {
             let metal_device = wgpu_device.as_hal::<wgpu::wgc::api::Metal>().ok_or(
                 InteropError::BackendMismatch {
@@ -117,6 +120,8 @@ impl MetalImporter {
         metal_texture: Retained<ProtocolObject<dyn MTLTexture>>,
         size: PhysicalSize<u32>,
     ) -> Result<wgpu::Texture, InteropError> {
+        // SAFETY: `metal_texture` is a retained texture created on this device; wgpu-hal
+        // takes that retain and needs no drop callback.
         unsafe {
             let copy_size = wgpu::hal::CopyExtent {
                 width: size.width,

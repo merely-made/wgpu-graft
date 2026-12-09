@@ -477,10 +477,14 @@ impl VulkanExternalImage {
 
         Self::new(
             metadata,
+            // SAFETY: this function's contract requires `dmabuf_fd` to be valid and uniquely
+            // owned by the caller.
             unsafe { std::os::fd::OwnedFd::from_raw_fd(dmabuf_fd) },
             dmabuf_offset,
             dmabuf_stride,
             drm_modifier,
+            // SAFETY: this function's contract requires the semaphore fd to be valid and
+            // uniquely owned by the caller.
             wait_semaphore_fd.map(|fd| unsafe { std::os::fd::OwnedFd::from_raw_fd(fd) }),
         )
     }
@@ -530,6 +534,8 @@ impl MetalTextureRef {
         metadata: FrameMetadata,
         raw_metal_texture: *mut std::ffi::c_void,
     ) -> Option<Self> {
+        // SAFETY: this function's contract requires a non-null `MTLTexture *` carrying a
+        // +1 retain that the caller hands over.
         let raw_metal_texture = unsafe {
             objc2::rc::Retained::from_raw(
                 raw_metal_texture
@@ -970,6 +976,8 @@ pub unsafe fn close_shared_handle(handle: *mut std::ffi::c_void) -> Result<(), I
     if handle.is_invalid() {
         return Ok(());
     }
+    // SAFETY: this function's contract requires `handle` to be uniquely owned by the
+    // caller and unused afterwards; invalid values returned early above.
     unsafe { CloseHandle(handle) }
         .map(|_| ())
         .map_err(|err| InteropError::Dx12(format!("CloseHandle failed: {err}")))
@@ -1382,6 +1390,7 @@ pub fn print_wgpu_backend(device: &wgpu::Device) {
 }
 
 fn detect_backend(device: &wgpu::Device) -> InteropBackend {
+    // SAFETY: `as_hal` is only probed for `is_some()`; no HAL object escapes this block.
     unsafe {
         // wgpu::wgc::api::Vulkan is only compiled in when the hal `vulkan` cfg
         // is set — i.e. Linux, Android, and Windows (not macOS).
@@ -1418,6 +1427,7 @@ fn detect_dmabuf_support(
         if backend != InteropBackend::Vulkan {
             return false;
         }
+        // SAFETY: the HAL device is borrowed only to read its enabled extension list.
         unsafe {
             let Some(hal_device) = device.as_hal::<wgpu::wgc::api::Vulkan>() else {
                 return false;

@@ -71,6 +71,8 @@ fn dmabuf_clear_roundtrip() {
     let readback_device = host.device.clone();
     let readback_queue = host.queue.clone();
 
+    // SAFETY: `host` is a live Vulkan host; the helper's producer state keeps the
+    // exported image alive for the rest of this test.
     let exported = unsafe {
         allocate_clear_and_export(
             &host,
@@ -81,6 +83,7 @@ fn dmabuf_clear_roundtrip() {
         )
     };
 
+    // SAFETY: `exported.fd` is the fresh dmabuf fd this test owns, handed over once.
     let frame = unsafe {
         VulkanExternalImage::from_raw_owned_parts(
             FrameMetadata {
@@ -125,6 +128,8 @@ fn dmabuf_clear_roundtrip() {
 #[ignore = "requires VK_EXT_image_drm_format_modifier; run manually with --ignored"]
 fn bgra_dmabuf_clear_roundtrip() {
     let host = setup_vulkan_host();
+    // SAFETY: `host` is a live Vulkan host; the helper's producer state keeps the
+    // exported image alive for the rest of this test.
     let exported = unsafe {
         allocate_clear_and_export(
             &host,
@@ -136,6 +141,7 @@ fn bgra_dmabuf_clear_roundtrip() {
     };
 
     let texture = import_dmabuf(
+        // SAFETY: `exported.fd` is the fresh dmabuf fd this test owns, handed over once.
         unsafe {
             VulkanDmaBufImport::from_raw_owned_parts(
                 PhysicalSize::new(WIDTH, HEIGHT),
@@ -222,6 +228,8 @@ struct ProducerState {
 
 impl Drop for ProducerState {
     fn drop(&mut self) {
+        // SAFETY: the producer's queue was idled after its only submission, so these
+        // objects are unused; each is destroyed once by their sole owner.
         unsafe {
             self.vk_device.destroy_command_pool(self.cmd_pool, None);
             self.vk_device.destroy_image(self.image, None);
@@ -237,6 +245,8 @@ unsafe fn allocate_clear_and_export(
     color: [f32; 4],
     format: vk::Format,
 ) -> ExportedDmabuf {
+    // SAFETY: the HAL device is borrowed only to clone its Vulkan handles, which wgpu
+    // keeps alive for the test's duration.
     let (vk_device, vk_instance, physical_device, queue_family) = unsafe {
         let hal_device = host
             .device
@@ -249,6 +259,8 @@ unsafe fn allocate_clear_and_export(
             hal_device.queue_family_index(),
         )
     };
+    // SAFETY: the HAL queue is borrowed only to read its raw handle; this test is
+    // single-threaded, so nothing else submits to it concurrently.
     let vk_queue = unsafe {
         host.queue
             .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -279,13 +291,16 @@ unsafe fn allocate_clear_and_export(
         .push_next(&mut external_mem_info)
         .push_next(&mut modifier_list);
 
+    // SAFETY: `image_info` and its pushed-next chain are locals that outlive the call.
     let image = unsafe {
         vk_device
             .create_image(&image_info, None)
             .expect("create_image")
     };
 
+    // SAFETY: `image` was just created on `vk_device`.
     let mem_reqs = unsafe { vk_device.get_image_memory_requirements(image) };
+    // SAFETY: `physical_device` is the device the HAL device was opened from.
     let mem_props = unsafe { vk_instance.get_physical_device_memory_properties(physical_device) };
     let memory_type_index = (0..mem_props.memory_type_count)
         .find(|&i| {
@@ -300,6 +315,8 @@ unsafe fn allocate_clear_and_export(
         .handle_types(vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT);
     let mut dedicated_info = vk::MemoryDedicatedAllocateInfo::default().image(image);
 
+    // SAFETY: the allocation info chain points at locals that outlive the call, and
+    // the memory type was filtered to the image's requirements.
     let memory = unsafe {
         vk_device
             .allocate_memory(
@@ -313,6 +330,7 @@ unsafe fn allocate_clear_and_export(
             .expect("allocate_memory")
     };
 
+    // SAFETY: `memory` was just allocated for this dedicated image and is unbound.
     unsafe {
         vk_device
             .bind_image_memory(image, memory, 0)
@@ -322,6 +340,8 @@ unsafe fn allocate_clear_and_export(
     let drm_modifier_api =
         ash::ext::image_drm_format_modifier::Device::new(&vk_instance, &vk_device);
     let mut modifier_props = vk::ImageDrmFormatModifierPropertiesEXT::default();
+    // SAFETY: `image` was created with DRM-format-modifier tiling and
+    // `modifier_props` is a live local.
     unsafe {
         drm_modifier_api
             .get_image_drm_format_modifier_properties(image, &mut modifier_props)
@@ -332,8 +352,10 @@ unsafe fn allocate_clear_and_export(
         .aspect_mask(vk::ImageAspectFlags::MEMORY_PLANE_0_EXT)
         .mip_level(0)
         .array_layer(0);
+    // SAFETY: `image` is live and plane 0 is valid for a single-plane modifier image.
     let layout = unsafe { vk_device.get_image_subresource_layout(image, subres) };
 
+    // SAFETY: the create info is a local and `queue_family` is the HAL device's family.
     let cmd_pool = unsafe {
         vk_device
             .create_command_pool(
@@ -344,6 +366,7 @@ unsafe fn allocate_clear_and_export(
             )
             .expect("create_command_pool")
     };
+    // SAFETY: `cmd_pool` was just created on this device.
     let cmd = unsafe {
         vk_device
             .allocate_command_buffers(
@@ -362,6 +385,8 @@ unsafe fn allocate_clear_and_export(
         .base_array_layer(0)
         .layer_count(1);
 
+    // SAFETY: `cmd` was allocated above and is recorded, submitted and waited for
+    // once on this thread; the barriers name the live `image`.
     unsafe {
         vk_device
             .begin_command_buffer(
@@ -417,6 +442,8 @@ unsafe fn allocate_clear_and_export(
     }
 
     let ext_mem_fd = ash::khr::external_memory_fd::Device::new(&vk_instance, &vk_device);
+    // SAFETY: `memory` was allocated with DMA_BUF export enabled; the returned fd is
+    // new and owned by the caller.
     let fd = unsafe {
         ext_mem_fd
             .get_memory_fd(

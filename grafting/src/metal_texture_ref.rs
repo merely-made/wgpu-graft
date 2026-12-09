@@ -45,6 +45,9 @@ pub unsafe fn import_metal_texture_borrowed(
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
     let texture =
+        // SAFETY: this function's contract requires `raw_metal_texture` to be a live
+        // `MTLTexture *` for this call; `retain` adds the frame's own reference
+        // (null returns an error).
         unsafe { Retained::retain(raw_metal_texture.cast::<ProtocolObject<dyn MTLTexture>>()) }
             .ok_or_else(|| InteropError::InvalidFrame("raw_metal_texture is null"))?;
     import_metal_texture_ref(MetalTextureRef::new(metadata, texture), host)
@@ -62,6 +65,8 @@ pub fn import_metal_texture_ref(
     }
 
     let metadata = frame.metadata();
+    // SAFETY: the safe frame owns exactly one retain of a texture on this device, and
+    // that retain moves into wgpu here; nothing else releases it.
     let texture = unsafe {
         // The safe frame owns one Objective-C retain. Move that exact retain
         // into wgpu rather than borrowing a raw pointer across this boundary.

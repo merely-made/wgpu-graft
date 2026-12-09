@@ -48,14 +48,20 @@ impl SurfmanFrameContext {
         let context = device.create_context(&context_descriptor, None)?;
 
         let gleam_gl = match gl_api {
+            // SAFETY: the loader resolves symbols through the surfman device for this new
+            // context, which `SurfmanFrameContext` keeps alive with the table.
             GLApi::GL => unsafe {
                 gl::GlFns::load_with(|func_name| device.get_proc_address(&context, func_name))
             },
+            // SAFETY: the loader resolves symbols through the surfman device for this new
+            // context, which `SurfmanFrameContext` keeps alive with the table.
             GLApi::GLES => unsafe {
                 gl::GlesFns::load_with(|func_name| device.get_proc_address(&context, func_name))
             },
         };
 
+        // SAFETY: the loader resolves symbols through the surfman device for this new
+        // context, which `SurfmanFrameContext` keeps alive with the table.
         let glow_gl = unsafe {
             glow::Context::from_loader_function(|function_name| {
                 device.get_proc_address(&context, function_name)

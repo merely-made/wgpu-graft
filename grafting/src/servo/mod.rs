@@ -523,7 +523,7 @@ impl RenderingContext for ImportingRenderingContext {
             self.inner.trace_surface("pre-import");
             let mut viewport = [0; 4];
             let mut scissor = [0; 4];
-            // These GL queries each write four integers into four-element arrays.
+            // SAFETY: these GL queries each write four integers into four-element arrays.
             unsafe {
                 gl.get_integer_v(gleam::gl::VIEWPORT, &mut viewport);
                 gl.get_integer_v(gleam::gl::SCISSOR_BOX, &mut scissor);
