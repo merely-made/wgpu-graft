@@ -66,6 +66,7 @@ mod metal_texture_ref;
 pub mod metal_surface;
 
 #[cfg(target_vendor = "apple")]
+#[allow(deprecated)]
 pub use metal_texture_ref::{import_metal_texture_borrowed, import_metal_texture_ref};
 
 #[cfg(target_os = "windows")]
@@ -83,6 +84,7 @@ pub mod dx12_surface;
 /// render thread). The safe frame carries shared RAII custody of the exported
 /// handle; callers remain responsible for any required Y-flip.
 #[cfg(target_os = "windows")]
+#[allow(deprecated)]
 pub use dx12_shared_texture::{import_dx12_shared_handle_borrowed, import_dx12_shared_texture};
 
 #[cfg(all(
@@ -464,6 +466,7 @@ impl VulkanExternalImage {
     /// Each descriptor must be valid and uniquely owned by the caller. This
     /// function assumes responsibility for closing it if the Vulkan driver
     /// does not successfully consume it.
+    #[deprecated(note = "adopt the descriptors as `OwnedFd`s (`OwnedFd::from_raw_fd`) and use `new`")]
     #[cfg(target_os = "linux")]
     pub unsafe fn from_raw_owned_parts(
         metadata: FrameMetadata,
@@ -529,6 +532,7 @@ impl MetalTextureRef {
     ///
     /// `raw_metal_texture` must be a non-null `MTLTexture *` with a retain
     /// count owned by the caller. This frame assumes that retain.
+    #[deprecated(note = "adopt the retain as `Retained` (`Retained::from_raw`) and use `new`")]
     #[cfg(target_vendor = "apple")]
     pub unsafe fn from_raw_retained(
         metadata: FrameMetadata,

@@ -57,7 +57,11 @@ pub struct Dx12FenceSynchronizer {
     next_value: AtomicU64,
 }
 
+// SAFETY: ID3D12Fence and ID3D12CommandQueue are free-threaded COM objects,
+// the handle is only read, and the counter is atomic.
 unsafe impl Send for Dx12FenceSynchronizer {}
+// SAFETY: ID3D12Fence and ID3D12CommandQueue are free-threaded COM objects,
+// the handle is only read, and the counter is atomic.
 unsafe impl Sync for Dx12FenceSynchronizer {}
 
 impl Dx12FenceSynchronizer {

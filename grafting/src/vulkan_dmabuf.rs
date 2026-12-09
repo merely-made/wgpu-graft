@@ -105,6 +105,7 @@ impl VulkanDmaBufImport {
     /// # Safety
     ///
     /// Each descriptor must be valid and uniquely owned by the caller.
+    #[deprecated(note = "adopt the descriptors as `OwnedFd`s (`OwnedFd::from_raw_fd`) and use `new`")]
     pub unsafe fn from_raw_owned_parts(
         size: dpi::PhysicalSize<u32>,
         format: wgpu::TextureFormat,

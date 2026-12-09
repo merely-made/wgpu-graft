@@ -23,6 +23,8 @@
 //!
 //! Run with: `cargo test --test dmabuf_roundtrip -- --ignored --nocapture`
 
+#![allow(deprecated)] // drives the raw-descriptor constructors a C producer would use
+
 #![cfg(target_os = "linux")]
 
 use ash::vk;

@@ -51,7 +51,11 @@ pub struct MetalSharedEventSynchronizer {
     timeout_ms: u64,
 }
 
+// SAFETY: MTLSharedEvent is documented thread-safe; the other fields are
+// plain values and an atomic.
 unsafe impl Send for MetalSharedEventSynchronizer {}
+// SAFETY: MTLSharedEvent is documented thread-safe; the other fields are
+// plain values and an atomic.
 unsafe impl Sync for MetalSharedEventSynchronizer {}
 
 impl MetalSharedEventSynchronizer {

@@ -39,6 +39,7 @@ use crate::{HostWgpuContext, InteropBackend, InteropError, MetalTextureRef};
 /// `raw_metal_texture` must be a non-null `MTLTexture *` that remains valid
 /// until this function has retained it. The caller retains all ownership and
 /// synchronization responsibilities outside this call.
+#[deprecated(note = "retain the texture (`Retained::retain`) and use `import_metal_texture_ref`")]
 pub unsafe fn import_metal_texture_borrowed(
     raw_metal_texture: *mut std::ffi::c_void,
     metadata: crate::FrameMetadata,

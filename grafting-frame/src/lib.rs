@@ -240,6 +240,7 @@ mod linux {
         /// # Safety
         /// Every entry in `buffers` must be a valid, open descriptor uniquely
         /// owned by the caller. This takes responsibility for closing all of them.
+        #[deprecated(note = "adopt the descriptors as `OwnedFd`s (`OwnedFd::from_raw_fd`) and use `new`")]
         pub unsafe fn from_raw_owned_parts(
             buffers: Vec<RawFd>,
             planes: Vec<DmaBufPlane>,
@@ -446,6 +447,7 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
+    #[allow(deprecated)] // exercises the raw-descriptor constructor's custody
     fn invalid_dmabuf_layout_closes_taken_descriptor() {
         use std::{io::Write, os::fd::IntoRawFd, os::unix::net::UnixStream};
 

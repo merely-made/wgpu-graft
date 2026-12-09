@@ -44,12 +44,13 @@ use crate::{
 /// let host = HostWgpuContext::new(device, queue);
 /// let importer = WgpuTextureImporter::new(host);
 ///
-/// let mut producer = RawGlFrameProducer::new(
+/// // SAFETY: `gl` stays current on this thread and the loader is real.
+/// let mut producer = unsafe { RawGlFrameProducer::new(
 ///     gl,
 ///     |name| std::ptr::null(), // replace with eglGetProcAddress or equivalent
 ///     7, // your GL FBO id
 ///     PhysicalSize::new(1920, 1080),
-/// );
+/// ) };
 ///
 /// let frame = producer.acquire_frame().unwrap();
 /// let imported = importer.import_frame(frame, &ImportOptions::default()).unwrap();
@@ -73,7 +74,12 @@ impl RawGlFrameProducer {
     ///   `eglGetProcAddress`, `wglGetProcAddress`, or equivalent)
     /// * `source_fbo` - The GL framebuffer object ID to read from (0 for default framebuffer)
     /// * `size` - Current framebuffer dimensions
-    pub fn new(
+    ///
+    /// # Safety
+    ///
+    /// Whenever this producer acquires a frame, `gl` must be current on that
+    /// thread and `proc_loader` must return valid entry points for it (or null).
+    pub unsafe fn new(
         gl: Arc<glow::Context>,
         proc_loader: impl Fn(&str) -> *const c_void + 'static,
         source_fbo: u32,
@@ -162,35 +168,47 @@ impl RawGlImportImpl {
     fn import_texture(&self, host: &HostWgpuContext) -> Result<wgpu::Texture, InteropError> {
         #[cfg(any(target_os = "linux", target_os = "android"))]
         if host.backend == crate::InteropBackend::Vulkan {
-            return super::linux::import_gl_framebuffer_vulkan(
-                &self.gl,
-                &|name| (self.proc_loader)(name),
-                self.source_fbo,
-                self.size,
-                host,
-            );
+            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
+            // with a valid loader.
+            return unsafe {
+                super::linux::import_gl_framebuffer_vulkan(
+                    &self.gl,
+                    &|name| (self.proc_loader)(name),
+                    self.source_fbo,
+                    self.size,
+                    host,
+                )
+            };
         }
 
         #[cfg(target_os = "windows")]
         if host.backend == crate::InteropBackend::Vulkan {
-            return super::windows::import_gl_framebuffer_vulkan_win32(
-                &self.gl,
-                &|name| (self.proc_loader)(name),
-                self.source_fbo,
-                self.size,
-                host,
-            );
+            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
+            // with a valid loader.
+            return unsafe {
+                super::windows::import_gl_framebuffer_vulkan_win32(
+                    &self.gl,
+                    &|name| (self.proc_loader)(name),
+                    self.source_fbo,
+                    self.size,
+                    host,
+                )
+            };
         }
 
         #[cfg(target_os = "windows")]
         if host.backend == crate::InteropBackend::Dx12 {
-            return super::dx12::import_gl_framebuffer_dx12(
-                &self.gl,
-                &|name| (self.proc_loader)(name),
-                self.source_fbo,
-                self.size,
-                host,
-            );
+            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
+            // with a valid loader.
+            return unsafe {
+                super::dx12::import_gl_framebuffer_dx12(
+                    &self.gl,
+                    &|name| (self.proc_loader)(name),
+                    self.source_fbo,
+                    self.size,
+                    host,
+                )
+            };
         }
 
         Err(InteropError::Unsupported(

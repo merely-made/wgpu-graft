@@ -49,7 +49,12 @@ use crate::{HostWgpuContext, InteropError, gl_bindings as gl};
 /// - Drivers must support `GL_HANDLE_TYPE_D3D12_RESOURCE_EXT` (all major vendors on Windows).
 ///
 /// The returned texture is `Rgba8Unorm` with top-left origin (Y-flipped during blit).
-pub fn import_gl_framebuffer_dx12(
+///
+/// # Safety
+///
+/// `gl` must be current on the calling thread, and `gl_extension_loader` must
+/// return valid entry points for that context (or null for missing ones).
+pub unsafe fn import_gl_framebuffer_dx12(
     gl: &glow::Context,
     gl_extension_loader: &dyn Fn(&str) -> *const c_void,
     source_fbo: u32,
@@ -57,10 +62,8 @@ pub fn import_gl_framebuffer_dx12(
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
 
-    // SAFETY: relies on the caller: `gl` must be current on this thread and
-    // `gl_extension_loader` must return real entry points for the names asked;
-    // this safe signature does not enforce either. The D3D12 resource is held
-    // by COM reference and owned by the returned texture.
+    // SAFETY: this function's contract keeps `gl` current with a valid loader.
+    // The D3D12 resource is held by COM reference and owned by the returned texture.
     unsafe {
         let api = super::external_copy::entry_points(gl, gl_extension_loader)?;
         let hal_device =

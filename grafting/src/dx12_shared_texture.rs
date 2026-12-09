@@ -36,6 +36,7 @@ pub fn import_dx12_shared_texture(
 /// the duration of this call. The producer must keep it in
 /// `D3D12_RESOURCE_STATE_COMMON` before synchronization. This function does
 /// not close the borrowed handle.
+#[deprecated(note = "duplicate the handle (`BorrowedHandle::try_clone_to_owned`) and use `import_dx12_shared_texture`")]
 pub unsafe fn import_dx12_shared_handle_borrowed(
     handle: BorrowedHandle<'_>,
     metadata: FrameMetadata,

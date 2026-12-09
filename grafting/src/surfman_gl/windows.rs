@@ -62,13 +62,15 @@ pub(super) fn import_current_frame(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    let result = crate::raw_gl::windows::import_gl_framebuffer_vulkan_win32(
+    // SAFETY: the surfman context was made current just above, and the loader
+    // resolves entry points through that same context.
+    let result = unsafe { crate::raw_gl::windows::import_gl_framebuffer_vulkan_win32(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),
         source_fbo,
         source.size,
         host,
-    );
+    ) };
 
     let rebind = device
         .bind_surface_to_context(&mut context, surface)
@@ -165,13 +167,15 @@ pub(super) fn import_current_frame_dx12(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    let result = crate::raw_gl::dx12::import_gl_framebuffer_dx12(
+    // SAFETY: the surfman context was made current just above, and the loader
+    // resolves entry points through that same context.
+    let result = unsafe { crate::raw_gl::dx12::import_gl_framebuffer_dx12(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),
         source_fbo,
         source.size,
         host,
-    );
+    ) };
 
     let rebind = device
         .bind_surface_to_context(&mut context, surface)

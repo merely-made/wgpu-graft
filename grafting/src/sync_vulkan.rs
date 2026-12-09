@@ -48,7 +48,11 @@ pub struct VulkanSemaphoreSynchronizer {
     submit_lock: Mutex<()>,
 }
 
+// SAFETY: the handles are plain Vulkan values; every use of the shared
+// semaphore and queue goes through `submit_lock`.
 unsafe impl Send for VulkanSemaphoreSynchronizer {}
+// SAFETY: the handles are plain Vulkan values; every use of the shared
+// semaphore and queue goes through `submit_lock`.
 unsafe impl Sync for VulkanSemaphoreSynchronizer {}
 
 impl VulkanSemaphoreSynchronizer {

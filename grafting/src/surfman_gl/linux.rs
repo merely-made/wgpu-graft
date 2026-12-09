@@ -35,13 +35,15 @@ pub(super) fn import_current_frame(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    let result = crate::raw_gl::linux::import_gl_framebuffer_vulkan(
+    // SAFETY: the surfman context was made current just above, and the loader
+    // resolves entry points through that same context.
+    let result = unsafe { crate::raw_gl::linux::import_gl_framebuffer_vulkan(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),
         source_fbo,
         source.size,
         host,
-    );
+    ) };
 
     // Always attempt to rebind the surface so the surfman context stays valid
     // for the next frame, even if the import failed.

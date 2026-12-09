@@ -31,7 +31,12 @@ use crate::{HostWgpuContext, InteropError, gl_bindings as gl};
 /// * `host` - The host wgpu context (device + queue) that will own the resulting texture.
 ///
 /// The returned texture is `Rgba8Unorm` with top-left origin (Y-flipped during blit).
-pub fn import_gl_framebuffer_vulkan(
+///
+/// # Safety
+///
+/// `gl` must be current on the calling thread, and `gl_extension_loader` must
+/// return valid entry points for that context (or null for missing ones).
+pub unsafe fn import_gl_framebuffer_vulkan(
     gl: &glow::Context,
     gl_extension_loader: &dyn Fn(&str) -> *const c_void,
     source_fbo: u32,
@@ -40,10 +45,8 @@ pub fn import_gl_framebuffer_vulkan(
 ) -> Result<wgpu::Texture, InteropError> {
     use super::external_copy::ExternalAllocation;
 
-    // SAFETY: relies on the caller: `gl` must be current on this thread and
-    // `gl_extension_loader` must return real entry points for the names asked;
-    // this safe signature does not enforce either. Vulkan objects are created
-    // on the HAL device and owned by the returned texture.
+    // SAFETY: this function's contract keeps `gl` current with a valid loader.
+    // Vulkan objects are created on the HAL device and owned by the returned texture.
     unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
             InteropError::BackendMismatch {
