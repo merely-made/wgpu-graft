@@ -2,6 +2,10 @@
 ceiling = 600
 
 [[exclude]]
+path = "demo-servo-xilem/masonry_winit/"
+reason = "Imported Xilem masonry_winit (Apache-2.0, the Xilem Authors) carried for the Xilem demo's GPU import; upstream source, not split here."
+
+[[exclude]]
 path = "patches/yeslogic-fontconfig-sys/"
 reason = "Imported fontconfig bindings with the documented link/runtime-loading compatibility patch."
 
