@@ -1,0 +1,1654 @@
+{
+ "moved": "2026-12-12",
+ "from": "docs/receipts",
+ "to": "Code/testing/wgpu-graft/receipts",
+ "last_commit_with_files": "4c1631fb397366194e04f56ba86c5575ae71d988",
+ "file_count": 274,
+ "total_bytes": 5022174,
+ "files": [
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/.gitattributes",
+   "bytes": 20,
+   "sha256": "e97602ab9cac70102245345c5ab0fc9830df8b17f1072b188265a662a3a547ae",
+   "git_blob": "bd2de00cda30e433943ceb23971ade38d5a3fc86"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/README.md",
+   "bytes": 2953,
+   "sha256": "47fdb27905b8d40c53c22b48cb75fafc910941d651716ce11170ac4fb34bc8c3",
+   "git_blob": "6eae87c7a5621342c796565c4dc29f54150b6adb"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/artifact-hashes.json",
+   "bytes": 1687,
+   "sha256": "7291aa2ea90d719d168e7c7f6847cb7c4a5e22963c80442df0cf73a436171385",
+   "git_blob": "269ee991d70b7ce002828f1e92eec559a40af915"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/source-and-control-review.json",
+   "bytes": 3051,
+   "sha256": "6da4b18812c6aa417d233adcc8371a873e17ba836ecddf10d0f3a68b3f98440f",
+   "git_blob": "5f186e4eb21fe823750530a11bbd062cd27cba29"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-control-result.json",
+   "bytes": 859,
+   "sha256": "2201c2db0b93eb277417a528e5ded40df2a0c0244c1c3533d82cc8036d580856",
+   "git_blob": "cd975658cfc8323dc14ec7e4f96e7aebb7eee352"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-control-stderr.log",
+   "bytes": 2013,
+   "sha256": "99bef91a9024f56aa3391f65db363595d2c7f1143b58915c29de6da722476612",
+   "git_blob": "2f884381b10df00fe57c680257832e03ee1bd4c9"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-control-stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-control-verify.py",
+   "bytes": 5557,
+   "sha256": "88c541af8fae6dba6797642338b5e6a9597fa701a730fa6a42fab1b6297c23df",
+   "git_blob": "5cda0ee6c51e44bb77a20f9826fb7040438d5d05"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-control-workflow.yml",
+   "bytes": 7830,
+   "sha256": "1986dcd31b26f6759f3d8152b9ccb94b9999f79d1df43858d53263a70886db48",
+   "git_blob": "95f85110caafd127a3c090bd555b49c63a33de05"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-result.json",
+   "bytes": 865,
+   "sha256": "6b4e7d95840bdb6eff0722877022d9ece4c64904cc9049fb9c14a98b0bb507f0",
+   "git_blob": "50107ec6dfbe1540923db37f324095cf7378b2cf"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-stderr.log",
+   "bytes": 999,
+   "sha256": "2cd8fd86eb1632831579f919afe3ecfba13199dfff1aa01c998d26cc64433f1d",
+   "git_blob": "f728a464563fe9c647d69d4a00993f547ba0ae18"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verification-stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "intel_registry_capture_diagnostic_20261007/verify.py",
+   "bytes": 5752,
+   "sha256": "a4ffae8b0f2447f93696a4a4926b7f1845bbf3901d956208a14161107dae78ea",
+   "git_blob": "2a779c969a94c6a74e61f6008e94fdb4d96691c5"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/.gitattributes",
+   "bytes": 20,
+   "sha256": "e97602ab9cac70102245345c5ab0fc9830df8b17f1072b188265a662a3a547ae",
+   "git_blob": "bd2de00cda30e433943ceb23971ade38d5a3fc86"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/README.md",
+   "bytes": 3188,
+   "sha256": "d8cad8befbef9893e1209657fdaad9dedf61db9268fc89b39722908c5bcb58a6",
+   "git_blob": "aa9a9ea254db531463c830c2b7772915daf76bc9"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/artifact-hashes.json",
+   "bytes": 2220,
+   "sha256": "4696a10805b42797977e68308b0831571d9e657592f497b6ea86636a12cdc001",
+   "git_blob": "8e9d58bad02660c5c607dc89f042025a4b7d48a3"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/checks-result.json",
+   "bytes": 530,
+   "sha256": "614f1da452b7cc02a048ffd5819b64310e1d7a400e4a1c8a543cb311e7c16433",
+   "git_blob": "6a23d1b6d9e48adba2111ed909e399849ddb447e"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/checks.stderr.log",
+   "bytes": 1526,
+   "sha256": "8ee0b3c7378d74ab96a5aa2b3740ea715250eab8d9deb0b8432f19fda0bf2ade",
+   "git_blob": "e0c07e8af58a382adbe4fbdf8ee029c72eb4c69f"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/checks.stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/initial-ten-checks-result.json",
+   "bytes": 474,
+   "sha256": "a9d7a2c3873bcfcfcbf9bee0b5fd593d2b7ff1200113efb87ecc5440aeb2d1dd",
+   "git_blob": "994b6488f3221a7cbc5ff4b8b613a89d42ada2f3"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/initial-ten-checks.stderr.log",
+   "bytes": 1404,
+   "sha256": "a598e08787163d627d3e45b86e57740ab4103ac6fd14b99a51bfdda42636f877",
+   "git_blob": "f9ba76bbb23f82f60efa446308f6df9f65a5f7a3"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/initial-ten-checks.stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/proposed-foreground-script.patch",
+   "bytes": 1287,
+   "sha256": "b64cef8a105393396b9e92fd5f0ff99bcd091013ceb9ffe90cc6dc7253d9f1bb",
+   "git_blob": "141d01b94e74daacc1cd74b76b63b1bda67ac93e"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/proposed-test-mac-foreground-control.sh",
+   "bytes": 10510,
+   "sha256": "7716e39ac3e31bd5a633e597bc58896dfc2460b27c817932cc77865d6f2ff0ff",
+   "git_blob": "d95a897d9f70534cd523c28633ae16adcdcdd282"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/source-bindings.json",
+   "bytes": 882,
+   "sha256": "27537a45b70d0514edbc0f5f25daa4df19f68ea358e5676e8f3498e98114fafc",
+   "git_blob": "45392bad19892a55ef53c68b65b8e911bec35797"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/verify.py",
+   "bytes": 5488,
+   "sha256": "df85a7bfb98e12f1162a452fa2f89ff4568f73c70b8b32c18006a1b845602596",
+   "git_blob": "236aef078af3acd191e6a2ec3b841f3f16a00525"
+  },
+  {
+   "path": "intel_registry_foreground_control_20261007/workflow-reviewed.yml",
+   "bytes": 13382,
+   "sha256": "5c3c93e37994612ca2d1a156f76c43b618417be6ba92789eb0bd0c09eb97fb0d",
+   "git_blob": "7738916ad773e98f69d8da5db89b094a1c0a33ae"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/.gitattributes",
+   "bytes": 20,
+   "sha256": "e97602ab9cac70102245345c5ab0fc9830df8b17f1072b188265a662a3a547ae",
+   "git_blob": "bd2de00cda30e433943ceb23971ade38d5a3fc86"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/README.md",
+   "bytes": 4580,
+   "sha256": "b2635b497a6ba33bbad1d2148fddd430445b15ec05f5c7ab3a47ffaae4f740a5",
+   "git_blob": "5c1e9ff42ecefe2eafd93cefe9da89fc75a2db09"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/artifact-hashes.json",
+   "bytes": 1456,
+   "sha256": "75e0f89413530a34340b8a0bb558b74b31ac20d66cf2b4930cdd164f927ef6bd",
+   "git_blob": "ea2b8ad2f577847cd5f11e2a30d0cbac9e1d7b57"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/checks-result.json",
+   "bytes": 482,
+   "sha256": "1b2d916bbf26d86080c9968a9eb2e4c72861654ab7d6503829603fb456c4a81b",
+   "git_blob": "defe9dc4034636057ddbe6748bbdc83bcf0792d2"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/checks.stderr.log",
+   "bytes": 607,
+   "sha256": "b913c91e2b8cd727df9fdb3e19299c01dfb846a8935f2d266d5eacc5e7409510",
+   "git_blob": "0506dcb4d0d8da4410515b1e451f46753c860fbc"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/checks.stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/helper-reviewed.py",
+   "bytes": 11811,
+   "sha256": "feffc58422a0532da7480cb09c68431656bf6539b38d9cbb3f16a75130e0afce",
+   "git_blob": "3cec73c3f5bf46845fb1a8ba193b4f03d83950f2"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/source-bindings.json",
+   "bytes": 721,
+   "sha256": "b796cba996f89b5c1be6bd9de962480474e07833de88b3802069c8c234b85ac0",
+   "git_blob": "6f9140302c9ca27fe81006ffb84597ba9cf129c7"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/verify.py",
+   "bytes": 4503,
+   "sha256": "3c9f6c9fec3344b39369a5aa667bc3d38911b39b3508a7c5e3ac89c8527a77fe",
+   "git_blob": "e4c7e14f1a0086819e0cfb4d129e57313336bd73"
+  },
+  {
+   "path": "intel_registry_session_observer_20261007/workflow-reviewed.yml",
+   "bytes": 16293,
+   "sha256": "77ce0309f0ab3efd7de7aa07eba9eab616deaff56dea29371d58ccc911909cd5",
+   "git_blob": "924d8080bf1686863a7439847e3a3df44f6159ea"
+  },
+  {
+   "path": "linux_native_cue_20261023/README.md",
+   "bytes": 1573,
+   "sha256": "3415b618f3aff41a2a8994420e6d8d02ff6c0e783b1c7aae8892955bb5f99ddf",
+   "git_blob": "442fb9e221715f8c8da07353de69a58cd81068ad"
+  },
+  {
+   "path": "linux_native_cue_20261023/SHA256SUMS",
+   "bytes": 1107,
+   "sha256": "a721058cedf69d39960012e98fcb40d2e4b13ebc4f8062805af4181051f15a23",
+   "git_blob": "767198d25801c2def45be944225ab7f913c427d7"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-final-lib.json",
+   "bytes": 707,
+   "sha256": "d8c03333f3bb3d9d22adffb0110ae43f7c18d31184a286aa72b087a035fb7574",
+   "git_blob": "3cce46f45f05390aab30f70ee929cc5fe25f9065"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-final-lib.log",
+   "bytes": 1358,
+   "sha256": "6d5e60bc67da4fcef197284eb659116f863c733c790c0a5b5346adca0742b70a",
+   "git_blob": "5b4be4760f4d994fb95e0c1a03db9e7cc80deb5d"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-final-native.json",
+   "bytes": 801,
+   "sha256": "5ea09c082f2dc182cdfd0adb71a4a7184244f6641ff9a556727390b95f833e92",
+   "git_blob": "fca80cb8a3133535c6101c741b825701c8166d14"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-final-native.log",
+   "bytes": 996,
+   "sha256": "7d7cd3070b642a1dca9b0491a53fe3bd7af393f9d5b353db7bf8242cfe5141d6",
+   "git_blob": "7996102a87025049ac289ec83ba98e521eb9d03c"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-metal-lib.log",
+   "bytes": 2985,
+   "sha256": "4cc01970a6a94216c3316e849b26e79ea3fa20f2540ed10da69de5c9f4101b8f",
+   "git_blob": "b0b0fc3b5e5426ea65c80eda8849082e079a4499"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-servo-check-first.log",
+   "bytes": 24021,
+   "sha256": "4f9c1ce42fa6f409fb64fce8dd0c4c2523452d9b2e5e49b68a1f6e8a0398eb0e",
+   "git_blob": "b6a40d3ccda885401f8bd922a504f41f73b8dd30"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-wgpu28.json",
+   "bytes": 695,
+   "sha256": "5267a5f99f20bd8444875f453921e819eaa6e88aab69416482eff3c97df11a29",
+   "git_blob": "7037670d7f68937b485ad8aa9b749afe15309e6a"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-wgpu28.log",
+   "bytes": 755,
+   "sha256": "63606f6a1abae28bc1533fede7ba3654bf4ae50c7e6f42a15cb5e83ee537a842",
+   "git_blob": "6ebfdff342231b91cbab411c9cbaaa7f97f9499c"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-wgpu29.json",
+   "bytes": 696,
+   "sha256": "b249af76d5c5f970b406c07059a45f9f270115baac748ab1373aece91bc93472",
+   "git_blob": "3992139446ca3c1f79a2f8d55cbb26a83c8df634"
+  },
+  {
+   "path": "linux_native_cue_20261023/graft-wgpu29.log",
+   "bytes": 4502,
+   "sha256": "6d15b88cc5280a89fec6d92556c1a388ef9b9b88ef7dc63fb29e3676d443911a",
+   "git_blob": "2e81898b1e8c0dd7f5e1082d20c2b4c6e3d936e9"
+  },
+  {
+   "path": "linux_native_cue_20261023/grafting-dry-run.log",
+   "bytes": 559,
+   "sha256": "46c76385ae7454f69e657efe5888f207624d33ffc70958e61d32c2e9ebb15262",
+   "git_blob": "407cf9188c228b358716762739f0c4f6aecaedb6"
+  },
+  {
+   "path": "linux_native_cue_20261023/source.json",
+   "bytes": 1307,
+   "sha256": "34ff5d6c22389c1dba8e179193c7be94e5e042077b84d3187c0fbcd3c8ef34ac",
+   "git_blob": "2c5b9e1319d0f7f24a4380b4c6939a9df0da8b2a"
+  },
+  {
+   "path": "linux_native_cue_release_20261023/README.md",
+   "bytes": 671,
+   "sha256": "9b681f717cb1dac7f8c16462ac03fb13e216d705c14364e32e3cf8e11f355a4f",
+   "git_blob": "6154ea00de8a4645b4f014abbdd6ae8ad943e67b"
+  },
+  {
+   "path": "linux_native_cue_release_20261023/SHA256SUMS",
+   "bytes": 251,
+   "sha256": "59803005daeb8e817c084919b57cc9691c6c0570ac5e530bbc959924644f3c18",
+   "git_blob": "4de14cd2dcd9c267be616d96883bcc93d5e904bc"
+  },
+  {
+   "path": "linux_native_cue_release_20261023/grafting-publish.log",
+   "bytes": 781,
+   "sha256": "c435aa5a1af33264d768e9852d5aa262c3964dc7ce7788e36b0039e425e28f6d",
+   "git_blob": "a26df16fa09255e96e9fbc951987339f6ed59b8a"
+  },
+  {
+   "path": "linux_native_cue_release_20261023/published-source.json",
+   "bytes": 1761,
+   "sha256": "d6f577066cbaae4db50d7f369b6fd1dd2b349febadae42a0b930fbd5e2649b65",
+   "git_blob": "9561255180650227e09e190fb15e42823c137775"
+  },
+  {
+   "path": "registry_harness_20261007/.gitattributes",
+   "bytes": 20,
+   "sha256": "e97602ab9cac70102245345c5ab0fc9830df8b17f1072b188265a662a3a547ae",
+   "git_blob": "bd2de00cda30e433943ceb23971ade38d5a3fc86"
+  },
+  {
+   "path": "registry_harness_20261007/README.md",
+   "bytes": 2138,
+   "sha256": "16451e3780f6d0d10ce10b2590ca63ed0f8ed03fdaf8b3ace79b027bc18a423d",
+   "git_blob": "87dc59a9b3db8357787481594efb6b3491595e4a"
+  },
+  {
+   "path": "registry_harness_20261007/artifact-hashes.json",
+   "bytes": 1415,
+   "sha256": "e9ddac6f7b7b03c40cb51a9ad85184db87866a67108b5fe5276ee103ef3dcb67",
+   "git_blob": "70acfab6320dd6223c0318f60aa14db570e73e6b"
+  },
+  {
+   "path": "registry_harness_20261007/syntax-result.json",
+   "bytes": 326,
+   "sha256": "21cb83edcaa2d383a4501f7560323b44dff6309b8806abee84734355c4b645c8",
+   "git_blob": "54c4dbf713423db3bac2bbe41f1c665928680cde"
+  },
+  {
+   "path": "registry_harness_20261007/verification-interpreter-control-result.json",
+   "bytes": 1320,
+   "sha256": "af5aecd0d179587d560264e3ea9c7f82cbc27f66f46c82e4ee8cf85308c11c88",
+   "git_blob": "72b37a9024dbb87338a40636ea56d827deafda6e"
+  },
+  {
+   "path": "registry_harness_20261007/verification-interpreter-control-stderr.log",
+   "bytes": 217,
+   "sha256": "b8514d5849c0f6bce7f39483fe81adc94be57fbcb6f1b91759e42ceec1cf9081",
+   "git_blob": "93fda6ff3bf3cdd7ba010bac5c1feee8b6de6591"
+  },
+  {
+   "path": "registry_harness_20261007/verification-interpreter-control-stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "registry_harness_20261007/verification-result.json",
+   "bytes": 1443,
+   "sha256": "15868ffd34e70a45636336ee5c772255dfb28279961b639a93f0e6acbc2eeea9",
+   "git_blob": "b916831f4786b20facb078d8f8a60adf28180586"
+  },
+  {
+   "path": "registry_harness_20261007/verification-stderr.log",
+   "bytes": 1165,
+   "sha256": "2ae9f0fed0195d21bce0cb88e19220db31678f5332eb4cc8b680da256acc64f0",
+   "git_blob": "ed56ef679807b481aae1eef3b47c352846072738"
+  },
+  {
+   "path": "registry_harness_20261007/verification-stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "registry_harness_20261007/verify.py",
+   "bytes": 7466,
+   "sha256": "227a5d235942c7fb016ffb762128fba9b38bb31da0ba409d59c1804f2b67b443",
+   "git_blob": "f5c39f5fa356b9ddaf64c7a921f4506aab8586b8"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/.gitattributes",
+   "bytes": 21,
+   "sha256": "ffe82f3c5b968ed009c2577fa38f32c83be167799ee565d40a18e3440c57b342",
+   "git_blob": "2e32c6e55cc94880beb1d27b662ba662aa20db39"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/README.md",
+   "bytes": 2793,
+   "sha256": "04ee7d076cd5f5a68573ae5e18f36d100486967a8c50f3bb0f2ba97e4c32c466",
+   "git_blob": "7410d8cceb5f55e71117fc72dfa269f3d1df6ee3"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/artifact-hashes.json",
+   "bytes": 3145,
+   "sha256": "b025bfabc4a6c08e52f5e2ca906215aaf1da222ec13f29edb90fa5c6408b0117",
+   "git_blob": "a28676e408fdaad7f6d7b312e8ec8644d47d01ed"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/dependency-evidence.json",
+   "bytes": 24043,
+   "sha256": "0c386d26a2be6d9dfcd41ffb257bcd8691a8a6396e8073eb4e01d3b6b5b3a168",
+   "git_blob": "9cf3cad397fa2d05c2bb3d6d639055e1465cb515"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/failed-m4-graft-Cargo.lock",
+   "bytes": 268121,
+   "sha256": "dad34faa6c60b91b3d1ec325cbaaf5843604a5b5f1ff69094a91507e94f55edc",
+   "git_blob": "f2e741b6b573f8ba036f12ecc5170181ab6877cf"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/failed-m4-graft-cargo-tree.txt",
+   "bytes": 335231,
+   "sha256": "524a42eefae9ac126b7f9de83da8e13c9be96fb1edf7008452907577cf602923",
+   "git_blob": "2ca53279c7c0bbbc6ddc55676a552dc19536619a"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.4-Cargo.toml",
+   "bytes": 2004,
+   "sha256": "f2503b8d44e61a24f22a84a597727f836bafd022bdd83ec680edb756fa2dc46b",
+   "git_blob": "2d1a1adf742404782d650434abadf2fc13d10f22"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.4-src-private_key.rs",
+   "bytes": 7960,
+   "sha256": "08e3092667137791aa174ec6d1e51e059f4529a50e7b4cfc3bf89ec4e8f9d2e5",
+   "git_blob": "0c1886efdc20e736b2194c214a189e544a16b360"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.4-src-public_key.rs",
+   "bytes": 2229,
+   "sha256": "d6707d6503ed11f75b100f114c1c3940437af3088dcff28aaadc7840002f4b01",
+   "git_blob": "bf8e59c49e5a2a9aa57eb62d816ce8d4905d219e"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.5-Cargo.toml",
+   "bytes": 2012,
+   "sha256": "e655770314608e8976b3a25265085625c9e76123095e33255986252b2d3f1c3c",
+   "git_blob": "0b2d67eaf88a49a185b8ee312e40e955c28d7c6b"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.5-src-private_key.rs",
+   "bytes": 8903,
+   "sha256": "52edbee880a4766c6026f3c96fb43f991e1e495de820de9b7fa857715a3b56bc",
+   "git_blob": "8ce3829931c21947928dc1d0ca162f04376b086d"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/pkcs1-0.8.0-rc.5-src-public_key.rs",
+   "bytes": 2762,
+   "sha256": "6473bb2d33c057710659f5661ac143b1944625791405a7255a5533e6655af46e",
+   "git_blob": "3b6e7ee0ee132099bfcdb9f0532a3e2001ff2a75"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/prior-m4-graft-Cargo.lock",
+   "bytes": 266460,
+   "sha256": "0dc0ebd8ff630f92f96306753f623ac35df44b1fab88b7e8814b552e2695b99c",
+   "git_blob": "5951dab3ce56fa94a563bd11653df41848f7186c"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/prior-m4-graft-cargo-tree.txt",
+   "bytes": 333993,
+   "sha256": "35ee1b8bd453ff83f775b97f6f19237d95ae0a1e813b6709990d3fee1ed3f100",
+   "git_blob": "ca9cc7cba247a344a15f9bca2acb654a36a6018a"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/prior-m4-registry-graft.log",
+   "bytes": 691,
+   "sha256": "5adbda6c8f8da3a91dabc040d53909a8dd139dd574d4053af57c75abbf8f901d",
+   "git_blob": "a4abf58ad0c78de7ab36740b4336310325cef712"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/proposed-demo-Cargo.toml",
+   "bytes": 841,
+   "sha256": "aea8641baf7a6f6e4914d0538c4e08cf1389df2e3f26209853cad3602ecea078",
+   "git_blob": "12daf50046e73e2f4412555f4fa86c527e3d3a03"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/rsa-0.10.0-rc.18-Cargo.toml",
+   "bytes": 4197,
+   "sha256": "f4407246b2aa8a50836f5d717b8b9976860f68efca0a30fbf5c4f2b1d81bccfb",
+   "git_blob": "c4f21221f3d1b7418f86758b3dcc733b95c2c18e"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/rsa-0.10.0-rc.18-src-encoding.rs",
+   "bytes": 8301,
+   "sha256": "67147fce1b7bee73a266cb5f3866f8936632e8465eb43267ab8b615ffc90fec0",
+   "git_blob": "086c8c923b78f1eb711aa0058bf463f30d30509f"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/rsa-rc18-dependencies.json",
+   "bytes": 4962,
+   "sha256": "75fe040e45d5440cfd7e6c658ecffcca2ee1a853f34f0f4a5dc8c9d5bd135e7e",
+   "git_blob": "92f7fe15b723982362b22fbe23119e9f8cb5f99a"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/verification-result.json",
+   "bytes": 1236,
+   "sha256": "11431aac0b47f7dd43d70ececc036010eaa729cde20e6bd3bf4857e62310dcae",
+   "git_blob": "e89c444dd93b25703ad03e5124a415a17faef306"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/verification-stderr.log",
+   "bytes": 1559,
+   "sha256": "38369dbc4077a8e81c1c58be140de9828770f663ac1400290e0b92abfdc2b37c",
+   "git_blob": "710b30b96e6cbbb4e695a7ffacfcce5a0b24b535"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/verification-stdout.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "registry_rsa_reconciliation_20261007/verify.py",
+   "bytes": 3022,
+   "sha256": "4e3c47f95e3ff3c71a605b202b416008fa7977413f90135a3a9a3c9210f93ecc",
+   "git_blob": "1e2317e4de8cb8d45fcd0437629c6788d66cf4f3"
+  },
+  {
+   "path": "servo_current_20261007/README.md",
+   "bytes": 15924,
+   "sha256": "242def2863ba9f1be6b0185ff242f7d7012ef57206fb7310610055bcee472e61",
+   "git_blob": "2fedf57a8f271ffe555160e8458327caabd72ebd"
+  },
+  {
+   "path": "servo_current_20261007/artifact-manifest.json",
+   "bytes": 12704,
+   "sha256": "2b1b77aa516f77119986e9772fd36e6850f0cf29505f9923877000d3e24125f8",
+   "git_blob": "123dd762723a9e9e1edc7cf63d46d54138202afa"
+  },
+  {
+   "path": "servo_current_20261007/audit-result.json",
+   "bytes": 585,
+   "sha256": "92ca62a8afa08885fd47bbbc598e1fe00eb373176cf3142ef26c31ba37ac77cd",
+   "git_blob": "d73be286f6a6fdb5b2775a46c5e3880f5db03fd8"
+  },
+  {
+   "path": "servo_current_20261007/changed-source-format-equivalence.json",
+   "bytes": 2703,
+   "sha256": "2781e23894449fa0738217f019fe1a70bcc281c3bc95cc5401ba469cb5dffd18",
+   "git_blob": "8b96356cd86056d5df1c88c5a31ffe5b00803cc7"
+  },
+  {
+   "path": "servo_current_20261007/core28-current-surfman-result.json",
+   "bytes": 1067,
+   "sha256": "50d286392b06a9865d5375d8bc843e1f401fc069a407b98c73145000afa70cbd",
+   "git_blob": "9dd81a19c875906727429d306c67f5b46087131d"
+  },
+  {
+   "path": "servo_current_20261007/core28-current-surfman.log",
+   "bytes": 501,
+   "sha256": "6338304ede8c23b01eda93f77223de7da78d50ed6b13938be95bd4654c58cbe7",
+   "git_blob": "504c8963f6ecfcbc1d728b28e427f03eba7cfd41"
+  },
+  {
+   "path": "servo_current_20261007/core29-current-surfman-result.json",
+   "bytes": 1067,
+   "sha256": "12a20425cb20f616fcef288adc1621e70186762a2df390655e0e0fe6ca012e07",
+   "git_blob": "7dc50cf6826c7675d495cd8b9d74a9887337ecd2"
+  },
+  {
+   "path": "servo_current_20261007/core29-current-surfman.log",
+   "bytes": 367,
+   "sha256": "9961a05286058bf349a734ed598d8b971ee7be273127910a39e89abd151b646e",
+   "git_blob": "83559b4288c34e3bf1f9d10f62d35c5f4f5c73c4"
+  },
+  {
+   "path": "servo_current_20261007/core30-current-surfman-result.json",
+   "bytes": 1066,
+   "sha256": "4440d9cb5e1f7f58aef86b07cd06a30ee0643886cdc10d4f9f31e489ce3f00e1",
+   "git_blob": "93ab1afdc3032c2fa3af6e0389df1987cd2a481a"
+  },
+  {
+   "path": "servo_current_20261007/core30-current-surfman.log",
+   "bytes": 367,
+   "sha256": "a1f55debcc32d24c487eb76bd69ef140c025fc5e7ce9338267943f47fe5c0e7d",
+   "git_blob": "5afa1e2ec81494a65ab0eecb7d8a5dd3ff5adf4e"
+  },
+  {
+   "path": "servo_current_20261007/current-servo-winit-wgpu30-smoke-provenance.json",
+   "bytes": 1603,
+   "sha256": "543aaf4f619f9e1f9cc4b7c1d31f9bc98a7231b72ce5be430bbf8796710fda39",
+   "git_blob": "63abc7ba848ecf7f3b991367f61a937d68a4e7a4"
+  },
+  {
+   "path": "servo_current_20261007/current-servo-winit-wgpu30-smoke.stderr.log",
+   "bytes": 958,
+   "sha256": "6a70308319af19220115ab62eb370b95c2c72b517e3e9ab2fe402d1bddde7c73",
+   "git_blob": "f4b8297bd42cd0d7c77716d2456bab76aaccc053"
+  },
+  {
+   "path": "servo_current_20261007/current-servo-winit-wgpu30-smoke.stdout.log",
+   "bytes": 593,
+   "sha256": "f0250da1d20f8c09299795eb0308b76ef881e9e3f0b9dc6be7e2c823db4fc057",
+   "git_blob": "3415d42a106b59d7c7d671df4f58369d83088b14"
+  },
+  {
+   "path": "servo_current_20261007/demo-bevy-current-servo-result.json",
+   "bytes": 1003,
+   "sha256": "d6c665e1184a4be2759aabe55239e53de52d8ec44b75bbb274532da48dfce529",
+   "git_blob": "b6f37796415360e0e3f4e8e3df6458fe64ba1618"
+  },
+  {
+   "path": "servo_current_20261007/demo-bevy-current-servo.log",
+   "bytes": 14117,
+   "sha256": "69377c4e24b205ba58b2315f11362b3d28758ae92ae09d873c5829995a3a6aef",
+   "git_blob": "09f07a441529d4f953a94e3c004cfc38712655a1"
+  },
+  {
+   "path": "servo_current_20261007/demo-blitz-current-servo-result.json",
+   "bytes": 1004,
+   "sha256": "df525efbec27b0e5dfb4365762723415f439842a55c0e3914bf00d8c3c64cd9c",
+   "git_blob": "41f5f83ed5bf03a20da59c969f6f5ee60882fd46"
+  },
+  {
+   "path": "servo_current_20261007/demo-blitz-current-servo.log",
+   "bytes": 6790,
+   "sha256": "94214352da6e5ffa37f81a70be297242b38c049e7b5f1de69f0b290cfd5530e1",
+   "git_blob": "87e6b0b8a2767312a6c964ebc3b8ffdc2b67f869"
+  },
+  {
+   "path": "servo_current_20261007/demo-egui-current-servo-result.json",
+   "bytes": 1003,
+   "sha256": "6ad0f90f8a1ba0465b96f6f3e7c42587496952e20392d42260b71a2488949b9d",
+   "git_blob": "61a251fab0301407415c88bacd21b0f645a9d455"
+  },
+  {
+   "path": "servo_current_20261007/demo-egui-current-servo.log",
+   "bytes": 8188,
+   "sha256": "c8d7bb7a124e9b66ed5051815f6c1cba81dfcfd8062cf4d2b0d9e2f01cc9f670",
+   "git_blob": "e17ab2fd6e1461c9e9586682bc508b06ac297c5e"
+  },
+  {
+   "path": "servo_current_20261007/demo-gpui-current-servo-result.json",
+   "bytes": 1002,
+   "sha256": "8ae3db357864a580ce7bec60d687ab9c88b7f0fbf12355dad3401c2582ce37d6",
+   "git_blob": "366bdc397876a1ee7344a08aba4fe98618f7d7fc"
+  },
+  {
+   "path": "servo_current_20261007/demo-gpui-current-servo.log",
+   "bytes": 18996,
+   "sha256": "d05d7f7b6314a6405c96e955d25e426dc5d60b4a0cb1ae0357345563259e8559",
+   "git_blob": "69a3ff77f1d391dc92f2ba722a4b08e3f724601c"
+  },
+  {
+   "path": "servo_current_20261007/demo-iced-current-servo-result.json",
+   "bytes": 1026,
+   "sha256": "389dbfde3d52433d32c8dbf2a830d5895b36561a30b5f230b951392e41186047",
+   "git_blob": "71d6a7d1c943fea2f069980bbe65a141f3331872"
+  },
+  {
+   "path": "servo_current_20261007/demo-iced-current-servo.log",
+   "bytes": 22831,
+   "sha256": "04ac47c22815ca3afd3cb788c2dd3329b1f37b1a3790b10ebe193c972fc5e5d3",
+   "git_blob": "bd7bc2d33c1e28f3680d88ea6f16a2a49051ead8"
+  },
+  {
+   "path": "servo_current_20261007/demo-servo-winit.exe-pe-imports.log",
+   "bytes": 1293,
+   "sha256": "4b6508f9bb36fa1868d9206bc50fbe89c09cf316fc75b879f9d1961f936958a5",
+   "git_blob": "7ccee68af97a60ed799f2de8a78a78e9bee69ff8"
+  },
+  {
+   "path": "servo_current_20261007/demo-slint-current-servo-result.json",
+   "bytes": 1004,
+   "sha256": "5c8a08b24314e31b03c1546cfb0bf1dca18c2ebadc9982801a20e780c4697ece",
+   "git_blob": "9733ba013a5c747633375cdd12809b4b8ea9b9ea"
+  },
+  {
+   "path": "servo_current_20261007/demo-slint-current-servo.log",
+   "bytes": 14341,
+   "sha256": "eed7f53bd90132a1e02bcacae1ba361d5559164f84d527b17423a80b5f1a14ef",
+   "git_blob": "c0e66efbfbf49ba4f9728e986eaa71c8ca394c76"
+  },
+  {
+   "path": "servo_current_20261007/demo-xilem-current-servo-result.json",
+   "bytes": 994,
+   "sha256": "55f5f4976112273236bd442768cb50dc84d90b92ce1210d2120c826dd9edc6f2",
+   "git_blob": "2d451ecc0537d4abe6dd179053b03fbf167978da"
+  },
+  {
+   "path": "servo_current_20261007/demo-xilem-current-servo.log",
+   "bytes": 11144,
+   "sha256": "52c8653f6c9b9d77298b8e5eb810214f4ffe4582df3d7de4d5a6ea398895e293",
+   "git_blob": "15de8dd3288a05e244e67da3b815b022e96344b3"
+  },
+  {
+   "path": "servo_current_20261007/donor29-current-servo-result.json",
+   "bytes": 1001,
+   "sha256": "e0ec20866e49c8eb834eb27a96191b23d67150b993417c24107236097c29081d",
+   "git_blob": "8b79a274094c73bf90c963b07b08699f15454879"
+  },
+  {
+   "path": "servo_current_20261007/donor29-current-servo.log",
+   "bytes": 6576,
+   "sha256": "9d8f9535b242a636466c953617c2bdc1675ca114ff20cd3256fd315f38a0c2c5",
+   "git_blob": "69d4ffcb8bd5ebd680d4fb15f371a0452fec7b6a"
+  },
+  {
+   "path": "servo_current_20261007/donor30-api-fixed-inputs.json",
+   "bytes": 11870,
+   "sha256": "c55b6782d8199ccef0d899af6786e09a84ac503edc5e998afd7b499205484eb2",
+   "git_blob": "59a1b0e1c7c9504cc8ee44181b484070296043ae"
+  },
+  {
+   "path": "servo_current_20261007/donor30-check-inputs.json",
+   "bytes": 11848,
+   "sha256": "bdaa27f4ddab949eebccdf1943e0981a18cd2d2dac134336350c5215dc899551",
+   "git_blob": "45b7bc0c051b178b7f8b7071a201cde24285f021"
+  },
+  {
+   "path": "servo_current_20261007/donor30-check-native-process-snapshot.json",
+   "bytes": 4030,
+   "sha256": "21ea37f4b2635ea761e971b3bf11e3710c49513c9923327d404c2ca56146222f",
+   "git_blob": "c1f1f9ae8f55605f5150d1cb2757487550112be1"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check-api-fixed-result.json",
+   "bytes": 997,
+   "sha256": "88ff11a2bde9e22c0ff2db4636adb72a732beea16256221ec7221a079a0f87e5",
+   "git_blob": "e762551fff83653d9bc019a8048d404c61189866"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check-api-fixed.log",
+   "bytes": 384,
+   "sha256": "0e9a531fceabe56d1ae472be70ef1ea14b3af58266e4374f6a6642a8210e2999",
+   "git_blob": "ef198c162fd8d5594bad42f15f21d023faa00db8"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check-j2-result.json",
+   "bytes": 950,
+   "sha256": "992d5087016c7580fe61aac8697548b5f83f472b7fd512846e56b4812678663b",
+   "git_blob": "659d427a13f463d7a259629463f68afbe62adf48"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check-j2.log",
+   "bytes": 15854,
+   "sha256": "be731f552df830af6b4639841509652f1fbc9e5c8e453b817acb359b5e68f333",
+   "git_blob": "5528b83c7c9189b3607770af2e7e1795857f28a8"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check-result.json",
+   "bytes": 14466,
+   "sha256": "678b2f3dd2abd421b6daf0a36d02a47bb6ebfa2be5268d09e4a07faac2f90442",
+   "git_blob": "28a120919f95cfc608403c7eae35303b17ce1f7e"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-check.log",
+   "bytes": 14759,
+   "sha256": "d64a9c92c0c7d2b9130f8d918a60d837ca440f65c7db41f1f4b858e982fa3de9",
+   "git_blob": "bbd78444e541df99b21671f2f37982a0f81bfd51"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-native-build-result.json",
+   "bytes": 1160,
+   "sha256": "a012cc95f2663e1820d0f656d597d408456ce3dbb8d1f51a2553167cac72f83e",
+   "git_blob": "f130d30900bd796aecf9fd69392b8873df029aa0"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-native-build.jsonl",
+   "bytes": 693787,
+   "sha256": "22570bb3fcea64ffd025622f5d4125524b3336b51aaac121f9aa68a8f33c65d1",
+   "git_blob": "565c9556a52d2cf8ab1a4f115b05466b1e562040"
+  },
+  {
+   "path": "servo_current_20261007/donor30-current-servo-native-build.stderr.log",
+   "bytes": 25310,
+   "sha256": "2def9f45890b22743344d41fa9210e87740895ac454637dd81fe16de20d48000",
+   "git_blob": "004560552bb87369754a0d7b18b149ca40adfc69"
+  },
+  {
+   "path": "servo_current_20261007/donor30-j1-wait-diagnostic.json",
+   "bytes": 1478,
+   "sha256": "0f9ccf9b6de0be275c84447757c8d3343ac91bd01300e41e982dcf242a2f024d",
+   "git_blob": "9634821d8d843987e344de67d1429c97bd8f21cb"
+  },
+  {
+   "path": "servo_current_20261007/donor30-native-inputs.json",
+   "bytes": 12487,
+   "sha256": "47b47a9d7c39a48be729d35107716b63b27506d2d13cde52317738e9b5f16759",
+   "git_blob": "5f22ead2dd578b2efd43ce68235697a49dfea931"
+  },
+  {
+   "path": "servo_current_20261007/format-results.json",
+   "bytes": 821,
+   "sha256": "4bd55fc9a0ad39082451d2102c14f073fe38c353b8e58797671ab52e1a2516f4",
+   "git_blob": "50a4400d95362391ae3f26422a4fef05dec51c3b"
+  },
+  {
+   "path": "servo_current_20261007/git-source-equivalence.json",
+   "bytes": 26472,
+   "sha256": "9abef08dfbf3955844aa083b8f0b529b256edd0787c691d32debf2b6f91ed320",
+   "git_blob": "9429bf666a2f7e48321bc45ef848e46b9c3a466b"
+  },
+  {
+   "path": "servo_current_20261007/iced-format-check.log",
+   "bytes": 7710,
+   "sha256": "e429e38ae754a78cca8ca90c5492b525f5874eb5867cf7da29ef6f459804bf3f",
+   "git_blob": "d30e57029fc151a7fe442946c9083b935abd8277"
+  },
+  {
+   "path": "servo_current_20261007/iced-lock-family.json",
+   "bytes": 12520,
+   "sha256": "a16cb6d03392e9c06dea45cd4ee78235b555553ba1d0fec247126cb419899f20",
+   "git_blob": "9fdc93055793dccc81f9bfbe1a7d2afb53d184e0"
+  },
+  {
+   "path": "servo_current_20261007/iced-servo-lock-update-result.json",
+   "bytes": 221,
+   "sha256": "58628bd7e699cf3aef9fe7720a7a90d1734c48cb3cf13a44eacd08f5e087d88d",
+   "git_blob": "6714b9a3fd4104319c90c878f68fd583c976c0ce"
+  },
+  {
+   "path": "servo_current_20261007/iced-servo-lock-update.log",
+   "bytes": 23772,
+   "sha256": "c3d700a3c106f1b901ca8127a133166124ac3a359478c4a73a3a93003c081d3e",
+   "git_blob": "4a8e5b1ab4fb3d2cb4caaac7181795e5c1272522"
+  },
+  {
+   "path": "servo_current_20261007/libEGL.dll-pe-imports.log",
+   "bytes": 705,
+   "sha256": "1e10a6fc43ff4f7f10179fac9f3242abb84c1480b12b347d8164a86b805e7d91",
+   "git_blob": "5f0ef0ee7a567060e17401f5188e2a448a77ea03"
+  },
+  {
+   "path": "servo_current_20261007/libGLESv2.dll-pe-imports.log",
+   "bytes": 890,
+   "sha256": "62238a6a8ad06b5d084d34c0b059e9af7a154470951f727e946efd688880f575",
+   "git_blob": "55fe95b0dfe9cd7b896bdb45b988dac19b076e55"
+  },
+  {
+   "path": "servo_current_20261007/migration-manifest-audit.json",
+   "bytes": 3828,
+   "sha256": "167553d56aa83660cacf21d64fa77ce61923fb585c194310e2512fbd8e50f4a0",
+   "git_blob": "ddbdacc7d5d546ed9776cf8f74a15fd822c83c0e"
+  },
+  {
+   "path": "servo_current_20261007/mouse-button-api-migration.json",
+   "bytes": 1908,
+   "sha256": "0faab47bf13aca6ae733eb12df0908a9773ef850763a6324e2d67fb9d84c1ff6",
+   "git_blob": "6eb0ef4083459a6d44cfeffca69e2f81b4d0f433"
+  },
+  {
+   "path": "servo_current_20261007/native-build-process-provenance.json",
+   "bytes": 4077,
+   "sha256": "d0a73356fc5877a2820344a667cf431fce1233ed5f8653dd53e196241b387796",
+   "git_blob": "855f41159afaf4f48bb79f629763e6eab56c7a9b"
+  },
+  {
+   "path": "servo_current_20261007/native30-build-binding.json",
+   "bytes": 1513,
+   "sha256": "2295bd581e84e11b6f59c843d9e5cc4dc8798af8b6e29819a5bcc0c3c118056f",
+   "git_blob": "05bb689c248dbb52a0129cf76d6148f684829b8d"
+  },
+  {
+   "path": "servo_current_20261007/native30-source-inputs.zip",
+   "bytes": 348600,
+   "sha256": "8a4db1c7c6426ef3473d936e340264759e7e3891647641b064bcee6bf04e8310",
+   "git_blob": "fb722708c4771878c2c2988f2413bf2359bb775b"
+  },
+  {
+   "path": "servo_current_20261007/pre-api-fix-sources.zip",
+   "bytes": 39892,
+   "sha256": "eb06b5591d44196ca04cc5cc30ad78f3ce91ab4f2d7e25d02ca64d81f7094549",
+   "git_blob": "e068b608ea179e8c060a6ff29d96896acfe9c2f4"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-evidence.json",
+   "bytes": 1460,
+   "sha256": "612763e0412c358630c34ba02dec7b6282d5ccc93e9c78c98e6197ae25dc3173",
+   "git_blob": "6797bf6aefe0658aac60ab40a94c49b64224f091"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-inputs.json",
+   "bytes": 6829,
+   "sha256": "bb6e40133ade1ea9ef0171227dbdf4792af01e7757d8cff9a4e01e9487163ba7",
+   "git_blob": "68d6a941a323b84482d286c5a55af27b1f293abe"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-inputs.zip",
+   "bytes": 206815,
+   "sha256": "a89007d236b1fc79319a8740847d0c1ff877a86b3111193d86587c5fe0e37b84",
+   "git_blob": "a43d7e10df03f925d85d35e453bc20e9c65c4404"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-source.diff",
+   "bytes": 9517,
+   "sha256": "2ed80e184aa07332463c4b430980d90d6d7edb0fd4ecd7545565484aad5f54ae",
+   "git_blob": "fee8089e5618a6843a234a2a242c40f08d405f53"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-typed-result.json",
+   "bytes": 1422,
+   "sha256": "5858209f056c900da2a0b99a066060f74ad4eb91bff9db1bcae8cf41ac58724b",
+   "git_blob": "54de44ec5b62ecbcbb4df69751d88e4848054d27"
+  },
+  {
+   "path": "servo_current_20261007/resize-trace-typed.log",
+   "bytes": 678,
+   "sha256": "7188311b6aa978912d8f5001623a6bceec1701f326329ab27adc4bc097763800",
+   "git_blob": "59077fa31d9e1b044e253a90fa66132ea213abc4"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-evidence.json",
+   "bytes": 1334,
+   "sha256": "70c92083f82fd21752ea00cad0a3aedc9bf76b1639a71268f2f7d40813cb23e5",
+   "git_blob": "eea376259cbb76160e2fa892e8b3e30e002a92f8"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-inputs.json",
+   "bytes": 6829,
+   "sha256": "f2fff34775160d6e69fb0c4055fb7e6a8030d90bff4334584d29ff154783d66b",
+   "git_blob": "6d886f0721ca958503235e5353f1bd7e669008ad"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-inputs.zip",
+   "bytes": 206941,
+   "sha256": "14b9848f0b6e1d108f8bd9a667c56d15742dfb042f6f4a68438088ed965c3e22",
+   "git_blob": "ed22b28011f36121b0fd1e0b74f05a3e30dbf450"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-source.diff",
+   "bytes": 1046,
+   "sha256": "870ded8f93921216962b8d1732001aacd80ba8b040b19fd63f4e6da87746570a",
+   "git_blob": "5efa814d801640755295de55b130c9fe13f2deb5"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-typed-result.json",
+   "bytes": 1451,
+   "sha256": "030d95ec156900acb7ce334c53376d59ee70662241861f04c6b7a08419b02a27",
+   "git_blob": "d8847f85c4f94e1e0411b07829a77e0b0c6f5be0"
+  },
+  {
+   "path": "servo_current_20261007/resource-desc-trace-typed.log",
+   "bytes": 574,
+   "sha256": "c7559c119daa65c5f8f7d70da5ede3c4e5e78e662f31c651acab74b8b78eae1d",
+   "git_blob": "69bd424ad39c0b64a81714bf5998e8b0e80ff78d"
+  },
+  {
+   "path": "servo_current_20261007/root-format-check.log",
+   "bytes": 353583,
+   "sha256": "90c04707e6002c202995736df6a0f061824f1c791de34de74b1e0d8bfb309870",
+   "git_blob": "5b24d9c893917a124dbc8ae544db388d87741ace"
+  },
+  {
+   "path": "servo_current_20261007/root-lock-family.json",
+   "bytes": 14281,
+   "sha256": "5909143dbdfd6c518d5f3b77f0558188a8b08ab45c00207f7cbf3f84f1d9b70d",
+   "git_blob": "deddba377ccfd8971ec80e229d184a33731d13dd"
+  },
+  {
+   "path": "servo_current_20261007/root-servo-lock-update-chains-removed-result.json",
+   "bytes": 178,
+   "sha256": "bc7c07e2bea880ad49e79764c7eef39368d74caf7f11bff55b5b147f035c68f2",
+   "git_blob": "2dea41debfda3929b01f40e630114558274340a2"
+  },
+  {
+   "path": "servo_current_20261007/root-servo-lock-update-chains-removed.log",
+   "bytes": 22607,
+   "sha256": "c7f8ed6758172ac9bcbffd8a85925e3890519304674c639d77350c4c81ce2213",
+   "git_blob": "b639b35331c232fe3097d487010afa2a126b5892"
+  },
+  {
+   "path": "servo_current_20261007/root-servo-lock-update-result.json",
+   "bytes": 180,
+   "sha256": "0bf9c990abec93a7cf81cf4f79ea5e6bfcece5adab75bb7dbe48b82d55367c0b",
+   "git_blob": "965d2cea12e8853c3f0623b419d05f582fbf40cd"
+  },
+  {
+   "path": "servo_current_20261007/root-servo-lock-update.log",
+   "bytes": 1154,
+   "sha256": "92e20a128e07e5eb9aa2a42b34fc59718757d2029391449ee18e494c6a60683b",
+   "git_blob": "ee1fe9e5991fd9051bfe52c12e74ebc293d2f5eb"
+  },
+  {
+   "path": "servo_current_20261007/run-winit-smoke.ps1",
+   "bytes": 5591,
+   "sha256": "219bb02b7ec3b061abd7a746cfadfc0be469ff8ff9cef34ab05c6579f9e2ba53",
+   "git_blob": "95f86e7d89d619ddd54bf09ad906e70d1e24b5ca"
+  },
+  {
+   "path": "servo_current_20261007/typed-matrix-results.json",
+   "bytes": 12741,
+   "sha256": "b25c15aa914975ce77cb0ec91901a7d4ec624b3d04d0aab9831de7a625804379",
+   "git_blob": "f92a958797c6782ce4cd9def1354c238c45e15f5"
+  },
+  {
+   "path": "servo_current_20261007/upstream-Cargo.toml",
+   "bytes": 20382,
+   "sha256": "92426b024b77f71eff879a164c3850309bf2fd1a6dcdc8e5ea7c2d1833540862",
+   "git_blob": "546ec6f1bb9cca3ab15835987fa775357e936527"
+  },
+  {
+   "path": "servo_current_20261007/upstream-components-servo-Cargo.toml",
+   "bytes": 7938,
+   "sha256": "cfe9beaba60c73c5039a960f447f8487e1e3842bf2c8604b5ccdd57ce68785c9",
+   "git_blob": "49e006e9c0506872d8d49b1cbf37631be63390cc"
+  },
+  {
+   "path": "servo_current_20261007/upstream-components-servo-servo.rs",
+   "bytes": 59194,
+   "sha256": "4d221039ebb370ce254e2987342bcd3b5535b3e51716386e499041d6d687a073",
+   "git_blob": "578564fac4c725728da354998af18a95185b60a1"
+  },
+  {
+   "path": "servo_current_20261007/upstream-components-servo-webview.rs",
+   "bytes": 46837,
+   "sha256": "ab37f1503585706e5275d78ddd1f11b76a6c5bed0a1a3b11c03507fa1f117a8a",
+   "git_blob": "51cea792a1752f9eba58ecc89ef90bc85ebd25ee"
+  },
+  {
+   "path": "servo_current_20261007/upstream-components-shared-paint-rendering_context.rs",
+   "bytes": 35475,
+   "sha256": "ec9a868079595e1f7ea91b7ba958f360cde41dcf06206656e3bd2ea469b36abc",
+   "git_blob": "7cfa16ec58a10e372df8d7d36de9839e2b760f79"
+  },
+  {
+   "path": "servo_current_20261007/upstream-release.json",
+   "bytes": 91147,
+   "sha256": "af91e15603e6d77b64f5a87fa80de8fc10c34aba51bdcb8190324e328f0e5551",
+   "git_blob": "0a84eabf65d57d83a700c99b2d6b4770352f18d7"
+  },
+  {
+   "path": "servo_current_20261007/upstream-rust-toolchain.toml",
+   "bytes": 506,
+   "sha256": "274ee73e51e81e83803e6f22be0991117bb5048230a0f63dc73c8aee016f07d2",
+   "git_blob": "45cf18f72c6e52e7faa6d40ec4127da83cfabc05"
+  },
+  {
+   "path": "servo_current_20261007/upstream-tag.json",
+   "bytes": 327,
+   "sha256": "185b69eb42b7445ab2029afc0ee8a73789c94ca10bb180c204545ba6c3d86f85",
+   "git_blob": "4b8a746eeae276c892661c03dbc601cd96872a15"
+  },
+  {
+   "path": "servo_present_hook_20261006/README.md",
+   "bytes": 23636,
+   "sha256": "7d98e3ae7774d8d50e8d505909d6278ff65ea15ae0c144c1a09d5c45f98a2ebe",
+   "git_blob": "4bbf527d734157d71d18b5a3d23c9a18521354b5"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-crates-io-status.json",
+   "bytes": 371,
+   "sha256": "4882e7d25b0f1fbc723dca3b7eb433c0e3d61ae4d2c9138bbf439e9f680eb432",
+   "git_blob": "85a07b055e033287c595ba993b68f1736c8efb16"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-wgpu30-immutable-check.log",
+   "bytes": 13902,
+   "sha256": "250c1d83cc11fcd501fd5ade4c21e8dee91d964ee49e51acc92b2a973f6eb6b3",
+   "git_blob": "5ca589106ab9d1f732eb524e0271bffa0cb06947"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-wgpu30-immutable-repeat.log",
+   "bytes": 74,
+   "sha256": "fe3fd2becf3b947936225170d66e50bad0814051510f2416bccd23464836e79b",
+   "git_blob": "33a041ef91f99f75f404ce95e86c81e433c8e826"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-wgpu30-mutable-query-partial.log",
+   "bytes": 14491,
+   "sha256": "e5446f0443fb021edfdd9ead39ee4e40737413eab75d158070fbfb2ceaca5f38",
+   "git_blob": "d867065eedbafd389011b3ffe7db70f80079b605"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-wgpu30-sync-diagnostic-check.log",
+   "bytes": 816,
+   "sha256": "d1b83ec19bd48d854f4e15ec1850bba913772809a4606b53c7533c771dd432dc",
+   "git_blob": "9e1ac643eb18f135b089042a73e004d1d6df9471"
+  },
+  {
+   "path": "servo_present_hook_20261006/adapter-wgpu30-sync-diagnostic-postformat-check.log",
+   "bytes": 266,
+   "sha256": "0c62cbe90963b02c811a8ddb8a39e7cf1f3fac23236a44bbc2c620cdf8b61ff3",
+   "git_blob": "aff78696d821b9534aa686cb1d3130fc4de6ff6c"
+  },
+  {
+   "path": "servo_present_hook_20261006/angle-libegl-pe-imports.log",
+   "bytes": 12560,
+   "sha256": "bfae05b5e243748ac31309b51d8480f8a604470d9d2292d6fca360ab67d0d712",
+   "git_blob": "74c56904bfec3a31c4e1974d8d00a27f950170bf"
+  },
+  {
+   "path": "servo_present_hook_20261006/angle-libglesv2-pe-imports.log",
+   "bytes": 23510,
+   "sha256": "98c3c5749db4a216af07a4ef5e05eb81f2544c673679080d8eba87b391e9d7ea",
+   "git_blob": "ee57a1176499200bd03feeea0b50a9a3301a8c61"
+  },
+  {
+   "path": "servo_present_hook_20261006/angle-native-libegl-pe-imports.log",
+   "bytes": 12560,
+   "sha256": "affb78be2f1ec1d9308b7f93445a06225ab12d96a73418de0f07cfc9c47d0807",
+   "git_blob": "697190493a065694c7fe211664605c26d036145d"
+  },
+  {
+   "path": "servo_present_hook_20261006/angle-native-libglesv2-pe-imports.log",
+   "bytes": 23510,
+   "sha256": "7fb85a8737b426fae82c9f14953fae6e657ac94775a3e209eb792dd0ce8321c3",
+   "git_blob": "2635049984b2b29da410e609c3f659266f8d7913"
+  },
+  {
+   "path": "servo_present_hook_20261006/angle-native-outputs.json",
+   "bytes": 925,
+   "sha256": "792fba3cc0de1dd57ca7aa78d29527096a37998cfe701a91683f7650ed7f5ae8",
+   "git_blob": "eb876af7d56729d1a28aae69fbfce5d906211f32"
+  },
+  {
+   "path": "servo_present_hook_20261006/ci-9cccc-linux-job-112653795853.log",
+   "bytes": 41299,
+   "sha256": "2a7047e587eae09ccc6453592be4ed4cb94420f0b169983a7fac3f5801df6ca9",
+   "git_blob": "ebbfb7a5ad0983e185d2d952c7c19541bb0813c2"
+  },
+  {
+   "path": "servo_present_hook_20261006/ci-9cccc-windows-job-112653795952.log",
+   "bytes": 56789,
+   "sha256": "a44dca1dfac8891974bc8e55c504acaddbf79278da085285ce649de910577f61",
+   "git_blob": "d5dc621b7b937bb10a6e5b973420531d951b4f59"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-grafting-src-error.rs.diff",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-grafting-src-lib.rs.diff",
+   "bytes": 6322,
+   "sha256": "1814fb84ce0faadbafa1add2e750d0935f350bee16e6ece775ab1ccc50e48a98",
+   "git_blob": "34d1fb49af1c405f8ba63da335fbabb0ad5c8907"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-grafting-src-raw_gl-texture_normalizer.rs.diff",
+   "bytes": 800,
+   "sha256": "1bb8c1cb64f616fab6ecd98b28ab4d98bbd2f7273417ccde8764aa114962ca5b",
+   "git_blob": "854c441848f5f7fcad7a2a34320da325a5532e17"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-grafting-src-surfman_gl-windows.rs.diff",
+   "bytes": 896,
+   "sha256": "f4416e265195e2b52fa41987777ec2508bc7790a23629cbf31e697534f9742e6",
+   "git_blob": "87f2501cec9fdfed43843b0ba8b5199f30112402"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-grafting-src-surfman_gl-windows_dx12_shared.rs.diff",
+   "bytes": 2252,
+   "sha256": "172096497f8449fc0378af7e6dc940ba236b8349620cd1bb00f8305501f06580",
+   "git_blob": "983657c904e3df793e3a045c828507fa6406f386"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-current-servo-wgpu-interop-adapter-src-lib.rs.diff",
+   "bytes": 2883,
+   "sha256": "d655b79612cb2c24e7de99acae9c17dd60ee4a79b2b4d53350261bb7ae1f56dc",
+   "git_blob": "66fd57108f8c79eab2c534ebf06f18990be1cdf5"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-grafting-src-error.rs.diff",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-grafting-src-lib.rs.diff",
+   "bytes": 5418,
+   "sha256": "c5dcc724442b47e3935e8fb6c8d002c024a1eaef1d573925a733eb5d5a7b19df",
+   "git_blob": "b8acc407bea5e014d354bbf30f9fc8cdf1230587"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-grafting-src-raw_gl-texture_normalizer.rs.diff",
+   "bytes": 797,
+   "sha256": "a8373a3bd2b8c1c39950837651f06ce6427a5d32f33af1dc1be320cdeb2eaca8",
+   "git_blob": "dd639ed5fca96f8109ec75e277f9d39a62f3cf74"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-grafting-src-surfman_gl-windows.rs.diff",
+   "bytes": 1052,
+   "sha256": "d5a1a2c1fda8c9e866edeb0270c72f485ee7d24e7b2aca22437ef9e0aab15597",
+   "git_blob": "104b2b58abe2f11e36d60adc62e7b4425c3a65f0"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-grafting-src-surfman_gl-windows_dx12_shared.rs.diff",
+   "bytes": 2249,
+   "sha256": "a620596dd1e04ee7fb04be5f8988582bf9edd4e0e62901eac9daaf4d1a11d808",
+   "git_blob": "d62ce4cb1df57e6e4a7da9f8fd96bc1ab1c3da76"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-head-servo-wgpu-interop-adapter-src-lib.rs.diff",
+   "bytes": 2869,
+   "sha256": "2d46262977169133cc0af183e039314e2637466c829b0055ba335de992b893ef",
+   "git_blob": "4f56f71d4b2b71f639704622702961237576afd4"
+  },
+  {
+   "path": "servo_present_hook_20261006/fmt-postformat-grafting-src-lib.rs.diff",
+   "bytes": 5426,
+   "sha256": "cc0ee7bc3450eef116d62b076cd2653fd3cf05ec7eb69839089c55084360571b",
+   "git_blob": "3883ac29dfd746f73cba38646e7bf3eb3f2f2561"
+  },
+  {
+   "path": "servo_present_hook_20261006/graft-ordered-events-test.log",
+   "bytes": 1475,
+   "sha256": "e305edd4742359ec77313a87302ba1aa20817d69a3922b6553abf99c2fad2ba2",
+   "git_blob": "75ff61c71c75d8e61932dbf511a6687d31a92b30"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-core28-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 2851,
+   "sha256": "016dc969e36a2e8887c74e4c7efac8ea3bad3a8299ebfb96896ae0a87d4e353e",
+   "git_blob": "cc7fa5988ac8711b7a51a6df5e1cd11a1c186809"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-core29-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 553,
+   "sha256": "000d859f427eda7e87836ae222fa3173ccc2901c0e8fa42830aaf08baebc703a",
+   "git_blob": "9acff41a0333a647114086ced20d724d48be8b9f"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-core30-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 666,
+   "sha256": "1665abb0cb4143b887aad1c528d531e6a2093c25ce9032345096482e5c7e1896",
+   "git_blob": "89ca735b116260b53406fc480187606c782f2bb4"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-gl30-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 149,
+   "sha256": "b9cdaf4efa0d72faf4175be017985e7419e9c735dc225642293deab8cb29b0d0",
+   "git_blob": "e71505f1e590d5a723815acad47d8c9916fadc63"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-lib-before-sync-poll-format.rs",
+   "bytes": 50380,
+   "sha256": "576e19b6c3bf33a5c2b60cc1e9847f141a688ff87b1e416c2a7c8de398cbffbc",
+   "git_blob": "ca194b4441baf30735a2b97a24539239d8837b26"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-surfman28-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 3265,
+   "sha256": "1c8cd79be51af8e9bd06a64038422113fba99f5d17b031f9300212b091d0496a",
+   "git_blob": "d1230fea56e19934ea915bbb34334d4c88322e1c"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-surfman29-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 391,
+   "sha256": "a570cd62da1e93b7b5aa81097404d32eb364469b8fbe0b058f5d59cdb9d597dc",
+   "git_blob": "26975b9644fd6d20e7ef4eefefbee5ba88ff861f"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-surfman30-sync-diagnostic-cfg-fix-check.log",
+   "bytes": 576,
+   "sha256": "dea3c8df02fbd07f8d52e9bc8f58fc953a32258c0ef9c0324d680d875d82bf81",
+   "git_blob": "315a86ab2014d5e132de94763fa87ce6cc52f00d"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu28-sync-diagnostic-check-result.json",
+   "bytes": 437,
+   "sha256": "f3b69398af142e7d0a33ff6442143ae930594bb8cac3e3d2e338b33bbbdce713",
+   "git_blob": "848b4c7b6e8d873a149a379687032f1804f85a84"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu28-sync-diagnostic-check.log",
+   "bytes": 3100,
+   "sha256": "0287d48b6f7ce1231c38cf8ddeb2d2aba7d34d16c71457f220aba3e6efdaece8",
+   "git_blob": "1dcef732e750a8ed3135f574aa005533959a15bf"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu28-sync-diagnostic-postformat-check.log",
+   "bytes": 151,
+   "sha256": "50ae626cca3856b5c17c18cf007e4229717a1f0f50eacde9b9c62431732e5690",
+   "git_blob": "2e888088f4a7db1212a8964a7fb37998549a4f54"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu29-sync-diagnostic-check-result.json",
+   "bytes": 2018,
+   "sha256": "42bb2cb9654c1682558c747a8c220cd43c9f8ff40f1b94c11f8f04f6b14f4a3e",
+   "git_blob": "3f119ba02774234d092d65e7844dc71e9e896dbb"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu29-sync-diagnostic-check.log",
+   "bytes": 441,
+   "sha256": "b8d1c17d093e685fa5a3b436e6e852b4ebed3810dc1222dff507d92911f153c0",
+   "git_blob": "636df6163f7241a0a19b3a348fd215387b9ca935"
+  },
+  {
+   "path": "servo_present_hook_20261006/grafting-wgpu29-sync-diagnostic-postformat-check.log",
+   "bytes": 151,
+   "sha256": "774d58125a17b65bf43471e03344dec0369a59e78d848f1e2ccd880dcc3756a9",
+   "git_blob": "55ec6a03abee4d268b6ab67f5995efafadd15347"
+  },
+  {
+   "path": "servo_present_hook_20261006/immutable-lock-update.log",
+   "bytes": 1208,
+   "sha256": "7a8f24cc8d9d681041f864ca6dc00fcb2bb3979a5c95f20faea313b22cb61e1f",
+   "git_blob": "feac6796e621f85c73a6cdc8b0163f1b6c3b6d8b"
+  },
+  {
+   "path": "servo_present_hook_20261006/immutable-metadata-unbuilt-platform.log",
+   "bytes": 128,
+   "sha256": "4e39c63f277ed1512e44b568be80e5bf2a0010498a8ec2f550c990477379eaf6",
+   "git_blob": "f60c7e014eaef52e580dabe12edb7a99d379cee9"
+  },
+  {
+   "path": "servo_present_hook_20261006/run-winit-smoke-pre-control.ps1",
+   "bytes": 4315,
+   "sha256": "0c6815dcaac72fc8fa9c4b09e697bc0cd22158908b81bba5ab4d33090bbceb9b",
+   "git_blob": "14712c03b2ed08f66d3cf7ab62639714849c8d0c"
+  },
+  {
+   "path": "servo_present_hook_20261006/run-winit-smoke-raw-control.ps1",
+   "bytes": 5430,
+   "sha256": "c3804c510ccb4a1162296c06e2ba4bf684ef0d437d4234d4338c6e8ac4109e2d",
+   "git_blob": "cda4c80ac06aebb4dc50eff348bb3c25831fcefb"
+  },
+  {
+   "path": "servo_present_hook_20261006/run-winit-smoke.ps1",
+   "bytes": 5430,
+   "sha256": "91f477b9a6211a080d2cde740bf8564a7133907fce194467ebe25b6f568dc41b",
+   "git_blob": "ba0ff2de559093a909769196fc418951fff0633e"
+  },
+  {
+   "path": "servo_present_hook_20261006/scenario-app-parser-only-failed.log",
+   "bytes": 332,
+   "sha256": "e524cc3eecab82db6961a276cc9f711576420ebd07f26bbcd40ddac01ba71cc6",
+   "git_blob": "39beb1e948403c123e82718bc9dc1fc0c57c2b67"
+  },
+  {
+   "path": "servo_present_hook_20261006/scenario-parse-compile.log",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+  },
+  {
+   "path": "servo_present_hook_20261006/scenario-parse.log",
+   "bytes": 123,
+   "sha256": "f3b9a4906547c0fc95b6e9f59c617d728cd4aa7226dcaea7cb99bc5177ae967b",
+   "git_blob": "136100fdf9a74dc9e9119aad30fef76e9e734321"
+  },
+  {
+   "path": "servo_present_hook_20261006/scenario_parse.rs",
+   "bytes": 1273,
+   "sha256": "e0cf5e54a32d11c34c2d33f5fdd2814fc12c12069105bedd2af06a081c1302b7",
+   "git_blob": "4ad4da610f46a1fb8a0c7060c85c1cc45e52945f"
+  },
+  {
+   "path": "servo_present_hook_20261006/servo-0.7-accessibility-source.json",
+   "bytes": 3078,
+   "sha256": "0250628bb0051657c19cc9e91d107a97b5cdd7403882fbe24ddd77ef8a2a56b1",
+   "git_blob": "06e215dd5d9ee90b919620c9a0e4a0f72e38ff00"
+  },
+  {
+   "path": "servo_present_hook_20261006/supplier-sync-diagnostic-fmt-check.log",
+   "bytes": 362724,
+   "sha256": "2fd0035163d3c8c59b30078b86f3f13d3238da7d591c88574e80da0f28ee4928",
+   "git_blob": "fb6a164cf601466ec96f0b7d617330cff684d7e3"
+  },
+  {
+   "path": "servo_present_hook_20261006/supplier-sync-diagnostic-fmt-result.json",
+   "bytes": 10717,
+   "sha256": "9baff1e5b6fea2483e38bb1a979c273dce15c0494f7feb0d53268cba3807f57d",
+   "git_blob": "7c24b03c4a36b9aff2589980c8b3fff528f55195"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-cfg-fix-check-results.json",
+   "bytes": 5550,
+   "sha256": "6fb2d6e6e423772c5b276e96f9b8accc3fd1825bd9d15295d3fc16c78c9a358a",
+   "git_blob": "8ce5e40235ebae33965b5781505ecc2ce233c9a9"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-cfg-fix-inputs.json",
+   "bytes": 1942,
+   "sha256": "f7370a63e7772f47d03ef96ed575b06bc9cbb9bf5deed0fe31044864aa3f0077",
+   "git_blob": "afe83b945e623c38bd85a11c053214069b334207"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-cfg-fix-source-review.json",
+   "bytes": 843,
+   "sha256": "a7d95b4c20df62fae8850cb7f07e73f636c0077b26b3f99d226db1d909c76282",
+   "git_blob": "0f32563527847b686d7ae23985e6d9c8a4618676"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-check-inputs.json",
+   "bytes": 1516,
+   "sha256": "d9bbfe61ca48a84845c03d2215530a8846a7c0b2a80372e0c52aacfa53357fe0",
+   "git_blob": "760b16eaa073db807ce1cb953ccac9335ec2c69a"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-check-result.json",
+   "bytes": 1461,
+   "sha256": "ddd8bb06fe875cc89811154f67b04311c5a207ad500769858b15c24b66d6c233",
+   "git_blob": "61a6d8801333de44f25597261d1e0106cffd8373"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-core-compat-inputs.json",
+   "bytes": 1502,
+   "sha256": "259aa590529bd3f130ceec62bf443b757465dc9ccaad19e84390a778244aa34d",
+   "git_blob": "8e31f92aa2256b9a84975fcdad3394bb80f6a999"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-postformat-check-results.json",
+   "bytes": 3810,
+   "sha256": "3ee39da7fbde796b37aa596da3b4a485cc1f140220cc33d20c3baa75bbbf09b4",
+   "git_blob": "22d5cfb3bb9a59bea0dcc232e9ad8d95aa68d2f9"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-postformat-inputs.json",
+   "bytes": 2015,
+   "sha256": "e3df7498156dde211656dcce346b2868aa41e0d3aeb1962c99eb311a8a27dbbb",
+   "git_blob": "5139a1d00f0f35e38873147e85cce1481bc3b309"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-diagnostic-publication-verification.json",
+   "bytes": 7602,
+   "sha256": "f15a14a81fbad9c6aff8a381637610b7cf44fa69bc410bdc6baf8d3a7d561761",
+   "git_blob": "87875ce2a22a4a80e13efa1c9656a41199c6a521"
+  },
+  {
+   "path": "servo_present_hook_20261006/sync-poll-format-equivalence.json",
+   "bytes": 650,
+   "sha256": "655f52bae6b0f9bc5c8d3fa202b441c863cf56c7bbecc85aeadda16dfd8efad0",
+   "git_blob": "eed11e8cf481421114e792329ef2501cc878705c"
+  },
+  {
+   "path": "servo_present_hook_20261006/turnstone-sync-diagnostic-comparison.json",
+   "bytes": 33215,
+   "sha256": "3d2635abb102d261c90855be39ea52313fde544e3aeb6d72e401ba80034d30c2",
+   "git_blob": "6404520560334d6095b8cb27c5b7bc017abb8626"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-default29-check.log",
+   "bytes": 7427,
+   "sha256": "59bdb76f3fc47ca71dfe9bf59c8480cf9dfed50bec759f2767d5741f0779206f",
+   "git_blob": "404b4510bfbeae729ebe7d7d90867bb4c73b391c"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-default29-no-preserve-check.log",
+   "bytes": 832,
+   "sha256": "ccc7183dd7501c646b0f71c0b08d6c774208b3882595d42b400ff0b9dd6e8298",
+   "git_blob": "8a2fa5273d1d9ec8d73a8593a0069ca0c991c0d2"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-final-build-inputs.json",
+   "bytes": 2209,
+   "sha256": "4a870e936ab66516b82c8fc96f6383f920bb2e7289d7d6089c1b432774e05b17",
+   "git_blob": "18c6ce45a9b2fccab9d05e434880b6d908dcb5fd"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-no-preserve-build-inputs.json",
+   "bytes": 2886,
+   "sha256": "f49f872420c4cd01b4768261fef5aea9612c40ffd05481f5244de05b9c566b45",
+   "git_blob": "13f51ce2638beae1b7d3747768b88f179ab7f220"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-pre-present-build-inputs.json",
+   "bytes": 779,
+   "sha256": "e1497057fbcc3cd51b70cf0838e9ce482d951ca8aac84591784506c5dc12163e",
+   "git_blob": "53e9b8ca68f791538bba2dfbf085c813ac09cbfe"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-raw-control-build-inputs.json",
+   "bytes": 2390,
+   "sha256": "90c9ac9451457d04ec791d88b010e7a6beee25741c73b6f9c12dcfc62cbf913a",
+   "git_blob": "6383172e090bc86255895eee86c6cf17a1841cf3"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-raw-control-compile-failed.json",
+   "bytes": 694,
+   "sha256": "acabe6902d651259f82975eee874a1b15d11ff2dcbaabde28129a91f6540b9e9",
+   "git_blob": "8521c04f5111b3dcb8145177e417b4fe785af598"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-raw-control-native-cache-observation.json",
+   "bytes": 5450,
+   "sha256": "723f6c6618998b52d263bc9517976d0eee38641b33b425509216463f182af16b",
+   "git_blob": "38be6506a8becdf84d9f4bd9c698f17ebea1647f"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-build.log",
+   "bytes": 26928,
+   "sha256": "12be4fee3b0181d0ecd6077fc0e1811927d27f256ab26cc6513384df52983fb0",
+   "git_blob": "44fce73a910436c98a8fd9d93c85cf028d27eee0"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-check-fixed.log",
+   "bytes": 168,
+   "sha256": "11432754edf97ff137f1ce12c00b9776ddc0caad408ec71a92fdf49bd0ffca4a",
+   "git_blob": "3f137f3a9e4461a8a7b8d75b7643e5936cf38831"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-check-locked.log",
+   "bytes": 5134,
+   "sha256": "045ba874c264aa1d2ec2ad5a8ce679f35fc672812bfc03487c64188e0b21fad9",
+   "git_blob": "63a93817d7e12d26d4e513315a867a779e82afd5"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-check.log",
+   "bytes": 244,
+   "sha256": "0b20ade474ddd6ad12c11e04c22bf4a81d14e98a285d0c3a38c9b1446084a476",
+   "git_blob": "9d12c9deae7297cd3d26b54b710db55dfb2ff92d"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-final-compiler-inputs.json",
+   "bytes": 5779,
+   "sha256": "9653535e6cbebf158672d7b10d6045f96ff6823718bb7c15b35fe59ac1d25001",
+   "git_blob": "3541da46ff86541de391abf4876670f403dd55d4"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-final-pe-imports.log",
+   "bytes": 43386,
+   "sha256": "d8a94b0c791236d6371f49c4a34a0a63396b9fc612d4240343d54679abc35a70",
+   "git_blob": "023d1c4f467318c0a06f1210d13448d0f81717b9"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-no-preserve-build.log",
+   "bytes": 388,
+   "sha256": "44cb759560e05abf5c2424a1793e9622d28f9a5341b04d3aa5088e1e37e66d34",
+   "git_blob": "6a4091007719e541b13003f27bcec20a288b0bca"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-no-preserve-compiler-inputs.json",
+   "bytes": 5544,
+   "sha256": "9743f3f18e44c012a472862e2f40c060f873bc4fa987f30f69d7176bf03ace53",
+   "git_blob": "638859cf1bfb410872cbf38171bd01d9fc8c0ab9"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-no-preserve-pe-imports.log",
+   "bytes": 43386,
+   "sha256": "8d4e3afff63f25c3c80a9347dafd214ef4d80e8fc0ceb156a01688e38c88ee9e",
+   "git_blob": "74b65ec801a2f5ec623db01ca1169cd4143fb989"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-present-build.log",
+   "bytes": 335,
+   "sha256": "8618cb61e569477820d328ec5711e34ba53b06885649b21bdbebdc2cc7b21298",
+   "git_blob": "35755051480e811b4e3d74187fe77e09b89bab04"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-control-build.log",
+   "bytes": 1683,
+   "sha256": "3bda2f0a4af64a63f67ae2e1bad4abb08ce3a69cf6c28a1e00d9a77e874d388e",
+   "git_blob": "a4b064453d8ebb7f07eadad39732659d3b726a00"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-control-compiler-inputs.json",
+   "bytes": 5544,
+   "sha256": "03ed161c6b89b58ba6859722f66aecf7f928f62fa9beea02985e445a12f7ac02",
+   "git_blob": "0308581947246b1a2ded2b2fea3cb381c2aaa924"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-control-fixed-build.log",
+   "bytes": 168,
+   "sha256": "748a1e461ef12a58410c4d2f70e99d205168b03c45a7b6c81ce38a75f585a750",
+   "git_blob": "9c9627cafcf3765b9af318d1fe63f54f084c3584"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-control-pe-imports.log",
+   "bytes": 43386,
+   "sha256": "8d4e3afff63f25c3c80a9347dafd214ef4d80e8fc0ceb156a01688e38c88ee9e",
+   "git_blob": "74b65ec801a2f5ec623db01ca1169cd4143fb989"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-present-control-provenance.json",
+   "bytes": 1269,
+   "sha256": "bd8fba18b7cdf80623bd4eb54d246af4fd395fb85c4a881279b1e507c3316b33",
+   "git_blob": "14a2cf4239a28c5c605b1157c814d01051368697"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-present-control.stderr.log",
+   "bytes": 10600,
+   "sha256": "e8f2a0a2e81e1ee4720a66390a13b8026d3e10ed59fc23c60fc46743a3e7957b",
+   "git_blob": "27c79b5c72045378c3712d0c69d2a81f695523bd"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-raw-present-control.stdout.log",
+   "bytes": 341,
+   "sha256": "f62e838a2bc558614ffc0568ef7ef8a981e77eacbaf92f44ee3e38474af216f9",
+   "git_blob": "c2f503611471ece897aa7331e085503571e687cb"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-backtrace-provenance.json",
+   "bytes": 1104,
+   "sha256": "7227b3db08b024b63dfbe26faba8681f4ec3461dcb49c9587b7045401740cd28",
+   "git_blob": "9350b89cb1ecb158b1d7315c5ab91e1d6ab88ed8"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-backtrace.stderr.log",
+   "bytes": 10745,
+   "sha256": "0153f97b824354e8376f6795888d7a52d6c7681064b75aed66528132dcd00c55",
+   "git_blob": "5207de24ef2b2ced01bbcea20e4328d81393bcde"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-backtrace.stdout.log",
+   "bytes": 341,
+   "sha256": "f62e838a2bc558614ffc0568ef7ef8a981e77eacbaf92f44ee3e38474af216f9",
+   "git_blob": "c2f503611471ece897aa7331e085503571e687cb"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-failed-provenance.json",
+   "bytes": 1104,
+   "sha256": "878f2e005b319ffeaa9b2ac76b873fcf5c765b20460176813a639915b4e7f54d",
+   "git_blob": "22de87557b9c22f65a79458f3b7c6b6d6ac833f1"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-failed.stderr.log",
+   "bytes": 1835,
+   "sha256": "089733d4095f680c1f41a18bfb85ae89a1c328dde031bef8ea40c802f4836b53",
+   "git_blob": "52735ded5438f065f6b976a5a3a629ab663c2454"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-failed.stdout.log",
+   "bytes": 341,
+   "sha256": "f62e838a2bc558614ffc0568ef7ef8a981e77eacbaf92f44ee3e38474af216f9",
+   "git_blob": "c2f503611471ece897aa7331e085503571e687cb"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke-provenance.json",
+   "bytes": 1215,
+   "sha256": "bd8857f86a14e4ec03a857fa4c2a210e061a6e90265a8435496c3ff027f428a4",
+   "git_blob": "9db3c386f649b9b67600801ef2933d4bb5515981"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke.stderr.log",
+   "bytes": 1168,
+   "sha256": "1cae751d731fbb3c442f95875075d2d43a7e3a1ae9980e3397ad22da2171eaa8",
+   "git_blob": "8583be21de24151c2bc818e167fee5e5aa71788a"
+  },
+  {
+   "path": "servo_present_hook_20261006/winit-wgpu30-smoke.stdout.log",
+   "bytes": 594,
+   "sha256": "0eee71a726ce097e9c1ee53c15fbe4936964db504a724f7c33102d365bc0438b",
+   "git_blob": "3a688802e947a014fef39e7a93ac3167d0deda4a"
+  }
+ ]
+}

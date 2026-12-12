@@ -18,22 +18,6 @@ path = "demo-servo-winit/src/main.rs"
 reason = "Minimal winit + wgpu demo embedding Servo as a web renderer. Existing source-size debt; a responsibility split must preserve App, AppStage, AppState and existing module visibility."
 
 [[exception]]
-path = "docs/receipts/servo_current_20261007/upstream-components-servo-servo.rs"
-reason = "Frozen qualification harness retained for reproducible recorded evidence; preserve its captured inputs and procedure when splitting the live successor."
-
-[[exception]]
-path = "docs/receipts/servo_current_20261007/upstream-components-servo-webview.rs"
-reason = "Frozen qualification harness retained for reproducible recorded evidence; preserve its captured inputs and procedure when splitting the live successor."
-
-[[exception]]
-path = "docs/receipts/servo_current_20261007/upstream-components-shared-paint-rendering_context.rs"
-reason = "Frozen qualification harness retained for reproducible recorded evidence; preserve its captured inputs and procedure when splitting the live successor."
-
-[[exception]]
-path = "docs/receipts/servo_present_hook_20261006/grafting-lib-before-sync-poll-format.rs"
-reason = "Frozen qualification harness retained for reproducible recorded evidence; preserve its captured inputs and procedure when splitting the live successor."
-
-[[exception]]
 path = "grafting/src/lib.rs"
 reason = "Src lib. Existing source-size debt; a responsibility split must preserve InteropBackend, TextureOrigin, NativeFrameKind and existing module visibility."
 

@@ -210,7 +210,7 @@ Eleven pure staging and provenance checks pass, including all eight previous
 guards. No supplier package or native assertion changes. This fixes the
 observed dependency edge without freezing unrelated transitive versions;
 fresh compilation and native execution remain required. See the
-[fixture correction receipt](../../../docs/receipts/registry_rsa_reconciliation_20261007/README.md).
+[fixture correction receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/registry_rsa_reconciliation_20261007/README.md).
 The corrected four-host run is
 [37633624184](https://github.com/merely-made/wgpu-graft/actions/runs/37633624184),
 dispatched with the same three release versions and immutable source fixtures.
@@ -310,7 +310,7 @@ default synchronization, swap preservation and Servo AAC selection intact.
 
 One cached Windows wgpu-30/Servo donor typed row passes at BelowNormal `-j1`,
 covering both changed supplier packages with forty frozen inputs unchanged.
-See the [dated supplier receipt](../../../docs/receipts/servo_current_20261007/README.md#opt-in-resize-and-import-observation-2026-10-07).
+See the [dated supplier receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md#opt-in-resize-and-import-observation-2026-10-07).
 The source shows that the GL blit retains incoming scissor and changes
 framebuffer bindings, while normalization is a distinct wgpu render pass.
 Native tracing must identify the faulty boundary before changing those states
@@ -326,14 +326,14 @@ The canonical normalizer only reads the private shared alias and writes a fresh
 output. Its initial wgpu transition is explicit, so absent that flag a tracked
 COMMON handback requires a separate design. Existing Windows COM features
 already cover D3D11 immediate-context shared fences and the host D3D12 queue.
-See the [descriptor receipt](../../../docs/receipts/servo_current_20261007/README.md#shared-resource-descriptor-observation-2026-10-07).
+See the [descriptor receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md#shared-resource-descriptor-observation-2026-10-07).
 The subsequent Turnstone probe on supplier `bb48281bd4a88a726a009e0518706881b74b7604`
 and executable SHA-256
 `61a81cb0864635a337e4db7ca7ded22f77d8076059fe72378b17f230f713c39a`
 measures flags `0x21` (simultaneous access plus render target) at both 252x570
 and 509x570, RGBA8, one mip/sample. This supports documented COMMON decay for
 that actual resource, without measuring transitions or qualifying other GPUs.
-The [dated receipt](../../../docs/receipts/servo_current_20261007/README.md#measured-resource-state-and-remaining-ordering-gate-2026-10-07)
+The [dated receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md#measured-resource-state-and-remaining-ordering-gate-2026-10-07)
 names the host source/build/loaded-DLL evidence and exact stderr hash.
 
 Same `36b8cd6e` executable controls have five handoffs each: Normalization only
@@ -656,7 +656,7 @@ with exact completed-build ANGLE DLLs, PE imports, actual loaded-module hashes,
 and all 84 raw inputs archived. The donor exits through `process::exit`; full
 process-root teardown is outside that gate. GPU synchronization remains default
 `Existing`, PreserveBuffer::No is retained, and prior failures/raw receipts keep
-their original identity. The [current supplier receipt](../../../docs/receipts/servo_current_20261007/README.md)
+their original identity. The [current supplier receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
 records commands, source/archive/artifact binding and the observed pixels.
 
 Read-only formatting still fails on 138 existing root paths and the Iced demo;
@@ -680,7 +680,7 @@ This is an owner diagnostic checkpoint; the default import behavior is unchanged
 The source trace found a cached shared GL/DX12 allocation whose producer blit
 normally omits completion before wgpu normalization, followed by asynchronous
 normalization without an explicit wait before the next shared-source write.
-The [supplier receipt](../../../docs/receipts/servo_present_hook_20261006/README.md)
+The [supplier receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_present_hook_20261006/README.md)
 separates this ordering gap from the still-unproved cause of the white reopened
 Servo view. Six fresh-profile controls used the same Turnstone executable:
 `Existing` passed one of two pixel reviews, with the other reopening view A white;
@@ -705,7 +705,7 @@ surfman omitted. Matching helper feature gates correct that warnings-as-errors
 failure. Seven Windows rows now pass with `RUSTFLAGS=-D warnings`: core
 28/29/30, GL-only 30, and surfman 28/29/30. Only two private-helper cfg attributes
 changed; Windows GL/surfman retains the same bodies. The
-[correction receipt](../../../docs/receipts/servo_present_hook_20261006/sync-diagnostic-cfg-fix-check-results.json)
+[correction receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_present_hook_20261006/sync-diagnostic-cfg-fix-check-results.json)
 records hashes and commands. Fresh cross-platform CI remains required; these
 checks add no native evidence to the archived preformat controls.
 
@@ -713,8 +713,8 @@ This checkpoint accepts no accessibility gate, U9 coordinated consumer landing,
 production default change, crate release, or broader platform qualification.
 Foreign AccessKit subtree/action integration and the coordinated current-stack
 Knot → Redshank → Turnstone gate remain open. The
-[postformat checks](../../../docs/receipts/servo_present_hook_20261006/sync-diagnostic-postformat-check-results.json)
-and [same-binary comparison](../../../docs/receipts/servo_present_hook_20261006/turnstone-sync-diagnostic-comparison.json)
+[postformat checks](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_present_hook_20261006/sync-diagnostic-postformat-check-results.json)
+and [same-binary comparison](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_present_hook_20261006/turnstone-sync-diagnostic-comparison.json)
 retain the exact evidence boundaries.
 
 ### 2026-10-05 source audit and next gates

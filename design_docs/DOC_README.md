@@ -52,6 +52,14 @@ archives them.
   bite-gpui with GPU import on macOS, Linux and Windows (D4, replacing D3;
   2026-11-09 fork survey); deferred cleanup items 1 and 3 open.
 
+## Moved receipts
+
+The `docs/receipts/` folders moved to `Code/testing/wgpu-graft/receipts/` on 2026-12-12
+(Mark's ruling: run evidence stays out of the public tree). The
+[index](archive_docs/receipts/moved_receipts.json) lists every file with its
+size, sha256 and git blob. Links into them are permalinks to `4c1631f`, the last
+commit that holds them; archived plans keep the old paths.
+
 ## Maintainer-owned description
 
 `design_docs/PROJECT_DESCRIPTION.md` is reserved for the maintainer and has not

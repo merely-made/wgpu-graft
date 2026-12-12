@@ -57,7 +57,7 @@ Without `servo`, only the surfman-level types are available (useful for testing 
 
 The Servo bridge ships in grafting 0.6.4 and uses registry Servo 0.8.0. Until
 0.6.4 is published, the commands below describe the release target, not an
-installable registry release. The [previous Windows run](../../../docs/receipts/servo_current_20261007/README.md)
+installable registry release. The [previous Windows run](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
 used Servo 0.7 and does not qualify these packages.
 
 ```toml
@@ -104,10 +104,10 @@ Pinned Servo clears the entire context and renders with buffer age zero on each
 explicit paint. This avoids Surfman's ANGLE preservation blit between default
 framebuffer IDs while retaining GL completion. The Windows wgpu 30 donor has
 passed GPU initial-pixel, click, and resize checks in the
-[current qualification receipt](../../../docs/receipts/servo_current_20261007/README.md).
+[current qualification receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md).
 Current Turnstone host integration, accessibility, reopened-view reliability,
 and full teardown remain separate gates. The
-[earlier receipt](../../../docs/receipts/servo_present_hook_20261006/README.md) preserves
+[earlier receipt](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_present_hook_20261006/README.md) preserves
 the intermittent default reopened-view failure and synchronization comparisons.
 
 ## License
