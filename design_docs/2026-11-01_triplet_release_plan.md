@@ -1,6 +1,10 @@
 # Triplet release plan: the next Graft, Scry and Weld train
 
-**Status (2026-12-05):** Graft 0.6.3 published after the four-host private
+**Status (2026-12-12):** Servo 0.9 source migration and the Windows device
+replacement test landed in P5. The version and publication of a future
+Graft release are separate from this consumer work.
+
+**History (2026-12-05):** Graft 0.6.3 published after the four-host private
 fleet gate, including the Windows ANGLE fence. Scry and Weld have not been
 published as part of this cut. See [Progress](#progress) for the tested scope.
 
@@ -158,6 +162,17 @@ acquisition with the published crate, independently of the new fence code.
 
 Each lands with its own receipt; record it here.
 
+- Servo 0.9 source migration (2026-12-12). Done when the producer and nine
+  demos target the same Servo release, the Windows wgpu 30 producer compiles
+  with ANGLE, and tests cover plain and Shift wheel input, committed IME
+  text, and rejection of invalid scale. The host must pass actual modifiers,
+  visibility and display scale. Page behavior, including keyboard focus
+  across panes, is a separate Turnstone gate.
+- Device replacement (Turnstone, 2026-12-12): "Recover the shell, retire
+  affected pages and offer explicit reload." Done when a UI-thread token
+  can bind a replacement host device to the existing profile without
+  constructing a second process root, refuses live views and stale tokens,
+  and leaves the replacement factory empty.
 - Foreign accessibility: an original AccessKit subtree per foreign surface with
   lifetime, bounds/focus mapping and action ownership by `(TreeId, NodeId)`.
   Servo 0.7's `forward_accessibility_action` executes only Click and forwards
@@ -239,6 +254,17 @@ asynchronous event model and capability truth.
   See `wgpu-weld/design_docs/2026-12-04_cef156_delivery_plan.md`.
 
 ## Findings
+
+- 2026-12-12: In `servo-embedder-traits` 0.9, `WheelEvent::new` rotates a
+  purely vertical Shift delta. Its result stores the delta and point, not
+  modifiers. Button and motion events still have no modifier field.
+  `servo-script/dom/document/editing.rs` treats composition updates as
+  insertions in editable content. Only a commit is safe to send without
+  supplier selection and replacement support.
+- 2026-12-12: Servo 0.9 adds a default `RenderingContext::adapter` that
+  returns `None`. Its `servo-paint/paint.rs` disables WebGL for such
+  contexts. Return the active Surfman device's adapter alongside its
+  connection from the base context and all three forwarding contexts.
 
 ### 2026-12-05: boundaries for the Graft lane
 
@@ -344,3 +370,13 @@ asynchronous event model and capability truth.
   unchanged in 0.8's manifests; absorbed API change: `LoadStatus::Stopped`.
   Cargo no longer scans Servo's git checkout, so the `invalid type: boolean
   true` warning is gone. The Windows and Linux receipts above still describe 0.7.0.
+- 2026-12-12: Servo 0.9.0 on the producer and nine demos. The seven wheel
+  consumers pass toolkit modifiers. The producer exposes committed text,
+  display scale, visibility and replacement of the host device on the live
+  process root. Surfman 0.14, gleam 0.15, glow 0.17 and AccessKit 0.24
+  remain compatible. The separate Turnstone ICU patch follows Mozilla
+  153.8.0. This source change does not qualify a published package.
+- 2026-12-12: `grafting/tests/native_texture_contents.rs` checks two DX12
+  devices, the busy and stale refusals, an explicit reload, a frame from the
+  rebound host and the committed text as observed by the page. This is
+  offscreen replacement, not driver loss, OS composition or headed acceptance.

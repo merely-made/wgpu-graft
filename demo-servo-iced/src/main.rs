@@ -35,6 +35,7 @@ use std::time::Duration;
 
 use demo_support::{DemoStatus, RenderPath};
 use euclid::Scale;
+use grafting::servo::ServoWgpuRenderingContext;
 use grafting::{Dx12SharedTexture, HostWgpuContext, SyncMechanism, import_dx12_shared_texture};
 use iced::wgpu;
 use iced::widget::shader::{Pipeline, Primitive};
@@ -49,7 +50,6 @@ use servo::{
     MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, Servo,
     ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use grafting::servo::ServoWgpuRenderingContext;
 use url::Url;
 use winit::dpi::PhysicalSize;
 
@@ -78,6 +78,7 @@ struct AppState {
 
     cursor_position: iced::Point,
     cursor_in_viewport: bool,
+    modifiers: keyboard::Modifiers,
 }
 
 /// A `Send`-safe description of the current exported frame. Shared RAII
@@ -134,6 +135,7 @@ fn boot() -> (AppState, Task<Message>) {
         viewport_size: Size::new(viewport_w, viewport_h),
         cursor_position: iced::Point::ORIGIN,
         cursor_in_viewport: false,
+        modifiers: keyboard::Modifiers::empty(),
     };
 
     (state, Task::none())
@@ -304,9 +306,16 @@ fn handle_event(state: &mut AppState, event: Event) {
                         mode,
                     },
                     servo::WebViewPoint::Device(pt),
+                    keyutils::convert_modifiers(state.modifiers),
                 )));
         },
 
+        Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
+            state.modifiers = modifiers;
+        },
+        Event::Window(window::Event::Unfocused) => {
+            state.modifiers = keyboard::Modifiers::empty();
+        },
         Event::Keyboard(keyboard::Event::KeyPressed {
             key,
             physical_key,
@@ -382,7 +391,9 @@ fn subscription(_state: &AppState) -> Subscription<Message> {
 fn filter_events(event: Event, _status: event::Status, _window: window::Id) -> Option<Message> {
     match &event {
         Event::Mouse(_) | Event::Keyboard(_) => Some(Message::IcedEvent(event)),
-        Event::Window(window::Event::Resized(_)) => Some(Message::IcedEvent(event)),
+        Event::Window(window::Event::Resized(_) | window::Event::Unfocused) => {
+            Some(Message::IcedEvent(event))
+        },
         _ => None,
     }
 }

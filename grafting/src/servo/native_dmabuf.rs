@@ -45,6 +45,10 @@ impl ServoDmaBufAdapter {
     pub fn has_pending_frame(&self) -> bool {
         self.context.pending.borrow().is_some()
     }
+    pub(super) fn discard_pending_frame(&self) {
+        self.context.pending.borrow_mut().take();
+        self.context.cpu_frame.borrow_mut().take();
+    }
     pub fn try_acquire_frame(&self) -> Result<Option<NeutralNativeFrame>, InteropError> {
         self.poll_pending(PendingDmaBufFrame::try_take_frame)
     }
@@ -64,7 +68,8 @@ impl ServoDmaBufAdapter {
             self.poll_pending(|frame| frame.try_import_frame(host, policy))
                 .map(|ready| ready.map(|(texture, path)| ReadyFrame::Texture(texture, path)))
         } else {
-            self.try_acquire_frame().map(|ready| ready.map(ReadyFrame::Native))
+            self.try_acquire_frame()
+                .map(|ready| ready.map(ReadyFrame::Native))
         }
     }
     fn poll_pending<T>(
@@ -157,5 +162,8 @@ impl RenderingContext for NativeRenderingContext {
     }
     fn connection(&self) -> Option<Connection> {
         self.inner.connection()
+    }
+    fn adapter(&self) -> Option<surfman::Adapter> {
+        self.inner.adapter()
     }
 }

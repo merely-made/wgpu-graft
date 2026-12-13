@@ -4,6 +4,94 @@
 use grafting::{FrameSize, HostWgpuContext, wgpu};
 mod support;
 
+#[cfg(all(target_os = "windows", feature = "servo-no-wgl"))]
+#[test]
+#[ignore = "requires DX12, ANGLE DLLs, and a disposable GRAFT_SERVO_TEST_PROFILE"]
+fn servo_rebind_retires_the_old_device_and_accepts_an_explicit_reload() {
+    use grafting::servo::{
+        ServoEvent, ServoFactory, ServoProducerConfig, ServoProducerError, ServoViewRequest,
+        active_views, shutdown,
+    };
+    use std::sync::Arc;
+
+    let profile = std::env::var_os("GRAFT_SERVO_TEST_PROFILE").expect("isolated test profile");
+    let (first, next) = hosts(wgpu::Backends::DX12);
+    let old = ServoFactory::new(
+        ServoProducerConfig::new("rebind", profile),
+        first.device,
+        first.queue,
+        Arc::new(|| {}),
+    )
+    .unwrap();
+    let recovery = old.recovery_handle();
+    let request = ServoViewRequest {
+        url: concat!(
+            "data:text/html,<input id='edit' oninput='document.title=this.value'>",
+            "<script>const field=document.getElementById('edit');field.focus();",
+            "if(document.activeElement===field)document.title='focused';</script>",
+        )
+        .into(),
+        width: 320,
+        height: 180,
+    };
+    let view = old.build(&request).unwrap();
+    assert!(matches!(
+        recovery.rebind(next.device.clone(), next.queue.clone()),
+        Err(ServoProducerError::Busy(_))
+    ));
+    drop(view);
+    let new = recovery
+        .rebind(next.device.clone(), next.queue.clone())
+        .unwrap();
+    assert_eq!(active_views(), 0);
+    assert_eq!(old.config(), new.config());
+    assert!(old.build(&request).is_err());
+    assert!(
+        recovery
+            .rebind(next.device.clone(), next.queue.clone())
+            .is_err()
+    );
+    drop(old);
+
+    let mut view = new.build(&request).unwrap();
+    view.set_scale_factor(1.5).unwrap();
+    view.set_visible(false);
+    assert!(view.acquire_host_frame().unwrap().is_none());
+    view.set_visible(true);
+    view.set_focused(true);
+    let mut focused = false;
+    let mut painted = false;
+    support::wait(|| {
+        if let Some(frame) = view.acquire_host_frame().unwrap() {
+            assert_eq!(frame.device, next.device);
+            assert_eq!(frame.queue, next.queue);
+            painted = true;
+        }
+        while let Some(event) = view.poll_event() {
+            focused |= matches!(event, ServoEvent::TitleChanged { title } if title == "focused");
+        }
+        focused && painted
+    });
+    let text = "東京🌱";
+    view.ime_commit_text(text.into());
+    support::wait(|| {
+        view.acquire_host_frame().unwrap();
+        while let Some(event) = view.poll_event() {
+            if matches!(event, ServoEvent::TitleChanged { title } if title == text) {
+                return true;
+            }
+        }
+        false
+    });
+    drop(view);
+    shutdown().unwrap();
+    assert!(
+        new.recovery_handle()
+            .rebind(next.device, next.queue)
+            .is_err()
+    );
+}
+
 #[test]
 #[ignore = "requires a native host GPU for the final CPU-frame upload"]
 fn transfer_policy_keeps_cpu_uploads_distinct_from_gpu_sharing() {

@@ -19,6 +19,7 @@ pub(super) struct Delegate {
     pub accessibility_active: Cell<bool>,
     pub accessibility_focus_provenance: Cell<u32>,
     pub ready: Cell<bool>,
+    pub visible: Cell<bool>,
     pub animating: Cell<bool>,
     pub requested_url: RefCell<String>,
     pub wake: Arc<dyn Fn() + Send + Sync>,
@@ -33,6 +34,7 @@ impl Delegate {
             accessibility_active: Cell::new(false),
             accessibility_focus_provenance: Cell::new(0),
             ready: Cell::new(false),
+            visible: Cell::new(true),
             animating: Cell::new(false),
             requested_url: RefCell::new(url),
             wake,
@@ -42,6 +44,13 @@ impl Delegate {
     pub(super) fn push(&self, event: ServoEvent) {
         self.events.borrow_mut().push_back(event);
         (self.wake)();
+    }
+
+    pub(super) fn frame_ready(&self) {
+        self.ready.set(true);
+        if self.visible.get() {
+            (self.wake)();
+        }
     }
 
     pub(super) fn push_accessibility_update(&self, update: servo::accesskit::TreeUpdate) {
@@ -116,12 +125,13 @@ impl WebViewDelegate for Delegate {
         request.deny();
     }
     fn notify_new_frame_ready(&self, _: WebView) {
-        self.ready.set(true);
-        (self.wake)();
+        self.frame_ready();
     }
     fn notify_animating_changed(&self, _: WebView, animating: bool) {
         self.animating.set(animating);
-        (self.wake)();
+        if self.visible.get() {
+            (self.wake)();
+        }
     }
     fn notify_url_changed(&self, _: WebView, url: Url) {
         *self.requested_url.borrow_mut() = url.to_string();

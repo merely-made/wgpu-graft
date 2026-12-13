@@ -25,7 +25,7 @@ iced = { git = "https://github.com/iced-rs/iced", rev = "8ff48c42", default-feat
     "tokio",
     "image",
 ] }
-servo = "0.8.0"
+servo = "0.9.0"
 rustls = "0.23.37"
 pollster = "0.4.0"
 # wgpu-30 to match iced main; grafting + adapter must build with the same.

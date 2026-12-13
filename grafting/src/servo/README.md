@@ -22,6 +22,34 @@ this behind its `servo` feature. The module re-exports `servo`, so a host never
 names the Servo revision. Accessibility updates cross the boundary
 as AccessKit serde JSON because Servo pins its own AccessKit version.
 
+### Input and visibility
+
+On `main`, call `ServoSurface::set_scale_factor` with the display's pixels
+per logical pixel when creating or moving a view. Keep viewport size and
+pointer coordinates in physical pixels. Page zoom remains independent.
+Use `set_visible(false)` for a hidden view and `set_visible(true)` to
+request a repaint on return. Continue pumping Servo for background events.
+
+Pass wheel deltas and the current `ServoModifiers` to
+`send_mouse_with_modifiers`. Servo 0.9 turns a vertical Shift-wheel gesture
+into horizontal scrolling. It leaves an already horizontal delta alone.
+It does not implement Ctrl-wheel zoom in this constructor or accept modifiers
+on mouse buttons. `send_mouse` still sends unmodified input.
+
+Send committed OS text once via `ime_commit_text`, without also sending it
+as keystrokes. The producer does not expose inline composition or selection.
+
+### Device replacement
+
+Keep `factory.recovery_handle()` on the UI thread before releasing the
+factory. On device loss, retire the views and their cached frames. Call
+`handle.rebind(device, queue)` with the replacement pair instead of
+calling `shutdown` or constructing Servo twice. This reuses the process
+profile, wake callback and requested transfer policy. The new factory has
+zero views. Open a page only on explicit reload. Save the new factory's
+handle for the next loss: successful rebinding retires all older factories
+and tokens. Failed attempts do not consume the handle.
+
 ## Choose how frames reach the host
 
 `ServoFactory::new_with_transfer(config, device, queue, wake, policy)` accepts
@@ -47,7 +75,7 @@ CPU memory rather than a host texture.
 ## Feature flags
 
 - **`servo-adapter`**: this module without Servo (the surfman rendering context and GL import). Implies grafting's `surfman`.
-- **`servo`**: adds the upstream Servo dependency (crates.io `servo` 0.8), the Servo trait implementations and the producer. All Servo-embedding demos enable it. Servo pins ICU 2.1.
+- **`servo`**: adds the upstream Servo dependency (crates.io `servo` 0.9), the Servo trait implementations and the producer. All Servo-embedding demos enable it. Servo pins ICU 2.1.
 - **`servo-no-wgl`**: forwards to `servo/no-wgl` for Windows hosts that use ANGLE EGL.
 - The host wgpu row is grafting's own `wgpu-28` / `wgpu-29` / `wgpu-30` / `wgpu-31` feature.
 
@@ -55,14 +83,13 @@ Without `servo`, only the surfman-level types are available (useful for testing 
 
 ## Usage
 
-The Servo bridge ships in grafting 0.6.4 and uses registry Servo 0.8.0. Until
-0.6.4 is published, the commands below describe the release target, not an
-installable registry release. The [previous Windows run](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
-used Servo 0.7 and does not qualify these packages.
+The Servo bridge first shipped in grafting 0.6.4 with Servo 0.8.0. Use the
+git source for the Servo 0.9 input methods above. The [previous Windows run](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
+used Servo 0.7 and does not qualify the current source.
 
 ```toml
 [dependencies]
-grafting = { version = "0.6.4", default-features = false, features = ["wgpu-30", "servo"] }
+grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30", "servo"] }
 ```
 
 ```rust,ignore

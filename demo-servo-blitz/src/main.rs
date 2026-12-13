@@ -28,13 +28,13 @@ use anyrender::{Paint, PaintScene, RenderContext, WindowRenderer};
 use anyrender_vello::VelloWindowRenderer;
 use demo_support::{DemoStatus, RenderPath};
 use euclid::Scale;
+use grafting::servo::ServoWgpuInteropAdapter;
 use rustls::crypto::aws_lc_rs;
 use servo::{
     DevicePoint, EventLoopWaker, InputEvent, MouseButton as ServoMouseButton, MouseButtonAction,
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, Servo, ServoBuilder, WebView,
     WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use vello::kurbo::{Affine, Rect};
 use vello::peniko::{Fill, ImageBrush, ImageSampler};
@@ -276,6 +276,7 @@ impl ApplicationHandler<WakerEvent> for App {
                             mode,
                         },
                         servo::WebViewPoint::Device(point),
+                        keyutils::convert_modifiers(state.modifiers),
                     )));
             },
 

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented here.
 
+## Servo on main (unreleased)
+
+- Move the optional `servo` feature and all nine demos to Servo 0.9.0.
+  Hosts using the re-exported upstream types must migrate with it, including
+  the new wheel constructor. The producer now accepts committed IME text,
+  wheel modifiers, display scale and visibility. See the
+  [input guide](grafting/src/servo/README.md#input-and-visibility).
+
 ## grafting 0.6.5 and grafting-frame 0.1.2 (unreleased)
 
 - crates.io keywords and categories. Metadata only; no API or behaviour

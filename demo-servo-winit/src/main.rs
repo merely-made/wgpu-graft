@@ -46,6 +46,7 @@ use std::{
 
 use demo_support::{DemoStatus, RenderPath};
 use euclid::Scale;
+use grafting::servo::ServoWgpuInteropAdapter;
 use grafting::{HostWgpuContext, InteropBackend};
 use rustls::crypto::aws_lc_rs;
 use servo::{
@@ -53,7 +54,6 @@ use servo::{
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, RenderingContext, Servo,
     ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use wgpu::CurrentSurfaceTexture;
 use winit::{
@@ -366,6 +366,7 @@ impl ApplicationHandler<WakerEvent> for App {
                             mode,
                         },
                         servo::WebViewPoint::Device(point),
+                        keyutils::convert_modifiers(state.modifiers),
                     )));
             },
 

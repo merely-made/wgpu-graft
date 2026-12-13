@@ -13,7 +13,7 @@ image = "0.25"
 tracing = "0.1"
 # Masonry's wgpu major, so the imported texture is the type it copies from.
 wgpu = "28.0.0"
-servo = "0.8.0"
+servo = "0.9.0"
 # Xilem from git main: the 0.4.0 release (2025-10) is on vello 0.6 / wgpu 26,
 # below grafting's range; main is on wgpu 28 and renders through the public,
 # host-neutral masonry_imaging texture renderer.

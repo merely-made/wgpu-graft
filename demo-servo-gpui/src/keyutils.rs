@@ -35,7 +35,7 @@ fn make_event(ks: &Keystroke, state: KeyState, repeat: bool) -> KeyboardEvent {
     )
 }
 
-fn convert_modifiers(m: &GpuiModifiers) -> Modifiers {
+pub(super) fn convert_modifiers(m: &GpuiModifiers) -> Modifiers {
     let mut out = Modifiers::empty();
     out.set(Modifiers::CONTROL, m.control);
     out.set(Modifiers::SHIFT, m.shift);

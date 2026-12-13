@@ -59,7 +59,7 @@ pub fn text_key_events(ch: &str, modifiers: egui::Modifiers) -> [KeyboardEvent; 
     [make(KeyState::Down), make(KeyState::Up)]
 }
 
-fn convert_modifiers(m: egui::Modifiers) -> Modifiers {
+pub(super) fn convert_modifiers(m: egui::Modifiers) -> Modifiers {
     let mut out = Modifiers::empty();
     out.set(Modifiers::CONTROL, m.ctrl);
     out.set(Modifiers::SHIFT, m.shift);

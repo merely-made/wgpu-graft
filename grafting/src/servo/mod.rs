@@ -8,14 +8,14 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use euclid::default::Size2D;
-use surfman::{Connection, Device, SurfaceType, chains::SwapChain};
 use crate::{
     FrameProducer, HostWgpuContext, ImportOptions, ImportedTexture, InteropError, TextureImporter,
     WgpuTextureImporter,
     surfman_gl::{SurfmanFrameContext, SurfmanFrameProducer, select_adapter_matching_surfman_luid},
 };
 use dpi::PhysicalSize;
+use euclid::default::Size2D;
+use surfman::{Connection, Device, SurfaceType, chains::SwapChain};
 
 pub use crate::DiagnosticGpuSync;
 
@@ -67,7 +67,9 @@ impl ServoWgpuRenderingContext {
         let info = self.frame_producer.borrow().context();
         let mut device = info.device.borrow_mut();
         let mut context = info.context.borrow_mut();
-        let _ = self.swap_chain.swap_buffers(&mut *device, &mut *context, PreserveBuffer::No);
+        let _ = self
+            .swap_chain
+            .swap_buffers(&mut *device, &mut *context, PreserveBuffer::No);
     }
     /// Create a rendering context on surfman's default GPU. Use this for the
     /// CPU readback path, which routes frames through the CPU and does not need
@@ -136,14 +138,16 @@ impl ServoWgpuRenderingContext {
         })
     }
 
-    pub fn acquire_native_frame(
-        &self,
-    ) -> Result<crate::NativeFrame, InteropError> {
+    pub fn acquire_native_frame(&self) -> Result<crate::NativeFrame, InteropError> {
         let frame = self.frame_producer.borrow_mut().acquire_frame()?;
         if resize_trace_enabled() {
             self.trace_surface("acquire-native");
             if let crate::NativeFrame::GlFramebufferSource(source) = &frame {
-                eprintln!("[servo-resize-trace] acquisition_generation={} declared={:?}", source.generation(), source.size());
+                eprintln!(
+                    "[servo-resize-trace] acquisition_generation={} declared={:?}",
+                    source.generation(),
+                    source.size()
+                );
             }
         }
         Ok(frame)
@@ -156,9 +160,14 @@ impl ServoWgpuRenderingContext {
         let info = self.frame_producer.borrow().context();
         let device = info.device.borrow();
         let context = info.context.borrow();
-        let actual = device.context_surface_info(&context)
-            .map(|surface| surface.map(|surface| (surface.id, surface.size, surface.framebuffer_object)));
-        eprintln!("[servo-resize-trace] phase={phase} context={:p} logical={:?} actual={actual:?}", Rc::as_ptr(&info), self.size());
+        let actual = device.context_surface_info(&context).map(|surface| {
+            surface.map(|surface| (surface.id, surface.size, surface.framebuffer_object))
+        });
+        eprintln!(
+            "[servo-resize-trace] phase={phase} context={:p} logical={:?} actual={actual:?}",
+            Rc::as_ptr(&info),
+            self.size()
+        );
     }
 
     /// Export the current frame as a cross-device D3D12 shared texture
@@ -171,9 +180,7 @@ impl ServoWgpuRenderingContext {
     /// with [`crate::import_dx12_shared_texture`]. The content is
     /// **bottom-left** origin `Rgba8Unorm` (flip on the consumer).
     #[cfg(target_os = "windows")]
-    pub fn current_dx12_shared_texture(
-        &self,
-    ) -> Result<crate::Dx12SharedTexture, InteropError> {
+    pub fn current_dx12_shared_texture(&self) -> Result<crate::Dx12SharedTexture, InteropError> {
         self.frame_producer.borrow().export_dx12_shared_texture()
     }
 
@@ -200,9 +207,12 @@ impl ServoWgpuRenderingContext {
         let size = euclid::default::Size2D::new(size.width as i32, size.height as i32);
         let result = self.swap_chain.resize(&mut *device, &mut *context, size);
         if resize_trace_enabled() {
-            let actual = device.context_surface_info(&context)
+            let actual = device
+                .context_surface_info(&context)
                 .map(|surface| surface.map(|surface| (surface.id, surface.size)));
-            eprintln!("[servo-resize-trace] resize-viewport requested={size:?} result={result:?} actual={actual:?}");
+            eprintln!(
+                "[servo-resize-trace] resize-viewport requested={size:?} result={result:?} actual={actual:?}"
+            );
         }
     }
 
@@ -257,9 +267,12 @@ impl RenderingContext for ServoWgpuRenderingContext {
         let size = Size2D::new(size.width as i32, size.height as i32);
         let result = self.swap_chain.resize(&mut *device, &mut *context, size);
         if resize_trace_enabled() {
-            let actual = device.context_surface_info(&context)
+            let actual = device
+                .context_surface_info(&context)
                 .map(|surface| surface.map(|surface| (surface.id, surface.size)));
-            eprintln!("[servo-resize-trace] resize requested={size:?} result={result:?} actual={actual:?}");
+            eprintln!(
+                "[servo-resize-trace] resize requested={size:?} result={result:?} actual={actual:?}"
+            );
         }
     }
 
@@ -275,13 +288,12 @@ impl RenderingContext for ServoWgpuRenderingContext {
         {
             let mut device = info.device.borrow_mut();
             let mut context = info.context.borrow_mut();
-            let result = self.swap_chain.swap_buffers(
-                &mut *device,
-                &mut *context,
-                PreserveBuffer::No,
-            );
+            let result =
+                self.swap_chain
+                    .swap_buffers(&mut *device, &mut *context, PreserveBuffer::No);
             if resize_trace_enabled() {
-                let actual = device.context_surface_info(&context)
+                let actual = device
+                    .context_surface_info(&context)
                     .map(|surface| surface.map(|surface| (surface.id, surface.size)));
                 eprintln!("[servo-resize-trace] swap result={result:?} actual={actual:?}");
             }
@@ -317,6 +329,13 @@ impl RenderingContext for ServoWgpuRenderingContext {
 
     fn connection(&self) -> Option<Connection> {
         self.frame_producer.borrow().context().connection()
+    }
+
+    fn adapter(&self) -> Option<surfman::Adapter> {
+        // Servo 0.9 uses this exact pair for WebGL external images. The
+        // default (None) disables WebGL even when GL import is working.
+        let context = self.frame_producer.borrow().context();
+        Some(context.device.borrow().adapter())
     }
 }
 
@@ -411,6 +430,10 @@ impl RenderingContext for CapturingRenderingContext {
     fn connection(&self) -> Option<Connection> {
         self.inner.connection()
     }
+
+    fn adapter(&self) -> Option<surfman::Adapter> {
+        self.inner.adapter()
+    }
 }
 
 /// A [`RenderingContext`] that imports each rendered frame into a host
@@ -466,7 +489,12 @@ impl ImportingRenderingContext {
         let imported = self.last_texture.borrow_mut().take();
         if resize_trace_enabled() {
             if let Some(frame) = &imported {
-                eprintln!("[servo-resize-trace] handoff generation={} declared={:?} texture={:?}", frame.generation, frame.size, frame.texture.size());
+                eprintln!(
+                    "[servo-resize-trace] handoff generation={} declared={:?} texture={:?}",
+                    frame.generation,
+                    frame.size,
+                    frame.texture.size()
+                );
             }
         }
         imported
@@ -529,7 +557,9 @@ impl RenderingContext for ImportingRenderingContext {
                 gl.get_integer_v(gleam::gl::SCISSOR_BOX, &mut scissor);
             }
             let enabled = gl.is_enabled(gleam::gl::SCISSOR_TEST);
-            eprintln!("[servo-resize-trace] pre-import viewport={viewport:?} scissor={scissor:?} scissor-enabled={enabled:?}");
+            eprintln!(
+                "[servo-resize-trace] pre-import viewport={viewport:?} scissor={scissor:?} scissor-enabled={enabled:?}"
+            );
         }
 
         let result = self
@@ -540,7 +570,12 @@ impl RenderingContext for ImportingRenderingContext {
             Ok((imported, path)) => {
                 self.transfer_path.set(Some(path));
                 if resize_trace_enabled() {
-                    eprintln!("[servo-resize-trace] hook-import generation={} declared={:?} texture={:?}", imported.generation, imported.size, imported.texture.size());
+                    eprintln!(
+                        "[servo-resize-trace] hook-import generation={} declared={:?} texture={:?}",
+                        imported.generation,
+                        imported.size,
+                        imported.texture.size()
+                    );
                 }
                 *self.last_texture.borrow_mut() = Some(imported);
             },
@@ -580,6 +615,10 @@ impl RenderingContext for ImportingRenderingContext {
 
     fn connection(&self) -> Option<Connection> {
         self.inner.connection()
+    }
+
+    fn adapter(&self) -> Option<surfman::Adapter> {
+        self.inner.adapter()
     }
 }
 
@@ -642,9 +681,7 @@ impl ServoWgpuInteropAdapter {
             crate::FrameTransfer::CpuOnly => cpu_context()?,
             _ => match ServoWgpuRenderingContext::new_for_device(size, &device) {
                 Ok(context) => context,
-                Err(gpu)
-                    if options.transfer == crate::FrameTransfer::PreferGpu && !diagnostic =>
-                {
+                Err(gpu) if options.transfer == crate::FrameTransfer::PreferGpu && !diagnostic => {
                     // This context need not live on the host GPU. Never try to
                     // share its buffers across unmatched physical adapters.
                     options.transfer = crate::FrameTransfer::CpuOnly;

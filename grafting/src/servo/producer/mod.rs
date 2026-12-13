@@ -27,7 +27,7 @@ mod surface;
 mod tests;
 mod types;
 
-pub use process::{ServoFactory, active_views, pump, shutdown};
+pub use process::{ServoFactory, ServoRecoveryHandle, active_views, pump, shutdown};
 pub use surface::ServoSurface;
 pub use types::{
     A11yFocusPolicy, ServoCursor, ServoEvent, ServoFrame, ServoFramePayload, ServoImportedFrame,

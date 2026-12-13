@@ -243,3 +243,104 @@ fn unicode_text_is_preserved_on_release_without_text() {
     assert_eq!(logical_key(&event(0, false, None), &mut pressed), expected);
     assert!(pressed.is_empty());
 }
+
+#[test]
+fn wheel_keeps_units_and_position_and_servo_rotates_only_vertical_shift_scroll() {
+    use super::{ServoMouseEvent, ServoMouseKind, ServoSurface};
+    use servo::{DevicePoint, InputEvent, WebViewPoint, WheelMode};
+
+    for (kind, shift, expected, lines) in [
+        (
+            ServoMouseKind::ScrollPixels { dx: 0., dy: -8.5 },
+            false,
+            (0., -8.5),
+            false,
+        ),
+        (
+            ServoMouseKind::ScrollPixels { dx: 0., dy: -8.5 },
+            true,
+            (-8.5, 0.),
+            false,
+        ),
+        (
+            ServoMouseKind::ScrollLines { dx: 0., dy: 2. },
+            true,
+            (2., 0.),
+            true,
+        ),
+        (
+            ServoMouseKind::ScrollLines { dx: 2., dy: 0. },
+            true,
+            (2., 0.),
+            true,
+        ),
+        (
+            ServoMouseKind::ScrollPixels { dx: 4., dy: 6. },
+            true,
+            (4., 6.),
+            false,
+        ),
+    ] {
+        let input = ServoSurface::mouse_input(
+            ServoMouseEvent {
+                x: 7.5,
+                y: 11.,
+                kind,
+            },
+            ServoModifiers {
+                shift,
+                ..Default::default()
+            },
+        );
+        let InputEvent::Wheel(wheel) = input else {
+            panic!("expected wheel")
+        };
+        assert_eq!((wheel.delta.x, wheel.delta.y), expected);
+        assert_eq!(
+            wheel.point,
+            WebViewPoint::Device(DevicePoint::new(7.5, 11.))
+        );
+        assert_eq!(matches!(wheel.delta.mode, WheelMode::DeltaLine), lines);
+    }
+}
+
+#[test]
+fn committed_text_is_one_ime_event_not_synthetic_keys() {
+    let text = "東京👨‍👧e\u{301}";
+    let input = super::surface::ime_commit(text.into());
+    assert!(matches!(input, servo::InputEvent::Ime(servo::ImeEvent::Commit(s)) if s == text));
+}
+
+#[test]
+fn hidden_views_do_not_wake_for_paints_but_continue_delivering_navigation() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let observed = wakes.clone();
+    let delegate = Delegate::new(
+        String::new(),
+        Arc::new(move || {
+            observed.fetch_add(1, Ordering::Relaxed);
+        }),
+    );
+    delegate.visible.set(false);
+    delegate.frame_ready();
+    assert_eq!(wakes.load(Ordering::Relaxed), 0);
+    delegate.push(super::ServoEvent::NavigationStopped {
+        url: "about:blank".into(),
+    });
+    assert_eq!(wakes.load(Ordering::Relaxed), 1);
+    delegate.visible.set(true);
+    delegate.frame_ready();
+    assert_eq!(wakes.load(Ordering::Relaxed), 2);
+}
+
+#[test]
+fn display_density_preserves_fractional_scales_and_rejects_invalid_input() {
+    use super::surface::checked_scale;
+    for factor in [0.75, 1., 1.5, 2.] {
+        assert_eq!(checked_scale(factor), Ok(factor));
+    }
+    for invalid in [0., -1., f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        assert!(checked_scale(invalid).is_err());
+    }
+}

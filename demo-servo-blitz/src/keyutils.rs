@@ -37,7 +37,7 @@ fn key_state(e: &KeyEvent) -> KeyState {
     }
 }
 
-fn convert_modifiers(m: ModifiersState) -> Modifiers {
+pub(super) fn convert_modifiers(m: ModifiersState) -> Modifiers {
     let mut out = Modifiers::empty();
     out.set(Modifiers::CONTROL, m.control_key());
     out.set(Modifiers::SHIFT, m.shift_key());

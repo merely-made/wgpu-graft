@@ -34,13 +34,13 @@ use eframe::egui_wgpu;
 use eframe::wgpu;
 use eframe::{App, CreationContext, Frame, NativeOptions, egui};
 use euclid::Scale;
+use grafting::servo::ServoWgpuInteropAdapter;
 use rustls::crypto::aws_lc_rs;
 use servo::{
     DevicePoint, EventLoopWaker, InputEvent, MouseButton as ServoMouseButton, MouseButtonAction,
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, Servo, ServoBuilder, WebView,
     WebViewBuilder, WebViewDelegate, WebViewPoint, WheelDelta, WheelEvent, WheelMode,
 };
-use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use winit::dpi::PhysicalSize;
 
@@ -220,7 +220,12 @@ impl ServoEguiApp {
                         ));
                     }
                 },
-                egui::Event::MouseWheel { unit, delta, .. } => {
+                egui::Event::MouseWheel {
+                    unit,
+                    delta,
+                    modifiers: wheel_mods,
+                    ..
+                } => {
                     if let Some(pt) = self.servo_point(self.last_pointer, ppp) {
                         let (dx, dy, mode) = match unit {
                             egui::MouseWheelUnit::Line => (
@@ -246,6 +251,7 @@ impl ServoEguiApp {
                                     mode,
                                 },
                                 WebViewPoint::Device(pt),
+                                keyutils::convert_modifiers(wheel_mods),
                             )));
                     }
                 },

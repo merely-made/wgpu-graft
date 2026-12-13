@@ -22,6 +22,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use euclid::Scale;
+use grafting::servo::ServoWgpuInteropAdapter;
 use kas::draw::{DrawIface, PassId};
 use kas::event::{FocusSource, GrabMode, MouseButton, ScrollDelta};
 use kas::prelude::*;
@@ -34,7 +35,6 @@ use servo::{
     MouseButtonEvent, MouseMoveEvent, Servo, ServoBuilder, WebView, WebViewBuilder,
     WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
 };
-use grafting::servo::ServoWgpuInteropAdapter;
 use url::Url;
 use wgpu::util::DeviceExt;
 use winit::dpi::PhysicalSize;
@@ -530,6 +530,7 @@ mod ServoView {
                             mode,
                         },
                         pt.into(),
+                        keyutils::convert_modifiers(cx.modifiers()),
                     )));
                     Used
                 },

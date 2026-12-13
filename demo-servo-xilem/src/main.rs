@@ -30,6 +30,9 @@ use std::sync::{Arc, Mutex};
 use demo_support::{DemoStatus, RenderPath};
 use euclid::Scale;
 use external_surface::external_surface;
+use grafting::servo::{
+    CapturingRenderingContext, ServoWgpuInteropAdapter, ServoWgpuRenderingContext,
+};
 use masonry::theme::default_property_set;
 use masonry_winit::app::{AppDriver, MasonryState, MasonryUserEvent};
 use rustls::crypto::aws_lc_rs;
@@ -37,9 +40,6 @@ use servo::{
     DevicePoint, EventLoopWaker, InputEvent, MouseButton as ServoMouseButton, MouseButtonAction,
     MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, RenderingContext, Servo,
     ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta, WheelEvent, WheelMode,
-};
-use grafting::servo::{
-    CapturingRenderingContext, ServoWgpuInteropAdapter, ServoWgpuRenderingContext,
 };
 use tokio::sync::watch;
 use url::Url;
@@ -437,12 +437,11 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
                                     mode,
                                 },
                                 pt.into(),
+                                keyutils::convert_modifiers(self.modifiers),
                             )));
                     }
                 },
 
-                // ── Keyboard ─────────────────────────────────────────────
-                //
                 // Keyboard events are forwarded regardless of cursor position.
                 // In a production app you would track focus (e.g. only forward
                 // when the viewport is focused, not the URL bar).

@@ -12,7 +12,7 @@ euclid = "0.22.11"
 # Kas 0.17 composites with wgpu 28, so the adapter takes grafting's wgpu-28 row.
 kas = "0.17.0"
 kas-wgpu = "0.17.0"
-servo = "0.8.0"
+servo = "0.9.0"
 rustls = "0.23.37"
 grafting = { path = "../grafting", default-features = false, features = ["servo", "wgpu-28"] }
 bytemuck = { version = "1", features = ["derive"] }

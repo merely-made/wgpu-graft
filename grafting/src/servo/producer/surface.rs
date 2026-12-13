@@ -4,13 +4,13 @@
 use std::{collections::HashMap, rc::Rc};
 
 use crate::TextureOrigin;
+use dpi::PhysicalSize;
 use servo::{
-    DevicePoint, InputEvent, Key, KeyState, Location, Modifiers, MouseButtonAction,
+    DevicePoint, ImeEvent, InputEvent, Key, KeyState, Location, Modifiers, MouseButtonAction,
     MouseButtonEvent, MouseMoveEvent, RenderingContext, WebView, WebViewPoint, WheelDelta,
     WheelEvent, WheelMode,
 };
 use url::Url;
-use dpi::PhysicalSize;
 
 use super::{
     delegate::Delegate,
@@ -18,7 +18,8 @@ use super::{
     process::ProcessRoot,
     types::{
         ServoCursor, ServoEvent, ServoFrame, ServoFramePayload, ServoImportedFrame, ServoKeyEvent,
-        ServoMouseButton, ServoMouseEvent, ServoMouseKind, ServoProducerConfig, ServoProducerError,
+        ServoModifiers, ServoMouseButton, ServoMouseEvent, ServoMouseKind, ServoProducerConfig,
+        ServoProducerError,
     },
 };
 
@@ -110,6 +111,36 @@ impl ServoSurface {
             .resize(PhysicalSize::new(width.max(1), height.max(1)));
     }
 
+    /// Set display density independently of page zoom and physical viewport size.
+    ///
+    /// # Errors
+    /// Refuses non-finite or non-positive display scales.
+    pub fn set_scale_factor(&mut self, factor: f32) -> Result<(), ServoProducerError> {
+        self.view()
+            .set_hidpi_scale_factor(euclid::Scale::new(checked_scale(factor)?));
+        Ok(())
+    }
+
+    /// Hide a view without dropping its browsing context. Showing it again
+    /// requests a fresh paint even when the document is idle.
+    pub fn set_visible(&mut self, visible: bool) {
+        if self.delegate.visible.replace(visible) == visible {
+            return;
+        }
+        if visible {
+            self.view().show();
+            self.delegate.frame_ready();
+        } else {
+            // A completed snapshot from before hiding must not become the
+            // first frame after reveal. GL owns outstanding uses until done.
+            #[cfg(target_os = "linux")]
+            if let Some(Interop::Native(interop)) = self.interop.as_ref() {
+                interop.discard_pending_frame();
+            }
+            self.view().hide();
+        }
+    }
+
     /// Pump Servo and return the latest composited frame, if a new one is
     /// ready. `Ok(None)` when nothing new this tick.
     ///
@@ -124,6 +155,9 @@ impl ServoSurface {
         use crate::servo::native_dmabuf::ReadyFrame;
         let frame_error = |e: crate::InteropError| ServoProducerError::Frame(e.to_string());
         self.root.servo.spin_event_loop();
+        if !self.delegate.visible.get() {
+            return Ok(None);
+        }
         let Some(Interop::Native(interop)) = self.interop.as_ref() else {
             return Ok(None);
         };
@@ -169,6 +203,9 @@ impl ServoSurface {
         }
         let frame_error = |detail: String| ServoProducerError::Frame(detail);
         self.root.servo.spin_event_loop();
+        if !self.delegate.visible.get() {
+            return Ok(None);
+        }
         if !self.delegate.ready.replace(false) && !self.delegate.animating.get() {
             return Ok(None);
         }
@@ -296,8 +333,19 @@ impl ServoSurface {
     }
 
     pub fn send_mouse(&mut self, event: ServoMouseEvent) {
+        self.send_mouse_with_modifiers(event, ServoModifiers::default());
+    }
+
+    /// Send the current modifier state to Servo's wheel constructor. Servo
+    /// 0.9 does not accept modifiers on button or motion events.
+    pub fn send_mouse_with_modifiers(&mut self, event: ServoMouseEvent, modifiers: ServoModifiers) {
+        self.view()
+            .notify_input_event(Self::mouse_input(event, modifiers));
+    }
+
+    pub(super) fn mouse_input(event: ServoMouseEvent, modifiers: ServoModifiers) -> InputEvent {
         let point = WebViewPoint::Device(DevicePoint::new(event.x, event.y));
-        let event = match event.kind {
+        match event.kind {
             ServoMouseKind::Moved => InputEvent::MouseMove(MouseMoveEvent::new(point)),
             ServoMouseKind::Button { button, pressed } => {
                 let button = match button {
@@ -328,19 +376,20 @@ impl ServoSurface {
                         mode,
                     },
                     point,
+                    modifiers.into(),
                 ))
             },
-        };
-        self.view().notify_input_event(event);
+        }
+    }
+
+    /// Insert a complete OS commit in the focused element without synthesizing
+    /// keys. Do not send preedit strings here: each commit inserts new text.
+    pub fn ime_commit_text(&mut self, text: String) {
+        self.view().notify_input_event(ime_commit(text));
     }
 
     pub fn send_key(&mut self, event: &ServoKeyEvent) {
         let key = logical_key(event, &mut self.pressed_keys);
-        let mut modifiers = Modifiers::empty();
-        modifiers.set(Modifiers::SHIFT, event.modifiers.shift);
-        modifiers.set(Modifiers::CONTROL, event.modifiers.ctrl);
-        modifiers.set(Modifiers::ALT, event.modifiers.alt);
-        modifiers.set(Modifiers::META, event.modifiers.meta);
         self.view().notify_input_event(InputEvent::Keyboard(
             servo::KeyboardEvent::new_without_event(
                 if event.pressed {
@@ -351,7 +400,7 @@ impl ServoSurface {
                 key,
                 servo::Code::Unidentified,
                 Location::Standard,
-                modifiers,
+                event.modifiers.into(),
                 false,
                 false,
             ),
@@ -434,5 +483,30 @@ impl ServoSurface {
                 None
             },
         }
+    }
+}
+
+impl From<ServoModifiers> for Modifiers {
+    fn from(modifiers: ServoModifiers) -> Self {
+        let mut state = Self::empty();
+        state.set(Self::SHIFT, modifiers.shift);
+        state.set(Self::CONTROL, modifiers.ctrl);
+        state.set(Self::ALT, modifiers.alt);
+        state.set(Self::META, modifiers.meta);
+        state
+    }
+}
+
+pub(super) fn ime_commit(text: String) -> InputEvent {
+    InputEvent::Ime(ImeEvent::Commit(text))
+}
+
+pub(super) fn checked_scale(factor: f32) -> Result<f32, ServoProducerError> {
+    if factor.is_finite() && factor > 0.0 {
+        Ok(factor)
+    } else {
+        Err(ServoProducerError::Config(
+            "display scale must be finite and positive".into(),
+        ))
     }
 }

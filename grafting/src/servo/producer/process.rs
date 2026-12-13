@@ -9,9 +9,9 @@ use std::{
     thread::ThreadId,
 };
 
+use dpi::PhysicalSize;
 use servo::{EventLoopWaker, Opts, Preferences, Servo, ServoBuilder, WebViewBuilder};
 use url::Url;
-use dpi::PhysicalSize;
 
 use super::{
     delegate::Delegate,
@@ -29,6 +29,8 @@ pub(super) struct ProcessRoot {
     pub servo: Servo,
     pub config: ServoProducerConfig,
     pub views: Cell<usize>,
+    generation: Cell<u64>,
+    requested_transfer: crate::FrameTransfer,
     pub wake: Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -56,10 +58,110 @@ pub(super) fn require_owner(owner: ThreadId) -> Result<(), ServoProducerError> {
     }
 }
 
-/// Builds views on the process root it initialized.
+fn select_transfer(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    transfer: crate::FrameTransfer,
+) -> Result<crate::FrameTransfer, ServoProducerError> {
+    #[cfg(not(target_os = "linux"))]
+    let _ = (device, queue);
+    #[cfg(target_os = "linux")]
+    let transfer = {
+        let host = crate::HostWgpuContext::new(device.clone(), queue.clone());
+        // Inspect the enabled native extensions before process-global
+        // Servo initialization. Recovery cannot silently lose native import.
+        // SAFETY: the guard is only inspected and dropped.
+        let foreign = unsafe { device.as_hal::<wgpu::wgc::api::Vulkan>() }.is_some_and(|device| {
+            device
+                .enabled_device_extensions()
+                .contains(&c"VK_EXT_queue_family_foreign")
+        });
+        let foreign_import_row = cfg!(any(feature = "wgpu-30", feature = "wgpu-31"));
+        if !foreign_import_row || !host.dmabuf_support || !foreign {
+            if transfer == crate::FrameTransfer::GpuOnly {
+                return Err(spawn_error(
+                    "Servo DMA-BUF requires wgpu 30 or newer and a Vulkan host provisioned for foreign native import",
+                ));
+            }
+            crate::FrameTransfer::CpuOnly
+        } else {
+            transfer
+        }
+    };
+    Ok(transfer)
+}
+
+/// UI-thread token for rebinding a live process root after retiring all
+/// its views. A successful rebind supersedes every copy of the old token.
+#[derive(Clone)]
+pub struct ServoRecoveryHandle {
+    owner: ThreadId,
+    generation: u64,
+}
+
+impl ServoRecoveryHandle {
+    fn root(&self) -> Result<Rc<ProcessRoot>, ServoProducerError> {
+        require_owner(self.owner)?;
+        let root = ROOT
+            .with(|slot| slot.borrow().clone())
+            .ok_or_else(|| spawn_error("Servo process root is shut down"))?;
+        self.check_generation(root.generation.get())?;
+        Ok(root)
+    }
+
+    fn check_generation(&self, current: u64) -> Result<(), ServoProducerError> {
+        if current != self.generation {
+            return Err(spawn_error("Servo factory belongs to a retired device"));
+        }
+        Ok(())
+    }
+
+    fn next_generation(&self, views: usize) -> Result<u64, ServoProducerError> {
+        if views != 0 {
+            return Err(ServoProducerError::Busy(
+                "Servo device rebind with live views".into(),
+            ));
+        }
+        self.generation
+            .checked_add(1)
+            .ok_or_else(|| spawn_error("Servo device generation exhausted"))
+    }
+
+    /// Reuse the process profile and wake callback on a new host device.
+    /// Release all cached frames and views first. The new factory is empty:
+    /// reopening a page is an explicit host action. Keep its new recovery
+    /// handle for subsequent device losses.
+    ///
+    /// # Errors
+    /// Rejects stale handles, wrong-thread calls, a shut down root, live
+    /// views, or a device incompatible with the original transfer policy.
+    /// Failed attempts leave the generation unchanged.
+    pub fn rebind(
+        &self,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+    ) -> Result<ServoFactory, ServoProducerError> {
+        let root = self.root()?;
+        let generation = self.next_generation(root.views.get())?;
+        let transfer = select_transfer(&device, &queue, root.requested_transfer)?;
+        root.generation.set(generation);
+        Ok(ServoFactory {
+            transfer,
+            recovery: Self {
+                owner: self.owner,
+                generation,
+            },
+            config: root.config.clone(),
+            device,
+            queue,
+        })
+    }
+}
+
+/// Builds views on the process root it initialized or rebound.
 pub struct ServoFactory {
     transfer: crate::FrameTransfer,
-    owner: ThreadId,
+    recovery: ServoRecoveryHandle,
     config: ServoProducerConfig,
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -110,13 +212,7 @@ impl ServoFactory {
         queue: wgpu::Queue,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Result<Self, ServoProducerError> {
-        Self::new_with_transfer(
-            config,
-            device,
-            queue,
-            wake,
-            crate::FrameTransfer::PreferGpu,
-        )
+        Self::new_with_transfer(config, device, queue, wake, crate::FrameTransfer::PreferGpu)
     }
 
     /// Open views that cross into the host only through the selected path.
@@ -127,31 +223,8 @@ impl ServoFactory {
         wake: Arc<dyn Fn() + Send + Sync>,
         transfer: crate::FrameTransfer,
     ) -> Result<Self, ServoProducerError> {
-        #[cfg(target_os = "linux")]
-        let transfer = {
-            let host = crate::HostWgpuContext::new(device.clone(), queue.clone());
-            // Inspect the enabled native extensions before process-global
-            // Servo initialization. Recovery cannot silently lose native import.
-            let foreign =
-                // SAFETY: the guard is only inspected and dropped.
-                unsafe { device.as_hal::<wgpu::wgc::api::Vulkan>() }.is_some_and(|device| {
-                    device
-                        .enabled_device_extensions()
-                        .contains(&c"VK_EXT_queue_family_foreign")
-                });
-            let foreign_import_row = cfg!(any(feature = "wgpu-30", feature = "wgpu-31"));
-            if !foreign_import_row || !host.dmabuf_support || !foreign
-            {
-                if transfer == crate::FrameTransfer::GpuOnly {
-                    return Err(spawn_error(
-                        "Servo DMA-BUF requires wgpu 30 or newer and a Vulkan host provisioned for foreign native import",
-                    ));
-                }
-                crate::FrameTransfer::CpuOnly
-            } else {
-                transfer
-            }
-        };
+        let requested_transfer = transfer;
+        let transfer = select_transfer(&device, &queue, requested_transfer)?;
         if config.profile_name.trim().is_empty() || config.profile_dir.as_os_str().is_empty() {
             return Err(spawn_error(
                 "Servo needs an explicitly named profile directory",
@@ -198,11 +271,16 @@ impl ServoFactory {
                 servo,
                 config: config.clone(),
                 views: Cell::new(0),
+                generation: Cell::new(0),
+                requested_transfer,
                 wake,
             }));
             Ok(Self {
                 transfer,
-                owner,
+                recovery: ServoRecoveryHandle {
+                    owner,
+                    generation: 0,
+                },
                 config,
                 device,
                 queue,
@@ -210,10 +288,11 @@ impl ServoFactory {
         })
     }
 
-    fn root(&self) -> Result<Rc<ProcessRoot>, ServoProducerError> {
-        require_owner(self.owner)?;
-        ROOT.with(|slot| slot.borrow().clone())
-            .ok_or_else(|| spawn_error("Servo process root is shut down"))
+    /// Retain this before retiring a lost device. The handle owns neither
+    /// device nor queue and cannot create a new process root.
+    #[must_use]
+    pub fn recovery_handle(&self) -> ServoRecoveryHandle {
+        self.recovery.clone()
     }
 
     /// Open a view.
@@ -222,7 +301,7 @@ impl ServoFactory {
     /// Fails if the root was shut down, the call is off the UI thread, the
     /// URL is invalid, or the platform import adapter cannot be built.
     pub fn build(&self, request: &ServoViewRequest) -> Result<ServoSurface, ServoProducerError> {
-        let root = self.root()?;
+        let root = self.recovery.root()?;
         if root.config != self.config {
             return Err(spawn_error(
                 "Servo process configuration differs from the initialized root",
@@ -293,4 +372,29 @@ pub fn shutdown() -> Result<(), ServoProducerError> {
         drop(root);
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recovery_rejects_live_views_stale_tokens_and_wrong_thread() {
+        let handle = ServoRecoveryHandle {
+            owner: std::thread::current().id(),
+            generation: 2,
+        };
+        assert!(matches!(
+            handle.next_generation(1),
+            Err(ServoProducerError::Busy(_))
+        ));
+        assert_eq!(handle.next_generation(0), Ok(3));
+        assert_eq!(handle.check_generation(2), Ok(()));
+        assert!(handle.check_generation(3).is_err());
+        assert!(
+            std::thread::spawn(move || require_owner(handle.owner).is_err())
+                .join()
+                .unwrap()
+        );
+    }
 }

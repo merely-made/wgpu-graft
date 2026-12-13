@@ -37,7 +37,7 @@ surfman = ["gl", "dep:euclid", "dep:gleam", "dep:image", "dep:surfman"]
 # rendering context and GL import. Hosts that keep Servo out of their lock use
 # this and let the application turn on `servo`.
 servo-adapter = ["surfman"]
-# Servo 0.8 from crates.io, its RenderingContext impls and the producer
+# Servo 0.9 from crates.io, its RenderingContext impls and the producer
 # (`grafting::servo::producer`). Servo pins ICU 2.1, so it cannot share a
 # resolve with crates that need a newer ICU line.
 servo = ["servo-adapter", "dep:servo", "dep:accesskit", "dep:serde_json", "dep:tracing", "dep:url", "dep:rustls"]
@@ -66,14 +66,14 @@ gleam = { version = "0.15.1", optional = true }
 # GL producer types (Surface/Connection/Context) unify across the
 # servo-wgpu-interop-adapter boundary. Servo's RenderingContext hands these exact
 # types to/from grafting, so a version split there turns every one of those trait
-# methods into a type mismatch. Servo v0.7.0 uses surfman 0.14, glow 0.17.
+# methods into a type mismatch. Servo 0.9 uses surfman 0.14, glow 0.17.
 glow = { version = "0.17.0", optional = true }
 image = { version = "0.25", optional = true }
 surfman = { version = "0.14.0", features = ["sm-angle-default"], optional = true }
 dpi = "0.1.2"
-# `servo` feature rows. Servo 0.8 pins accesskit 0.24 (with serde); the serde
+# `servo` feature rows. Servo 0.9 pins accesskit 0.24 (with serde); the serde
 # form carries updates to hosts on other accesskit versions.
-servo = { version = "0.8.0", optional = true }
+servo = { version = "0.9.0", optional = true }
 accesskit = { version = "0.24.1", features = ["serde"], optional = true }
 serde_json = { version = "1", optional = true }
 tracing = { version = "0.1", optional = true }

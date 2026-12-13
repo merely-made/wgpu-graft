@@ -31,7 +31,7 @@ pub fn keyboard_event_from_iced(
     )
 }
 
-fn convert_modifiers(m: keyboard::Modifiers) -> Modifiers {
+pub(super) fn convert_modifiers(m: keyboard::Modifiers) -> Modifiers {
     let mut out = Modifiers::empty();
     out.set(Modifiers::CONTROL, m.control());
     out.set(Modifiers::SHIFT, m.shift());

@@ -51,6 +51,7 @@ use gpui::{
     Render, RenderImage, ScrollDelta, ScrollWheelEvent, Styled, Window, WindowBounds,
     WindowOptions, div, gpu_canvas, img, prelude::*, px, rgb, size,
 };
+use grafting::servo::{CapturingRenderingContext, ServoWgpuRenderingContext};
 use image::{Frame, ImageBuffer, Rgba};
 use rustls::crypto::aws_lc_rs;
 use servo::{
@@ -59,7 +60,6 @@ use servo::{
     RenderingContext, Servo, ServoBuilder, WebView, WebViewBuilder, WebViewDelegate, WheelDelta,
     WheelEvent, WheelMode,
 };
-use grafting::servo::{CapturingRenderingContext, ServoWgpuRenderingContext};
 use smallvec::SmallVec;
 use url::Url;
 use winit::dpi::PhysicalSize;
@@ -482,6 +482,7 @@ impl Render for ServoView {
                                 mode,
                             },
                             servo::WebViewPoint::Device(pt),
+                            keyutils::convert_modifiers(&event.modifiers),
                         )));
                 }))
                 .on_key_down(cx.listener(|view, event: &KeyDownEvent, _window, _cx| {

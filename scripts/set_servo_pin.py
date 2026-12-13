@@ -28,7 +28,8 @@ Usage:
     set_servo_pin.py --version 0.4.0
 
 Rewrites every `servo` dependency under any `[*dependencies]` table in the
-workspace's member manifests, preserving `optional = true`, plus the `servo =`
+workspace's member manifests, preserving inline options like features and
+optional dependencies, plus the `servo =`
 line in the adapter README and the Servo line references in both READMEs. Exits
 non-zero if it finds nothing to rewrite, so a silent no-op fails the run rather
 than committing an unchanged tree.
@@ -52,6 +53,7 @@ READMES = (Path("README.md"), Path("grafting/src/servo/README.md"))
 # `[dependencies]`, `[dev-dependencies]`, `[target.'cfg(...)'.dependencies]`, ...
 DEP_SECTION = re.compile(r"^\[.*dependencies\]$")
 SECTION = re.compile(r"^\[.+\]$")
+SOURCE_FIELD = re.compile(r'(?:^|,\s*)(?:version|git|branch|rev|tag)\s*=\s*"[^"]*"')
 SERVO_DEP = re.compile(r"^servo\s*=\s*(?P<value>.+?)\s*$")
 
 # Doc references to whichever Servo line the branch currently tracks.
@@ -59,11 +61,14 @@ README_BRANCH_REF = re.compile(r"release/v\d+\.\d+")
 README_VERSION_PIN = re.compile(r'servo = "[^"]+"')
 
 
-def spec_for(args: argparse.Namespace, *, optional: bool) -> str:
-    """The dependency value to write, preserving an existing `optional = true`."""
-    tail = ", optional = true" if optional else ""
+def spec_for(args: argparse.Namespace, old: str = "") -> str:
+    """Replace the source without dropping features such as Windows no-wgl."""
+    options = ""
+    if old.startswith("{") and old.endswith("}"):
+        options = SOURCE_FIELD.sub("", old[1:-1].strip()).strip(" ,")
+    tail = f", {options}" if options else ""
     if args.version:
-        if optional:
+        if options:
             return f'{{ version = "{args.version}"{tail} }}'
         return f'"{args.version}"'
     key, value = ("branch", args.branch) if args.branch else ("rev", args.rev)
@@ -89,7 +94,7 @@ def rewrite_manifest(path: Path, args: argparse.Namespace) -> bool:
             continue
 
         old = match.group("value")
-        new = spec_for(args, optional="optional = true" in old)
+        new = spec_for(args, old)
         if old == new:
             continue
 
@@ -120,7 +125,7 @@ def rewrite_readme(path: Path, args: argparse.Namespace) -> bool:
     if args.version:
         text = README_VERSION_PIN.sub(f'servo = "{args.version}"', text)
     else:
-        spec = spec_for(args, optional=False)
+        spec = spec_for(args)
         text = README_VERSION_PIN.sub(f"servo = {spec}", text)
 
     if text == original:
