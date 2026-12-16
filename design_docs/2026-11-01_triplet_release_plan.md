@@ -1,6 +1,6 @@
 # Triplet release plan: the next Graft, Scry and Weld train
 
-**Status (2026-12-15):** Graft 0.7.0 is cut on its own: Servo 0.9, wgpu 30 as
+**Status (2026-12-15):** Graft 0.7.0 is published on its own: Servo 0.9, wgpu 30 as
 the default row and `unsafe` `raw_gl` entry points. Scry, Weld and cue still
 require Graft 0.6; their moves stay open in P2.
 
@@ -391,3 +391,14 @@ asynchronous event model and capability truth.
   devices, the busy and stale refusals, an explicit reload, a frame from the
   rebound host and the committed text as observed by the page. This is
   offscreen replacement, not driver loss, OS composition or headed acceptance.
+- 2026-12-15: [`grafting` 0.7.0](https://crates.io/crates/grafting/0.7.0)
+  published from tag `grafting-v0.7.0` (`c5b98d2`). Before upload the packaged
+  candidate passed its unit and hardware tests on T-PC (RADV) and Q-PC (Intel
+  Mac, Metal) on wgpu 28 to 31 and compiled there with `servo`. On O-PC the
+  source passed the unit tests on all four, plus the DX12, ANGLE fence and Servo
+  rebind tests on wgpu 30. The M4 was unreachable and did not run it.
+  `grafting-frame` stays at 0.1.2: its only change since is a deprecation.
+- Scry, Weld and cue require `grafting` below 0.7. Inker and Turnstone patch
+  crates.io `grafting` with Graft's `main`, which is now 0.7.0 and no longer
+  satisfies those requirements, so a fresh resolve there can carry two Graftings
+  until P2's dependency moves land.
