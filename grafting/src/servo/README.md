@@ -83,13 +83,13 @@ Without `servo`, only the surfman-level types are available (useful for testing 
 
 ## Usage
 
-The Servo bridge first shipped in grafting 0.6.4 with Servo 0.8.0. Use the
-git source for the Servo 0.9 input methods above. The [previous Windows run](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
+The Servo bridge first shipped in grafting 0.6.4 with Servo 0.8.0; grafting
+0.7.0 moves it to Servo 0.9 and adds the input methods above. The [previous Windows run](https://github.com/merely-made/wgpu-graft/blob/4c1631fb397366194e04f56ba86c5575ae71d988/docs/receipts/servo_current_20261007/README.md)
 used Servo 0.7 and does not qualify the current source.
 
 ```toml
 [dependencies]
-grafting = { git = "https://github.com/merely-made/wgpu-graft.git", branch = "main", default-features = false, features = ["wgpu-30", "servo"] }
+grafting = { version = "0.7.0", default-features = false, features = ["wgpu-30", "servo"] }
 ```
 
 ```rust,ignore

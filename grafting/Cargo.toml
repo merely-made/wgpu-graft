@@ -1,6 +1,6 @@
 [package]
 name = "grafting"
-version = "0.6.5"
+version = "0.7.0"
 edition = "2024"
 
 rust-version = "1.97.1"
@@ -11,12 +11,12 @@ keywords = ["wgpu", "texture", "interop", "gpu", "native-frame"]
 categories = ["graphics", "rendering"]
 
 [features]
-default = ["wgpu-29", "surfman"]
+default = ["wgpu-30", "surfman"]
 # Pick exactly one wgpu version to build against; it must match the host
 # application's wgpu so that imported textures share a device. The newest
 # enabled version wins when several are on (e.g. under `--all-features`);
-# see lib.rs. wgpu-29 stays the default while the GUI ecosystem straddles
-# 29/30 (bevy 0.19 and slint 1.17 are on 29; eframe 0.36 is on 30).
+# see lib.rs. wgpu-30 is the default; the other rows are opt-in and need
+# `default-features = false`.
 wgpu-31 = ["dep:wgpu_31", "dep:wgpu_hal_31"]
 wgpu-30 = ["dep:wgpu_30", "dep:wgpu_hal_30"]
 wgpu-29 = ["dep:wgpu_29", "dep:wgpu_hal_29"]

@@ -11,9 +11,8 @@ demo-support = { path = "../demo-support" }
 euclid = "0.22.11"
 # Slint 1.17 with the wgpu-29 integration (Image::try_from(wgpu::Texture)) and
 # the femtovg-on-wgpu renderer. 1.16 only offered wgpu 28; 1.17 added
-# unstable-wgpu-29, which lets this demo ride the workspace default instead of
-# dragging a second wgpu major. The imported texture is slint's own
-# wgpu::Texture type (Cargo unifies them).
+# unstable-wgpu-29, so grafting takes its wgpu-29 row below. The imported
+# texture is slint's own wgpu::Texture type (Cargo unifies them).
 slint = { version = "1.17", features = [
     "unstable-winit-030",
     "unstable-wgpu-29",
@@ -21,7 +20,7 @@ slint = { version = "1.17", features = [
 ] }
 servo = "0.9.0"
 rustls = "0.23.37"
-grafting = { path = "../grafting", features = ["servo"] }
+grafting = { path = "../grafting", default-features = false, features = ["servo", "wgpu-29"] }
 url = "2.5.7"
 winit = "0.30.13"
 

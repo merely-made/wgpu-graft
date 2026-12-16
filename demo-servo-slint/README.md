@@ -28,7 +28,7 @@ interop does the presentation.
 
 Slint 1.17 exposes its **wgpu 29** integration. Zero-copy needs the imported
 texture to be Slint's own `wgpu::Texture` type, so this demo uses
-`unstable-wgpu-29`, matching Graft's default row.
+`unstable-wgpu-29` and Graft's `wgpu-29` feature in place of its wgpu 30 default.
 
 ## Requirements (Windows)
 

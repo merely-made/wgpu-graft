@@ -83,12 +83,15 @@ pub(super) fn verify_completed_snapshot() {
     // and a real device for the upload. The strict policy must never read CPU.
     // SAFETY: the context is current on this thread and the query only reads state.
     let source_fbo = unsafe { gl.get_parameter_framebuffer(glow::DRAW_FRAMEBUFFER_BINDING) };
-    let mut raw = grafting::raw_gl::producer::RawGlFrameProducer::new(
-        gl.clone(),
-        |_| std::ptr::null(),
-        source_fbo.map_or(0, |fbo| fbo.0.get()),
-        PhysicalSize::new(WIDTH, HEIGHT),
-    );
+    // SAFETY: the context stays current on this thread; a null loader is allowed.
+    let mut raw = unsafe {
+        grafting::raw_gl::producer::RawGlFrameProducer::new(
+            gl.clone(),
+            |_| std::ptr::null(),
+            source_fbo.map_or(0, |fbo| fbo.0.get()),
+            PhysicalSize::new(WIDTH, HEIGHT),
+        )
+    };
     let raw_importer = WgpuTextureImporter::new(host.clone());
     options.transfer = grafting::FrameTransfer::GpuOnly;
     let source = grafting::FrameProducer::acquire_frame(&mut raw).unwrap();

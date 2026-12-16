@@ -8,10 +8,10 @@ adapter sits on top, and ten demos show the embedding pattern across Rust
 GUI frameworks. Derived from the
 [Slint Servo embedding example](https://github.com/slint-ui/slint/tree/master/examples/servo).
 
-## Status (2026-12-12)
+## Status (2026-12-15)
 
-- [`grafting` 0.6.4](https://crates.io/crates/grafting/0.6.4) supports wgpu
-  28, 29 (default), 30 and 31. Select the same major as your host.
+- [`grafting` 0.7.0](https://crates.io/crates/grafting/0.7.0) supports wgpu
+  28, 29, 30 (default) and 31. Select the same major as your host.
 - Use `ImportOptions::transfer` to prefer GPU with CPU fallback, require GPU,
   or require CPU. The strict modes return an error if unavailable.
   [Frame transfer](grafting/README.md#choose-how-pixels-reach-the-host) explains which inputs
@@ -24,9 +24,8 @@ GUI frameworks. Derived from the
 - On Windows, the [ANGLE-to-DX12 path](grafting/README.md#windows-angle-to-dx12)
   rotates three shared textures. A GPU fence protects each slot; the texture
   returned to the host keeps its pixels when that slot is reused or resized.
-- The demos and adapter on `main` use [Servo 0.9.0](https://github.com/servo/servo/releases/tag/v0.9.0)
-  with Surfman 0.14, gleam 0.15, glow 0.17 and AccessKit 0.24. This
-  source change is not a new Graft release. The
+- The `servo` feature and the demos use [Servo 0.9.0](https://github.com/servo/servo/releases/tag/v0.9.0)
+  with Surfman 0.14, gleam 0.15, glow 0.17 and AccessKit 0.24. The
   runtime receipts below predate the bump and describe Servo 0.7.0
   (`aac43a3f31a259f04a574f5ec4e959c943ad7cc7`).
   Current migration checks and runtime acceptance are recorded in the
@@ -67,7 +66,7 @@ or archives them.
 `grafting` is for anyone importing a native GPU texture into a wgpu host:
 
 ```sh
-cargo add grafting              # wgpu-29 by default; 28, 30 and 31 are optional
+cargo add grafting              # wgpu-30 by default; 28, 29 and 31 are optional
 ```
 
 The demos are copy-and-adapt references for embedding Servo web content in

@@ -406,18 +406,22 @@ impl AppState {
         let importer = WgpuTextureImporter::new(host);
 
         let fbo_id = gl_fbo.0.get();
-        let producer = RawGlFrameProducer::new(
-            gl.clone(),
-            {
-                let display = gl_display.clone();
-                move |name| {
-                    let name = CString::new(name).unwrap();
-                    display.get_proc_address(&name) as *const _
-                }
-            },
-            fbo_id,
-            fb_size,
-        );
+        // SAFETY: `gl_context` is current on this thread whenever the demo draws,
+        // and the loader is this display's own.
+        let producer = unsafe {
+            RawGlFrameProducer::new(
+                gl.clone(),
+                {
+                    let display = gl_display.clone();
+                    move |name| {
+                        let name = CString::new(name).unwrap();
+                        display.get_proc_address(&name) as *const _
+                    }
+                },
+                fbo_id,
+                fb_size,
+            )
+        };
 
         Ok(Self {
             window,

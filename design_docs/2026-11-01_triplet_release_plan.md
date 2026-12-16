@@ -1,8 +1,8 @@
 # Triplet release plan: the next Graft, Scry and Weld train
 
-**Status (2026-12-12):** Servo 0.9 source migration and the Windows device
-replacement test landed in P5. The version and publication of a future
-Graft release are separate from this consumer work.
+**Status (2026-12-15):** Graft 0.7.0 is cut on its own: Servo 0.9, wgpu 30 as
+the default row and `unsafe` `raw_gl` entry points. Scry, Weld and cue still
+require Graft 0.6; their moves stay open in P2.
 
 **History (2026-12-05):** Graft 0.6.3 published after the four-host private
 fleet gate, including the Windows ANGLE fence. Scry and Weld have not been
@@ -242,10 +242,21 @@ asynchronous event model and capability truth.
 - **D1, 0.6.1 stays published and is recorded as breaking (2026-11-01), settles
   P1:** Mark: "could we note 0.61 as having a breaking change? And since it's out
   right now, hold it until the next publish, and then publish grafting?"
-  `CHANGELOG.md` records 0.6.1's Surfman move as breaking. Nothing is yanked now;
-  the next publish is `grafting` 0.7.0 in the P2 train.
+  `CHANGELOG.md` records 0.6.1's Surfman move as breaking, and nothing was
+  yanked. The next publish was meant to be 0.7.0; 0.6.2 to 0.6.5 went out first
+  as compatible releases, and 0.7.0 follows alone on 2026-12-15 (D5).
 
-  Links: area release · plans triplet_release · summary 0.6.1 stays published with its break recorded; the next Graft publish is 0.7.0.
+  Links: area release · plans triplet_release · summary 0.6.1 stays published with its break recorded; 0.6.2 to 0.6.5 preceded 0.7.0.
+
+- **D5, Graft 0.7.0 with wgpu 30 as the default (2026-12-15), refines D2 and
+  P2:** on "grafting's default feature is still wgpu-29, against the family's
+  wgpu 30 baseline", Mark: "Fix this." On releasing Servo 0.9 as 0.7.0, Mark:
+  "Publish". D2's "without switching the default" ends here; 28, 29 and 31 stay
+  as opt-in rows. The version is 0.7.0 because the re-exported Servo types
+  change and `cue-servo` bounds `grafting` below 0.7.0, so a 0.6.6 would have
+  put Servo 0.9 under it.
+
+  Links: area release · amends D2 · plans triplet_release · summary Graft 0.7.0 ships alone on Servo 0.9, default wgpu 30.
 
 - **D4, 2026-12-05 (refines P4 and the Windows Weld gate):** use rotating
   textures and a fence for Graft's ANGLE path. In Weld, keep the CEF source

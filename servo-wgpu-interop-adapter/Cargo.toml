@@ -13,7 +13,7 @@ name = "servo_wgpu_interop_adapter"
 
 # Same feature names as the old crate, forwarded to grafting.
 [features]
-default = ["wgpu-29"]
+default = ["wgpu-30"]
 wgpu-31 = ["grafting/wgpu-31"]
 wgpu-30 = ["grafting/wgpu-30"]
 wgpu-29 = ["grafting/wgpu-29"]
@@ -22,7 +22,7 @@ servo = ["grafting/servo"]
 no-wgl = ["grafting/servo-no-wgl"]
 
 [dependencies]
-grafting = { path = "../grafting", version = "0.6.4", default-features = false, features = ["servo-adapter"] }
+grafting = { path = "../grafting", version = "0.7.0", default-features = false, features = ["servo-adapter"] }
 
 [lints]
 workspace = true

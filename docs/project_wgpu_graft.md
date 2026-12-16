@@ -19,6 +19,6 @@ type: project
 - Apple: IOSurface → Metal texture → BGRA→RGBA normalization → wgpu texture
 - Windows: ANGLE D3D11 → DX12 shared texture by default, with ANGLE D3D11 → Vulkan and non-ANGLE `GL_EXT_memory_object_win32` paths available where supported
 
-**wgpu versions:** feature-selected 28, 29, or 30; 29 is the default and the
-30 row requires at least 30.0.1. The selected `wgpu` / `wgpu-hal` pair is
+**wgpu versions:** feature-selected 28, 29, 30, or 31; 30 is the default and
+requires at least 30.0.2. The selected `wgpu` / `wgpu-hal` pair is
 re-exported so host device and imported-texture types stay identical.

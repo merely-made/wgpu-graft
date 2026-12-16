@@ -2,15 +2,28 @@
 
 All notable changes to this project will be documented here.
 
-## Servo on main (unreleased)
+## [grafting 0.7.0](https://crates.io/crates/grafting/0.7.0) - 2026-12-15
 
+**Breaking.** The default wgpu row, the Servo types re-exported by the `servo`
+feature and the safety of the `raw_gl` entry points all change.
+
+- The default wgpu feature is now `wgpu-30`, was `wgpu-29`. Hosts on 28, 29 or
+  31 set `default-features = false` and name their row.
+- The `raw_gl` import functions and `RawGlFrameProducer::new` are now `unsafe`:
+  the caller must keep the GL context current and pass a real proc loader.
+- Deprecate the raw-handle constructors and borrowed imports
+  (`from_raw_owned_parts`, `from_raw_retained`,
+  `import_dx12_shared_handle_borrowed`, `import_metal_texture_borrowed`). Each
+  note names the owned replacement.
+- Add `ServoFactory::recovery_handle`, whose `rebind` moves the live Servo
+  process to a replacement host device once its views are retired.
 - Move the optional `servo` feature and all nine demos to Servo 0.9.0.
   Hosts using the re-exported upstream types must migrate with it, including
   the new wheel constructor. The producer now accepts committed IME text,
   wheel modifiers, display scale and visibility. See the
   [input guide](grafting/src/servo/README.md#input-and-visibility).
 
-## grafting 0.6.5 and grafting-frame 0.1.2 (unreleased)
+## [grafting 0.6.5](https://crates.io/crates/grafting/0.6.5) and [grafting-frame 0.1.2](https://crates.io/crates/grafting-frame/0.1.2) - 2026-12-09
 
 - crates.io keywords and categories. Metadata only; no API or behaviour
   change.

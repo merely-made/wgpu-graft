@@ -37,7 +37,7 @@ pub extern crate wgpu_hal_28 as wgpu_hal;
 
 #[cfg(not(any(feature = "wgpu-28", feature = "wgpu-29", graft_wgpu_30_plus)))]
 compile_error!(
-    "grafting needs one wgpu version feature: enable `wgpu-29` (default), `wgpu-28`, `wgpu-30`, or `wgpu-31` to match your host's wgpu"
+    "grafting needs one wgpu version feature: enable `wgpu-30` (default), `wgpu-28`, `wgpu-29`, or `wgpu-31` to match your host's wgpu"
 );
 
 mod error;
