@@ -1,8 +1,8 @@
 # Triplet release plan: the next Graft, Scry and Weld train
 
 **Status (2026-12-15):** Graft 0.7.0 is published on its own: Servo 0.9, wgpu 30 as
-the default row and `unsafe` `raw_gl` entry points. Scry, Weld and cue still
-require Graft 0.6; their moves stay open in P2.
+the default row and `unsafe` `raw_gl` entry points. Scry, Weld and cue
+require 0.7 on `main`; their releases stay open in P2.
 
 **History (2026-12-05):** Graft 0.6.3 published after the four-host private
 fleet gate, including the Windows ANGLE fence. Scry and Weld have not been
@@ -398,7 +398,9 @@ asynchronous event model and capability truth.
   source passed the unit tests on all four, plus the DX12, ANGLE fence and Servo
   rebind tests on wgpu 30. The M4 was unreachable and did not run it.
   `grafting-frame` stays at 0.1.2: its only change since is a deprecation.
-- Scry, Weld and cue require `grafting` below 0.7. Inker and Turnstone patch
-  crates.io `grafting` with Graft's `main`, which is now 0.7.0 and no longer
-  satisfies those requirements, so a fresh resolve there can carry two Graftings
-  until P2's dependency moves land.
+- 2026-12-16: Scry (`6a3f044`), Weld (`cf05a82`) and cue (`4b72973`) require
+  `grafting` 0.7 on `main`; none is published that way yet. Inker and Turnstone
+  resolve to one Graft, 0.7.0. Library tests passed on O-PC, T-PC and Q-PC;
+  the M4 was unreachable. `cue-weld` still brings 0.6.5 through published
+  `welding` 0.15.1 until the next Weld release. Inker bounds `scrying` below
+  0.9, so a Scry 0.9 needs that bound moved.
