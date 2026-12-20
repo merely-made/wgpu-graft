@@ -8,22 +8,10 @@ description = "Demo embedding Servo in an egui/eframe app, zero-copy GPU texture
 
 [features]
 default = []
-# Use CPU readback instead of zero-copy GPU import. Zero-copy is the default
-# and the point of this workspace; this feature exists only as an alternative
-# mechanism for comparison or when GPU import is unavailable.
 cpu-readback = []
 
 [dependencies]
 demo-support = { path = "../demo-support" }
-# eframe re-exports `egui`, `egui_wgpu`, and `wgpu` (the latter two with the
-# `wgpu` feature). We use those re-exports so the demo names the exact same
-# wgpu crate egui composites with, which must also unify with the adapter's
-# wgpu for the imported texture to be the same type.
-#
-# eframe 0.36 composites with wgpu 30, so the adapter takes grafting's
-# wgpu-30 row below. Not 0.37 yet: its text rasteriser panics when vello_cpu's
-# `multithreading` feature is on, which Servo's canvas enables
-# (emilk/egui#8800).
 eframe = { version = "0.36", default-features = false, features = [
     "wgpu",
     "default_fonts",

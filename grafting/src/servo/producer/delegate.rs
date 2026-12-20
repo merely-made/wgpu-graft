@@ -1,6 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// SPDX-License-Identifier: MPL-2.0
-
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -57,8 +54,6 @@ impl Delegate {
         if !self.accessibility_active.get() {
             return;
         }
-        // Servo sends its wrapper graft before the document's update. Keep
-        // every nested TreeId and the callback order intact for host admission.
         self.accessibility_updates.borrow_mut().push_back(update);
         (self.wake)();
     }
@@ -69,9 +64,6 @@ impl Delegate {
         self.accessibility_focus_provenance.set(0);
     }
 
-    /// Pop the next update with the focus policy applied. The FIFO always
-    /// holds the exact raw supplier callback; only focus changes at this
-    /// boundary, preserving supplier identities, graph, bounds and actions.
     pub(super) fn poll_projected_accessibility_update(
         &self,
         policy: A11yFocusPolicy,
@@ -79,8 +71,6 @@ impl Delegate {
         let mut update = self.accessibility_updates.borrow_mut().pop_front()?;
         let supplier_focus = update.focus;
         policy.project(&mut update);
-        // Bound provenance to the first 32 callbacks per activation. Metadata
-        // alone is logged; labels, values and page text are never included.
         let count = self.accessibility_focus_provenance.get();
         if count < 32 {
             tracing::debug!(target: "grafting_servo::a11y",
@@ -120,8 +110,6 @@ impl WebViewDelegate for Delegate {
         self.push_accessibility_update(update);
     }
     fn request_permission(&self, _: WebView, request: PermissionRequest) {
-        // The producer exposes no permission UI or decision persistence.
-        // Resolve explicitly rather than inherit a caller-selected fallback.
         request.deny();
     }
     fn notify_new_frame_ready(&self, _: WebView) {

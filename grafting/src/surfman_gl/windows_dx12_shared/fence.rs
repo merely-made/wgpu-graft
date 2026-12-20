@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-
 use std::{
     cell::Cell,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
@@ -38,8 +36,6 @@ impl SlotFence {
         queue: &ID3D12CommandQueue,
     ) -> Result<Self, InteropError> {
         let retirement = retirement_worker()?;
-        // SAFETY: both live devices and the immediate context are retained by
-        // this same-adapter allocation. The NT handle owns one temporary ref.
         unsafe {
             let producer_context = d3d11
                 .GetImmediateContext()
@@ -72,7 +68,6 @@ impl SlotFence {
     }
 
     pub(super) fn available(&self) -> Result<bool, InteropError> {
-        // SAFETY: the slot retains this live fence on both devices.
         let completed = unsafe { self.consumer.GetCompletedValue() };
         if completed == u64::MAX {
             return Err(InteropError::Dx12(
@@ -84,12 +79,8 @@ impl SlotFence {
 
     pub(super) fn begin_producer(&self) -> Result<(u64, u64), InteropError> {
         let previous = self.submitted.get();
-        // If an unread frame was abandoned, the last submitted value is odd.
-        // Leave the unsignaled consumer value behind rather than reusing it.
         let (produced, consumed) = next_pair(previous)?;
         if previous != 0 {
-            // SAFETY: this is ANGLE's immediate context, on its producer
-            // thread. The value was already enqueued on this slot's fence.
             unsafe { self.producer_context.Wait(&self.producer, previous) }
                 .map_err(|err| dx("ANGLE D3D11 wait for previous allocation use", err))?;
         }
@@ -97,8 +88,6 @@ impl SlotFence {
     }
 
     pub(super) fn signal_producer(&self, produced: u64) -> Result<(), InteropError> {
-        // SAFETY: this slot is owned by the producer until publication. ANGLE
-        // flushed the GL blit onto this same immediate context first.
         unsafe {
             self.producer_context
                 .Signal(&self.producer, produced)
@@ -110,23 +99,17 @@ impl SlotFence {
     }
 
     pub(super) fn wait_consumer(&self, produced: u64) -> Result<(), InteropError> {
-        // SAFETY: both interfaces are live and the matching producer signal
-        // has already been issued for exactly this allocation.
         unsafe { self.consumer_context.Wait(&self.consumer, produced) }
             .map_err(|err| dx("host DX12 wait for ANGLE blit", err))
     }
 
     pub(super) fn signal_consumer(&self, consumed: u64) -> Result<(), InteropError> {
-        // SAFETY: the caller armed the matching Wait and submitted all host
-        // use (or permanently retired a partially submitted allocation).
         unsafe { self.consumer_context.Signal(&self.consumer, consumed) }
             .map_err(|err| dx("host DX12 signal after ANGLE source read", err))?;
         self.submitted.set(consumed);
         Ok(())
     }
 
-    // Normal resize does not block the host thread. Retain both ends while
-    // the already queued GPU work finishes, even if the importer is gone.
     pub(super) fn retire(&self, source: &ID3D11Texture2D, alias: &wgpu::Texture) {
         if !matches!(self.available(), Ok(false)) {
             return;
@@ -140,8 +123,6 @@ impl SlotFence {
             _queue: self.consumer_context.clone(),
         };
         if let Err(disconnected) = self.retirement.send(job) {
-            // The process-wide worker only stops on panic. Losing the keepalive
-            // before a queued native operation completes is worse than a leak.
             std::mem::forget(disconnected.0);
         }
     }
@@ -174,8 +155,6 @@ fn retirement_worker() -> Result<&'static mpsc::Sender<Retirement>, InteropError
                         } else if let Ok(job) = receiver.recv_timeout(Duration::from_millis(4)) {
                             pending.push(job);
                         }
-                        // SAFETY: the job holds its fence and both GPU allocations
-                        // until completion (UINT64_MAX also terminates on removal).
                         pending.retain(
                             |job| unsafe { job.completion.GetCompletedValue() } < job.value,
                         );

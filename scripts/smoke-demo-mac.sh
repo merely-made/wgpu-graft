@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Launch the already-built reference demo through macOS LaunchServices. A
-# self-hosted runner worker can compile AppKit code but does not reliably drive
-# a directly spawned GUI process; a minimal .app gives the smoke gate the
-# logged-in GUI context it needs.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"

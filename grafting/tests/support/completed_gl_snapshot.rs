@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 
 pub(super) fn verify_completed_snapshot() {
@@ -23,8 +22,6 @@ pub(super) fn verify_completed_snapshot() {
     context.prepare_for_rendering();
     let mut producer = SurfmanFrameProducer::new(context.clone(), PhysicalSize::new(WIDTH, HEIGHT));
     let gl = &context.glow_gl;
-    // SAFETY: the context was made current on this thread above, so these GL calls
-    // target its bound surface.
     unsafe {
         eprintln!(
             "native GL renderer: {}",
@@ -46,11 +43,7 @@ pub(super) fn verify_completed_snapshot() {
         gl.clear_color(0.5, 0., 0., 0.5);
         gl.clear(glow::COLOR_BUFFER_BIT);
     }
-    // A CPU-only host must receive this very framebuffer, even on a machine
-    // where the GPU path also works. Reading after host import wouldn't test that.
     let invert_pack_rows = gl.supported_extensions().contains("GL_MESA_pack_invert");
-    // SAFETY: the context is current on this thread; these pack parameters are valid
-    // enums (0x8758 only when GL_MESA_pack_invert is present).
     unsafe {
         gl.pixel_store_i32(glow::PACK_ROW_LENGTH, WIDTH as i32 + 4);
         if invert_pack_rows {
@@ -65,8 +58,6 @@ pub(super) fn verify_completed_snapshot() {
         .unwrap();
     assert_eq!(path, grafting::TransferPath::Cpu);
     let cpu_pixels = readback_rgba(&host.device, &host.queue, &cpu.texture, WIDTH, HEIGHT);
-    // SAFETY: the context is current on this thread; the pack state set above is
-    // checked and reset here.
     unsafe {
         assert_eq!(
             gl.get_parameter_i32(glow::PACK_ROW_LENGTH),
@@ -79,11 +70,7 @@ pub(super) fn verify_completed_snapshot() {
         }
     }
 
-    // Disable just the available native route while keeping a real producer
-    // and a real device for the upload. The strict policy must never read CPU.
-    // SAFETY: the context is current on this thread and the query only reads state.
     let source_fbo = unsafe { gl.get_parameter_framebuffer(glow::DRAW_FRAMEBUFFER_BINDING) };
-    // SAFETY: the context stays current on this thread; a null loader is allowed.
     let mut raw = unsafe {
         grafting::raw_gl::producer::RawGlFrameProducer::new(
             gl.clone(),
@@ -154,10 +141,6 @@ pub(super) fn verify_completed_snapshot() {
             grafting::FrameTransfer::GpuOnly,
         ),
     ];
-    // A snapshot must not alias a mutable Servo back buffer. Overwrite the
-    // source before polling; the exported frame must retain the earlier paint.
-    // SAFETY: the context is current on this thread, so these GL calls target its
-    // bound surface.
     unsafe {
         gl.disable(glow::SCISSOR_TEST);
         gl.clear_color(1., 1., 0., 1.);
@@ -256,8 +239,6 @@ pub(super) fn verify_completed_snapshot() {
         .destroy_surface(&mut context.context.borrow_mut(), &mut surface)
         .unwrap();
     drop(context);
-    // The producer, GL snapshot, EGLImage and exported descriptor custody are
-    // now gone. Read only the consumer allocation on the hardware Vulkan queue.
     let pixels = readback_rgba(&host.device, &host.queue, &texture, WIDTH, HEIGHT);
     assert_eq!(
         pixels, cpu_pixels,

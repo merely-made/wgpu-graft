@@ -1,10 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! IOSurface storage for host-owned Metal handoffs (wgpu 30, macOS).
-//!
-//! Transport must move an actual Mach send right, never its process-local name.
-//! Readiness is a separate contract: import only after producer GPU completion
-//! has been observed. Release requires both a sealed consumer queue fence and
-//! destruction of every wgpu reference to the imported texture.
 use crate::{FrameSize, HostWgpuContext, InteropError, OwnedIoSurface, PixelFormat, wgpu};
 use objc2_core_foundation::{CFDictionary, CFNumber, CFType};
 use objc2_io_surface::{
@@ -24,15 +17,9 @@ unsafe extern "C" {
     fn mach_port_deallocate(task: u32, name: u32) -> i32;
 }
 
-/// One owned Mach send-right reference in this task's namespace.
 #[derive(Debug)]
 pub struct MachSendRight(u32);
 impl MachSendRight {
-    /// Takes exactly one send-right reference, as received in a Mach message.
-    ///
-    /// # Safety
-    /// `name` must denote one live, owned send-right reference in this task.
-    /// Ownership must not also be adopted or deallocated by another object.
     pub unsafe fn from_raw(name: u32) -> Self {
         Self(name)
     }
@@ -42,7 +29,6 @@ impl MachSendRight {
 }
 impl Drop for MachSendRight {
     fn drop(&mut self) {
-        // SAFETY: construction transfers exactly one live send-right reference.
         unsafe {
             mach_port_deallocate(mach_task_self_, self.0);
         }
@@ -76,8 +62,6 @@ fn validate_size(host: &HostWgpuContext, size: FrameSize) -> Result<(), InteropE
     Ok(())
 }
 
-/// Producer-owned exportable allocation. Rendering into an ordinary texture
-/// requires a GPU copy into `texture()` before publishing readiness.
 pub struct SharedMetalSurface {
     surface: OwnedIoSurface,
     texture: wgpu::Texture,
@@ -94,8 +78,6 @@ impl SharedMetalSurface {
         let height = CFNumber::new_i64(size.height.into());
         let bpe = CFNumber::new_i32(4);
         let pixel_format = CFNumber::new_i64(fourcc.into());
-        // SAFETY: framework constants and retained CFNumber values have the
-        // documented IOSurface property types; the dictionary retains them.
         let properties = unsafe {
             CFDictionary::<CFType, CFType>::from_slices(
                 &[
@@ -112,16 +94,9 @@ impl SharedMetalSurface {
                 ],
             )
         };
-        // SAFETY: `properties` holds the four IOSurface keys with values of their
-        // documented types; IOSurfaceCreate copies what it needs.
         let surface = unsafe { IOSurfaceRef::new(properties.as_opaque()) }
             .ok_or_else(|| InteropError::Metal("IOSurface allocation failed".into()))?;
-        // HAL imports have no implicit clear operation in wgpu 31. Initialize
-        // this fresh allocation once, before either device can access it.
-        // This does not touch incoming frames or run on reuse.
         #[cfg(feature = "wgpu-31")]
-        // SAFETY: we exclusively own this just-created IOSurface. Its mapped
-        // base address is valid for the full allocation under lock.
         unsafe {
             let options = objc2_io_surface::IOSurfaceLockOptions::empty();
             if surface.lock(options, std::ptr::null_mut()) != 0 {
@@ -148,21 +123,16 @@ impl SharedMetalSurface {
         if port == 0 {
             return Err(InteropError::Metal("IOSurface Mach export failed".into()));
         }
-        // SAFETY: IOSurfaceCreateMachPort returns one owned send right.
         Ok(unsafe { MachSendRight::from_raw(port) })
     }
 }
 
-/// Reconstitutes storage from a capability transferred by the host transport.
-/// Lookup retains the IOSurface; dropping the right afterwards is safe.
 pub fn lookup_surface(right: &MachSendRight) -> Result<OwnedIoSurface, InteropError> {
     IOSurfaceRef::lookup_from_mach_port(right.as_raw())
         .map(OwnedIoSurface::new)
         .ok_or(InteropError::InvalidFrame("invalid IOSurface Mach right"))
 }
 
-/// Tracks the last wgpu reference and the consumer's final submitted GPU use.
-/// Dropping this token early abandons release notification, never grants reuse.
 pub struct MetalRelease {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -170,8 +140,6 @@ pub struct MetalRelease {
     fence: Option<Arc<AtomicBool>>,
 }
 impl MetalRelease {
-    /// Call after submitting the final consumer work on the importing queue.
-    /// No more uses may be submitted afterwards. Texture clones must also drop.
     pub fn seal(&mut self) -> Result<(), InteropError> {
         if self.fence.is_some() {
             return Err(InteropError::InvalidFrame("consumer use already sealed"));
@@ -183,7 +151,6 @@ impl MetalRelease {
         self.fence = Some(done);
         Ok(())
     }
-    /// Nonblocking. Device polling also retires wgpu's deferred texture drops.
     pub fn poll_released(&self) -> Result<bool, InteropError> {
         self.device
             .poll(wgpu::PollType::Poll)
@@ -196,9 +163,6 @@ impl MetalRelease {
     }
 }
 
-/// Wraps the same IOSurface storage on the consumer's device without CPU copy.
-/// The returned Metal texture retains its IOSurface backing. The caller must
-/// already have observed producer completion and must seal its final queue use.
 pub fn import_surface(
     surface: OwnedIoSurface,
     size: FrameSize,
@@ -245,9 +209,6 @@ fn wrap(
             "IOSurface differs from declared extent, pixel layout or format",
         ));
     }
-    // SAFETY: use the host's own Metal device and validate the backing above.
-    // The descriptor and wgpu descriptor agree exactly. Metal retains IOSurface
-    // storage for the lifetime of the native texture; HAL takes that retain.
     unsafe {
         let device =
             host.device

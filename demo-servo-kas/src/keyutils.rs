@@ -1,26 +1,9 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-// Adapted from Servo's servoshell/desktop/keyutils.rs
-// Original: Mozilla Public License 2.0
-//
-// This copy targets winit 0.31 (Kas 0.17's): Super keys are Meta, and space
-// arrives as a character.
-//
-// Maps winit keyboard events to Servo's `keyboard_types`-based KeyboardEvent.
-// Both crates follow the W3C UI Events specification, so the mapping is 1:1
-// for named keys and physical key codes.
-
 use servo::{Code, Key, KeyState, KeyboardEvent, Location, Modifiers, NamedKey};
 use winit::event::{ElementState, KeyEvent};
 use winit::keyboard::{
     Key as WinitKey, KeyCode, KeyLocation, ModifiersState, NamedKey as WinitNamedKey, PhysicalKey,
 };
 
-/// Build a Servo [`KeyboardEvent`] from a winit [`KeyEvent`] plus current modifier state.
 pub fn keyboard_event_from_winit(key_event: &KeyEvent, modifiers: ModifiersState) -> KeyboardEvent {
     KeyboardEvent::new_without_event(
         key_state(key_event),
@@ -58,8 +41,6 @@ fn location(e: &KeyEvent) -> Location {
     }
 }
 
-// ── Logical key mapping ──────────────────────────────────────────────────────
-
 fn logical_key(e: &KeyEvent) -> Key {
     match &e.logical_key {
         WinitKey::Character(s) => Key::Character(s.to_string()),
@@ -68,13 +49,10 @@ fn logical_key(e: &KeyEvent) -> Key {
     }
 }
 
-/// Map winit NamedKey → keyboard_types NamedKey.
-/// Both follow the W3C UI Events spec, so variant names match exactly.
-#[allow(deprecated)] // W3C legacy keys (Super, Hyper) are deprecated in keyboard_types
+#[allow(deprecated)]
 fn named_key(k: WinitNamedKey) -> Key {
     use WinitNamedKey as W;
     Key::Named(match k {
-        // Navigation
         W::ArrowDown => NamedKey::ArrowDown,
         W::ArrowLeft => NamedKey::ArrowLeft,
         W::ArrowRight => NamedKey::ArrowRight,
@@ -84,7 +62,6 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::PageDown => NamedKey::PageDown,
         W::PageUp => NamedKey::PageUp,
 
-        // Whitespace / editing
         W::Backspace => NamedKey::Backspace,
         W::Delete => NamedKey::Delete,
         W::Enter => NamedKey::Enter,
@@ -92,7 +69,6 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::Insert => NamedKey::Insert,
         W::Tab => NamedKey::Tab,
 
-        // Modifiers
         W::Alt => NamedKey::Alt,
         W::AltGraph => NamedKey::AltGraph,
         W::CapsLock => NamedKey::CapsLock,
@@ -108,7 +84,6 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::Symbol => NamedKey::Symbol,
         W::SymbolLock => NamedKey::SymbolLock,
 
-        // Function keys
         W::F1 => NamedKey::F1,
         W::F2 => NamedKey::F2,
         W::F3 => NamedKey::F3,
@@ -130,14 +105,12 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::F19 => NamedKey::F19,
         W::F20 => NamedKey::F20,
 
-        // IME / compose
         W::Compose => NamedKey::Compose,
         W::Convert => NamedKey::Convert,
         W::NonConvert => NamedKey::NonConvert,
         W::KanaMode => NamedKey::KanaMode,
         W::KanjiMode => NamedKey::KanjiMode,
 
-        // Browser
         W::BrowserBack => NamedKey::BrowserBack,
         W::BrowserForward => NamedKey::BrowserForward,
         W::BrowserRefresh => NamedKey::BrowserRefresh,
@@ -146,7 +119,6 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::BrowserFavorites => NamedKey::BrowserFavorites,
         W::BrowserHome => NamedKey::BrowserHome,
 
-        // Media
         W::MediaPlayPause => NamedKey::MediaPlayPause,
         W::MediaStop => NamedKey::MediaStop,
         W::MediaTrackNext => NamedKey::MediaTrackNext,
@@ -155,7 +127,6 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::AudioVolumeMute => NamedKey::AudioVolumeMute,
         W::AudioVolumeUp => NamedKey::AudioVolumeUp,
 
-        // Editing
         W::Copy => NamedKey::Copy,
         W::Cut => NamedKey::Cut,
         W::Paste => NamedKey::Paste,
@@ -164,13 +135,11 @@ fn named_key(k: WinitNamedKey) -> Key {
         W::Find => NamedKey::Find,
         W::Select => NamedKey::Select,
 
-        // UI
         W::ContextMenu => NamedKey::ContextMenu,
         W::Help => NamedKey::Help,
         W::Pause => NamedKey::Pause,
         W::PrintScreen => NamedKey::PrintScreen,
 
-        // Misc
         W::Clear => NamedKey::Clear,
         W::Cancel => NamedKey::Cancel,
         W::Accept => NamedKey::Accept,
@@ -185,8 +154,6 @@ fn named_key(k: WinitNamedKey) -> Key {
     })
 }
 
-// ── Physical key code mapping ────────────────────────────────────────────────
-
 #[allow(deprecated)]
 fn physical_code(e: &KeyEvent) -> Code {
     let kc = match e.physical_key {
@@ -195,7 +162,6 @@ fn physical_code(e: &KeyEvent) -> Code {
     };
     use KeyCode as K;
     match kc {
-        // Letters
         K::KeyA => Code::KeyA,
         K::KeyB => Code::KeyB,
         K::KeyC => Code::KeyC,
@@ -223,7 +189,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::KeyY => Code::KeyY,
         K::KeyZ => Code::KeyZ,
 
-        // Digits
         K::Digit0 => Code::Digit0,
         K::Digit1 => Code::Digit1,
         K::Digit2 => Code::Digit2,
@@ -235,7 +200,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::Digit8 => Code::Digit8,
         K::Digit9 => Code::Digit9,
 
-        // Numpad
         K::Numpad0 => Code::Numpad0,
         K::Numpad1 => Code::Numpad1,
         K::Numpad2 => Code::Numpad2,
@@ -254,7 +218,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::NumpadMultiply => Code::NumpadMultiply,
         K::NumpadSubtract => Code::NumpadSubtract,
 
-        // Punctuation / symbols
         K::Backquote => Code::Backquote,
         K::Backslash => Code::Backslash,
         K::BracketLeft => Code::BracketLeft,
@@ -268,7 +231,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::Slash => Code::Slash,
         K::IntlBackslash => Code::IntlBackslash,
 
-        // Whitespace / editing
         K::Backspace => Code::Backspace,
         K::Delete => Code::Delete,
         K::Enter => Code::Enter,
@@ -277,7 +239,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::Space => Code::Space,
         K::Tab => Code::Tab,
 
-        // Navigation
         K::ArrowDown => Code::ArrowDown,
         K::ArrowLeft => Code::ArrowLeft,
         K::ArrowRight => Code::ArrowRight,
@@ -287,7 +248,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::PageDown => Code::PageDown,
         K::PageUp => Code::PageUp,
 
-        // Modifiers
         K::AltLeft => Code::AltLeft,
         K::AltRight => Code::AltRight,
         K::CapsLock => Code::CapsLock,
@@ -300,7 +260,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::NumLock => Code::NumLock,
         K::ScrollLock => Code::ScrollLock,
 
-        // Function keys
         K::F1 => Code::F1,
         K::F2 => Code::F2,
         K::F3 => Code::F3,
@@ -322,7 +281,6 @@ fn physical_code(e: &KeyEvent) -> Code {
         K::F19 => Code::F19,
         K::F20 => Code::F20,
 
-        // Misc
         K::ContextMenu => Code::ContextMenu,
         K::PrintScreen => Code::PrintScreen,
         K::Pause => Code::Pause,

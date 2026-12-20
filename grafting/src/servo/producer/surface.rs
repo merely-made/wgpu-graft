@@ -1,6 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// SPDX-License-Identifier: MPL-2.0
-
 use std::{collections::HashMap, rc::Rc};
 
 use crate::TextureOrigin;
@@ -51,7 +48,6 @@ impl Interop {
                 Err(_) => options.transfer = crate::FrameTransfer::CpuOnly,
             }
         }
-        // Linux native snapshots use their own completion fence.
         if !cfg!(target_os = "linux") {
             options.diagnostic_gpu_sync = config.gpu_sync;
         }
@@ -74,9 +70,6 @@ impl Interop {
     }
 }
 
-/// One Servo view rendering offscreen onto the host device. Not `Send`: it
-/// owns Servo's non-`Send` GL context, and every view sharing the process
-/// root is driven from the UI thread.
 pub struct ServoSurface {
     pub(super) view: Option<WebView>,
     pub(super) interop: Option<Interop>,
@@ -111,18 +104,12 @@ impl ServoSurface {
             .resize(PhysicalSize::new(width.max(1), height.max(1)));
     }
 
-    /// Set display density independently of page zoom and physical viewport size.
-    ///
-    /// # Errors
-    /// Refuses non-finite or non-positive display scales.
     pub fn set_scale_factor(&mut self, factor: f32) -> Result<(), ServoProducerError> {
         self.view()
             .set_hidpi_scale_factor(euclid::Scale::new(checked_scale(factor)?));
         Ok(())
     }
 
-    /// Hide a view without dropping its browsing context. Showing it again
-    /// requests a fresh paint even when the document is idle.
     pub fn set_visible(&mut self, visible: bool) {
         if self.delegate.visible.replace(visible) == visible {
             return;
@@ -131,8 +118,6 @@ impl ServoSurface {
             self.view().show();
             self.delegate.frame_ready();
         } else {
-            // A completed snapshot from before hiding must not become the
-            // first frame after reveal. GL owns outstanding uses until done.
             #[cfg(target_os = "linux")]
             if let Some(Interop::Native(interop)) = self.interop.as_ref() {
                 interop.discard_pending_frame();
@@ -141,12 +126,6 @@ impl ServoSurface {
         }
     }
 
-    /// Pump Servo and return the latest composited frame, if a new one is
-    /// ready. `Ok(None)` when nothing new this tick.
-    ///
-    /// # Errors
-    /// Import or normalization failures, and frames that disagree with their
-    /// own metadata.
     #[cfg(target_os = "linux")]
     fn acquire_native_frame(
         &mut self,
@@ -190,12 +169,6 @@ impl ServoSurface {
         }))
     }
 
-    /// Pump Servo and return the latest composited frame, if a new one is
-    /// ready. `Ok(None)` when nothing new this tick.
-    ///
-    /// # Errors
-    /// Import or normalization failures, and frames that disagree with their
-    /// own metadata.
     pub fn acquire_frame(&mut self) -> Result<Option<ServoFrame>, ServoProducerError> {
         #[cfg(target_os = "linux")]
         if matches!(self.interop.as_ref(), Some(Interop::Native(_))) {
@@ -214,8 +187,6 @@ impl ServoSurface {
         let Some(Interop::Imported(interop)) = self.interop.as_ref() else {
             return Err(frame_error("Servo surface has no texture importer".into()));
         };
-        // Upstream WebView::paint draws without presenting. Present through
-        // the importing context so its hook runs before the GL buffer swap.
         interop.rendering_context().present();
         let imported = interop
             .take_imported_texture_result()
@@ -227,14 +198,10 @@ impl ServoSurface {
         self.imported_frame(imported, path)
     }
 
-    /// Producer-to-host path for the last frame returned by acquisition.
     pub fn last_transfer_path(&self) -> Option<crate::TransferPath> {
         self.last_transfer
     }
 
-    /// Poll a ready-to-display texture on the factory's device. On Linux a
-    /// failed Vulkan import in prefer-GPU mode falls back to the same completed
-    /// producer snapshot. A pending frame is not replaced with stale pixels.
     pub fn acquire_host_frame(&mut self) -> Result<Option<ServoImportedFrame>, ServoProducerError> {
         #[cfg(target_os = "linux")]
         let frame = if matches!(self.interop.as_ref(), Some(Interop::Native(_))) {
@@ -300,8 +267,6 @@ impl ServoSurface {
         }))
     }
 
-    /// # Errors
-    /// The URL does not parse.
     pub fn load_url(&mut self, url: &str) -> Result<(), ServoProducerError> {
         let url =
             Url::parse(url).map_err(|error| ServoProducerError::Navigation(error.to_string()))?;
@@ -336,8 +301,6 @@ impl ServoSurface {
         self.send_mouse_with_modifiers(event, ServoModifiers::default());
     }
 
-    /// Send the current modifier state to Servo's wheel constructor. Servo
-    /// 0.9 does not accept modifiers on button or motion events.
     pub fn send_mouse_with_modifiers(&mut self, event: ServoMouseEvent, modifiers: ServoModifiers) {
         self.view()
             .notify_input_event(Self::mouse_input(event, modifiers));
@@ -382,8 +345,6 @@ impl ServoSurface {
         }
     }
 
-    /// Insert a complete OS commit in the focused element without synthesizing
-    /// keys. Do not send preedit strings here: each commit inserts new text.
     pub fn ime_commit_text(&mut self, text: String) {
         self.view().notify_input_event(ime_commit(text));
     }
@@ -411,7 +372,6 @@ impl ServoSurface {
         self.view().set_focused(focused);
     }
 
-    /// Drain the next event in upstream callback order.
     pub fn poll_event(&mut self) -> Option<ServoEvent> {
         self.delegate.events.borrow_mut().pop_front()
     }
@@ -420,19 +380,11 @@ impl ServoSurface {
         self.delegate.cursors.borrow_mut().pop_front()
     }
 
-    /// Request native zoom and return the effective factor Servo reports.
     pub fn set_page_zoom(&mut self, factor: f32) -> f32 {
         self.view().set_page_zoom(factor);
         self.view().page_zoom()
     }
 
-    /// Activate or deactivate semantic export. Activation returns the guest
-    /// root tree identity as its 128-bit UUID value; callbacks are queued even
-    /// if upstream invokes the delegate before this returns, so the host
-    /// admits the returned root before draining them.
-    ///
-    /// # Errors
-    /// Upstream refused activation.
     pub fn set_accessibility_active(
         &mut self,
         active: bool,
@@ -454,11 +406,6 @@ impl ServoSurface {
         }
     }
 
-    /// Reactivate to request initial trees. Upstream has no resend API;
-    /// reactivation creates a new wrapper tree id, which is returned.
-    ///
-    /// # Errors
-    /// Upstream refused reactivation.
     pub fn request_accessibility_resync(&mut self) -> Result<u128, ServoProducerError> {
         self.set_accessibility_active(false)?;
         self.set_accessibility_active(true)?.ok_or_else(|| {
@@ -466,10 +413,6 @@ impl ServoSurface {
         })
     }
 
-    /// Next accessibility update with the focus policy applied, serialized to
-    /// its AccessKit serde form so hosts on another AccessKit version can
-    /// deserialize it. A conversion failure retires the forest: a dropped
-    /// delta would leave the host applying later deltas to the wrong tree.
     pub fn poll_accessibility_update(&mut self) -> Option<serde_json::Value> {
         let update = self
             .delegate

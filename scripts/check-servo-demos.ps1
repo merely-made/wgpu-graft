@@ -1,9 +1,3 @@
-# Copyright 2026 Mark Alan Boykin
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
-
 param(
     [ValidateSet("check", "build")]
     [string]$CargoCommand = "check",
@@ -19,8 +13,6 @@ param(
     ),
     [switch]$IncludeIced,
     [string]$TargetDir,
-    # WebRender 0.70's shader optimizer asks Cargo's jobserver for a worker.
-    # `-j 1` leaves none available and stalls its build script indefinitely.
     [ValidateRange(2, 64)]
     [int]$Jobs = 2
 )
@@ -52,9 +44,6 @@ if ($env:OS -eq "Windows_NT") {
     if (-not ((& cmake --help) -match [regex]::Escape($cmakeGenerator))) {
         throw "installed CMake does not support generator '$cmakeGenerator'"
     }
-    # CMake's auto-detection can prefer a newer Visual Studio Preview that the
-    # installed CMake release cannot generate for. Bind native crates to the
-    # stable MSVC installation selected above.
     $env:CMAKE_GENERATOR = $cmakeGenerator
     $windowsSdk = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots" -Name KitsRoot10 -ErrorAction SilentlyContinue
     if (-not $windowsSdk -or -not (Test-Path -LiteralPath $windowsSdk)) {
@@ -69,10 +58,6 @@ if ($env:OS -eq "Windows_NT") {
     Write-Host "Using Windows SDK: $windowsSdk"
 }
 
-# ESP-IDF commonly leaves LIBCLANG_PATH pointing at its Xtensa build of
-# libclang. Bindgen then parses desktop MSVC headers with the embedded-target
-# frontend and reports basic constructs such as __declspec as invalid. Pick a
-# desktop LLVM explicitly so a normal PowerShell session is reproducible.
 $llvmCandidates = @(
     $env:LIBCLANG_PATH,
     (Join-Path $env:ProgramFiles "LLVM\bin"),
@@ -104,11 +89,6 @@ if (-not $env:CARGO_NET_GIT_FETCH_WITH_CLI) {
 $repo = Resolve-Path (Join-Path $PSScriptRoot "..")
 Push-Location $repo
 try {
-    # Keep the independent demo graphs independent. Bevy 0.19 enables
-    # codespan-reporting's termcolor feature through naga_oil, while Xilem's
-    # wgpu 26 Naga edge deliberately does not. Selecting both packages in one
-    # Cargo invocation unifies those features and makes Naga 26 uncompilable,
-    # even though both binaries compile correctly on their own.
     $failedPackages = [System.Collections.Generic.List[string]]::new()
     foreach ($package in $Packages) {
         Write-Host ""

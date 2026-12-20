@@ -12,11 +12,6 @@ categories = ["graphics", "rendering"]
 
 [features]
 default = ["wgpu-30", "surfman"]
-# Pick exactly one wgpu version to build against; it must match the host
-# application's wgpu so that imported textures share a device. The newest
-# enabled version wins when several are on (e.g. under `--all-features`);
-# see lib.rs. wgpu-30 is the default; the other rows are opt-in and need
-# `default-features = false`.
 wgpu-31 = ["dep:wgpu_31", "dep:wgpu_hal_31"]
 wgpu-30 = ["dep:wgpu_30", "dep:wgpu_hal_30"]
 wgpu-29 = ["dep:wgpu_29", "dep:wgpu_hal_29"]
@@ -26,32 +21,15 @@ wgpu-28 = [
     "dep:metal",
     "dep:foreign-types-shared",
 ]
-# GL framebuffer producer path (raw_gl + glow + the gl_bindings codegen). The
-# shared-texture import paths (DX12 / Metal / Vulkan DMABUF) do not need it, so a
-# non-GL consumer (wgpu-weld, wgpu-scry's shared-texture path) can depend on
-# grafting with `default-features = false` + a wgpu-* feature and skip glow.
 gl = ["dep:glow"]
-# surfman's GL producer builds on raw_gl, so it implies `gl`.
 surfman = ["gl", "dep:euclid", "dep:gleam", "dep:image", "dep:surfman"]
-# The Servo adapter (`grafting::servo`) without Servo itself: the surfman
-# rendering context and GL import. Hosts that keep Servo out of their lock use
-# this and let the application turn on `servo`.
 servo-adapter = ["surfman"]
-# Servo 0.9 from crates.io, its RenderingContext impls and the producer
-# (`grafting::servo::producer`). Servo pins ICU 2.1, so it cannot share a
-# resolve with crates that need a newer ICU line.
 servo = ["servo-adapter", "dep:servo", "dep:accesskit", "dep:serde_json", "dep:tracing", "dep:url", "dep:rustls"]
-# Forwarded to Servo for Windows builds that select ANGLE EGL instead of WGL.
 servo-no-wgl = ["servo", "servo/no-wgl"]
 
 [dependencies]
 grafting-frame = { path = "../grafting-frame", version = "0.1.0" }
 thiserror = "2.0.17"
-# wgpu + wgpu-hal are carried at matching majors behind cargo features so a consumer
-# can build grafting against whichever wgpu their host already uses, instead of
-# patching the host onto ours. Renamed via `package` so both can coexist as
-# optional deps; lib.rs aliases the selected pair back to `wgpu` / `wgpu_hal`
-# crate-wide via `extern crate`.
 wgpu_31 = { package = "wgpu", version = "31.0.1", features = ["metal"], optional = true }
 wgpu_hal_31 = { package = "wgpu-hal", version = "31.0.1", optional = true }
 wgpu_30 = { package = "wgpu", version = "30.0.2", features = ["metal"], optional = true }
@@ -62,17 +40,10 @@ wgpu_28 = { package = "wgpu", version = "28.0.0", features = ["metal"], optional
 wgpu_hal_28 = { package = "wgpu-hal", version = "28.0.0", optional = true }
 euclid = { version = "0.22.11", optional = true }
 gleam = { version = "0.15.1", optional = true }
-# surfman and glow must match whatever Servo's tracked release line pins, so the
-# GL producer types (Surface/Connection/Context) unify across the
-# servo-wgpu-interop-adapter boundary. Servo's RenderingContext hands these exact
-# types to/from grafting, so a version split there turns every one of those trait
-# methods into a type mismatch. Servo 0.9 uses surfman 0.14, glow 0.17.
 glow = { version = "0.17.0", optional = true }
 image = { version = "0.25", optional = true }
 surfman = { version = "0.14.0", features = ["sm-angle-default"], optional = true }
 dpi = "0.1.2"
-# `servo` feature rows. Servo 0.9 pins accesskit 0.24 (with serde); the serde
-# form carries updates to hosts on other accesskit versions.
 servo = { version = "0.9.0", optional = true }
 accesskit = { version = "0.24.1", features = ["serde"], optional = true }
 serde_json = { version = "1", optional = true }
@@ -100,8 +71,6 @@ windows = { version = "0.62", features = [
 wio = "0.2"
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
-# wgpu-hal 28 exposes metal-rs handles; 29/30 expose objc2-metal handles. The
-# public interop API stays objc2-shaped and converts only at the HAL boundary.
 metal = { version = "0.33.0", optional = true }
 foreign-types-shared = { version = "0.3.1", optional = true }
 objc2 = "0.6.3"

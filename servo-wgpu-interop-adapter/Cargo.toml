@@ -11,7 +11,6 @@ publish = false
 [lib]
 name = "servo_wgpu_interop_adapter"
 
-# Same feature names as the old crate, forwarded to grafting.
 [features]
 default = ["wgpu-30"]
 wgpu-31 = ["grafting/wgpu-31"]

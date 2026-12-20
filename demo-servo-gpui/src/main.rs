@@ -1,34 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in a GPUI application (the bite-gpui fork).
-//!
-//! Servo renders offscreen via surfman/GL. On macOS each frame is imported
-//! onto GPUI's own Metal device by grafting and drawn by GPUI's renderer as an
-//! imported texture through `gpu_canvas`: no CPU readback. Elsewhere the frame
-//! is still read back to the CPU, converted from RGBA to BGRA (GPUI's internal
-//! format), wrapped in a `RenderImage`, and displayed via
-//! `img(ImageSource::Render(...))`. See README.md for why this demo uses
-//! bite-gpui rather than upstream GPUI.
-//!
-//! The GPUI window provides a URL bar above the Servo viewport. Mouse, scroll,
-//! and keyboard events are forwarded to Servo so pages are interactive.
-//!
-//! ## Rendering loop
-//!
-//! GPUI drives rendering via `window.request_animation_frame()`. Each call to
-//! `render()` polls Servo, reads back the latest frame, and then schedules the
-//! next animation frame — giving a continuous ~vsync-rate render loop without
-//! a background thread (Servo is `!Send`).
-//!
-//! Usage:
-//!   cargo run -p demo-servo-gpui -- https://example.com
-//!   cargo run -p demo-servo-gpui -- servo.org        # auto-prefixes https://
-//!   cargo run -p demo-servo-gpui                     # opens built-in fixture page
-
 #[cfg(gpu_import)]
 #[cfg_attr(target_os = "macos", path = "metal_import.rs")]
 #[cfg_attr(target_os = "windows", path = "d3d11_import.rs")]
@@ -64,24 +33,16 @@ use smallvec::SmallVec;
 use url::Url;
 use winit::dpi::PhysicalSize;
 
-// ── Constants ────────────────────────────────────────────────────────────────
-
-/// Height of the URL navigation bar in logical pixels.
 const NAV_BAR_HEIGHT: f32 = 48.0;
 
 const DEFAULT_WIDTH: f32 = demo_support::WINDOW_WIDTH as f32;
 const DEFAULT_HEIGHT: f32 = demo_support::WINDOW_HEIGHT as f32;
 
-// ── App state ────────────────────────────────────────────────────────────────
-
-/// What the boot frame borrows from GPUI's renderer for the GPU path.
 #[cfg(gpu_import)]
 use gpu_import::Host;
 #[cfg(not(gpu_import))]
 type Host = ();
 
-/// Borrow GPUI's device inside a `gpu_canvas` paint, the only place
-/// bite-gpui lends it. `None` means the GPU path is unavailable.
 fn borrow_host(canvas: &mut gpui::GpuCanvasContext) -> Option<Host> {
     #[cfg(gpu_import)]
     return gpu_import::host(canvas);
@@ -92,12 +53,9 @@ fn borrow_host(canvas: &mut gpui::GpuCanvasContext) -> Option<Host> {
     }
 }
 
-/// How Servo's frames reach GPUI.
 enum Pipeline {
-    /// Imported by grafting and drawn as a GPUI imported texture.
     #[cfg(gpu_import)]
     Gpu(gpu_import::GpuImport),
-    /// Read back to the CPU and drawn as a BGRA `RenderImage`.
     Cpu {
         render_ctx: Rc<CapturingRenderingContext>,
         frame: Option<Arc<RenderImage>>,
@@ -105,8 +63,6 @@ enum Pipeline {
 }
 
 impl Pipeline {
-    /// The GPU path where this platform has one and GPUI lent its device,
-    /// else CPU readback.
     fn new(size: PhysicalSize<u32>, host: Option<Host>) -> Self {
         #[cfg(gpu_import)]
         match host.map(|host| gpu_import::GpuImport::new(size, host)) {
@@ -142,8 +98,6 @@ impl Pipeline {
         }
     }
 
-    /// Present Servo's painted frame and take it into this pipeline.
-    /// Returns the frame size when a new frame arrived.
     fn present(&mut self) -> Option<(u32, u32)> {
         match self {
             #[cfg(gpu_import)]
@@ -152,13 +106,10 @@ impl Pipeline {
                 None
             }),
             Self::Cpu { render_ctx, frame } => {
-                // Servo's paint() draws without presenting; present() is where
-                // the capturing context reads the frame back.
                 render_ctx.present();
                 let rgba = render_ctx.take_frame()?;
                 let (w, h) = rgba.dimensions();
                 let mut raw = rgba.into_raw();
-                // Servo outputs RGBA; GPUI expects BGRA — swap channels 0 and 2.
                 for px in raw.chunks_exact_mut(4) {
                     px.swap(0, 2);
                 }
@@ -171,7 +122,6 @@ impl Pipeline {
         }
     }
 
-    /// The element that draws the latest frame, if one has arrived.
     fn frame_element(&self) -> Option<gpui::AnyElement> {
         match self {
             #[cfg(gpu_import)]
@@ -179,8 +129,6 @@ impl Pipeline {
                 let handle = gpu.latest()?;
                 Some(
                     gpu_canvas(move |canvas| {
-                        // grafting normalizes to a top-left origin, which is
-                        // the convention GPUI samples in: no flip.
                         canvas.paint_texture(handle, Corners::default(), 1.0, false);
                     })
                     .size_full()
@@ -200,9 +148,6 @@ impl Pipeline {
     }
 }
 
-/// The window's root. GPUI lends its GPU device only during a `gpu_canvas`
-/// paint, and Servo's rendering context is fixed when its webview is built,
-/// so the first frame borrows the device and the second starts Servo with it.
 struct Boot {
     initial_url: Url,
     borrowed: Rc<std::cell::RefCell<Option<Option<Host>>>>,
@@ -231,18 +176,15 @@ impl Render for Boot {
 }
 
 struct ServoView {
-    // Servo (main-thread only, !Send)
     servo: Servo,
     webview: WebView,
     pipeline: Pipeline,
     status: DemoStatus,
 
-    // URL bar state
     url_text: String,
     url_focused: bool,
     url_focus: FocusHandle,
 
-    // Viewport input tracking
     viewport_focus: FocusHandle,
     cursor_pos: Point<Pixels>,
     cursor_in_viewport: bool,
@@ -284,7 +226,6 @@ impl ServoView {
         }
     }
 
-    /// Navigate to the URL currently in the URL bar.
     fn navigate(&mut self) {
         let raw = &self.url_text;
         let url = Url::parse(raw).or_else(|_| Url::parse(&format!("https://{raw}")));
@@ -298,8 +239,6 @@ impl ServoView {
         self.url_focused = false;
     }
 
-    /// Convert a GPUI window-space point to a Servo DevicePoint by subtracting
-    /// the nav-bar offset.
     fn servo_point(&self, pos: Point<Pixels>) -> DevicePoint {
         DevicePoint::new(
             f32::from(pos.x),
@@ -307,7 +246,6 @@ impl ServoView {
         )
     }
 
-    /// Forward a mouse-down event to Servo.
     fn servo_mouse_down(&mut self, button: ServoMouseButton, pos: Point<Pixels>) {
         let pt = self.servo_point(pos);
         self.webview
@@ -318,7 +256,6 @@ impl ServoView {
             )));
     }
 
-    /// Forward a mouse-up event to Servo.
     fn servo_mouse_up(&mut self, button: ServoMouseButton, pos: Point<Pixels>) {
         let pt = self.servo_point(pos);
         self.webview
@@ -330,23 +267,16 @@ impl ServoView {
     }
 }
 
-// ── Render ───────────────────────────────────────────────────────────────────
-
 impl Render for ServoView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // ── Poll Servo and read the latest frame ─────────────────────────
         self.servo.spin_event_loop();
         self.webview.paint();
         if let Some((w, h)) = self.pipeline.present() {
             self.status.set_frame(self.pipeline.render_path(), w, h);
         }
 
-        // Keep re-rendering every frame for continuous Servo polling.
         window.request_animation_frame();
 
-        // ── Build UI ─────────────────────────────────────────────────────
-
-        // URL bar
         let url_text = self.url_text.clone();
         let url_focused = self.url_focused;
         let url_bar = div()
@@ -395,7 +325,6 @@ impl Render for ServoView {
                     .child(url_text),
             );
 
-        // Servo viewport
         let viewport: gpui::AnyElement = if let Some(frame) = self.pipeline.frame_element() {
             div()
                 .flex_1()
@@ -507,7 +436,6 @@ impl Render for ServoView {
                 .into_any()
         };
 
-        // Root container captures resize and mouse-leave
         div()
             .size_full()
             .flex()
@@ -515,7 +443,6 @@ impl Render for ServoView {
             .bg(rgb(0x1e1e1e))
             .on_mouse_move(
                 cx.listener(|view, event: &GpuiMouseMoveEvent, _window, _cx| {
-                    // Track cursor entering/leaving viewport area (for MouseLeftViewport)
                     let in_vp = f32::from(event.position.y) >= NAV_BAR_HEIGHT;
                     if !in_vp && view.cursor_in_viewport {
                         view.webview
@@ -541,8 +468,6 @@ impl Render for ServoView {
     }
 }
 
-// ── URL bar key handler ───────────────────────────────────────────────────────
-
 fn handle_url_key(
     view: &mut ServoView,
     event: &KeyDownEvent,
@@ -561,7 +486,6 @@ fn handle_url_key(
             view.url_text.pop();
         },
         _ => {
-            // Append printable characters (no ctrl/alt modifiers).
             if !event.keystroke.modifiers.control && !event.keystroke.modifiers.alt {
                 if let Some(c) = &event.keystroke.key_char {
                     if !c.is_empty() {
@@ -573,9 +497,6 @@ fn handle_url_key(
     }
 }
 
-// ── Servo support ─────────────────────────────────────────────────────────────
-
-/// A no-op waker — GPUI polls on every animation frame, so no explicit waking needed.
 #[derive(Clone)]
 struct NoopWaker;
 
@@ -605,10 +526,6 @@ impl WebViewDelegate for DemoDelegate {
     }
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-
-/// The native GPUI platform, built here rather than through bite-gpui's
-/// `platform` feature (see Cargo.toml).
 fn application() -> gpui::Application {
     #[cfg(target_os = "macos")]
     let platform: Rc<dyn gpui::Platform> = Rc::new(gpui_macos::MacPlatform::new(false));

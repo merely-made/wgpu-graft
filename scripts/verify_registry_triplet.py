@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Resolve and prove that a staged consumer uses registry-only triplet crates."""
-
 from __future__ import annotations
 
 import argparse
@@ -9,6 +7,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+CLI_DESCRIPTION = """Resolve and prove that a staged consumer uses registry-only triplet crates."""
 
 
 EXPECTED = {
@@ -42,7 +42,7 @@ def run(command: list[str], cwd: Path) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("--consumer", type=Path, required=True)
     parser.add_argument("--receipt-dir", type=Path, required=True)
     parser.add_argument("--grafting-version", default=EXPECTED["grafting"])

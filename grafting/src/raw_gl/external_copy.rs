@@ -1,11 +1,7 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Shared GL copy and cleanup for external-memory textures.
 use crate::{InteropError, gl_bindings as gl};
 use ash::vk;
 use glow::HasContext;
 use std::ffi::c_void;
-// Own the Vulkan objects during fallible setup, then move the same guard
-// into wgpu's texture release callback.
 pub(super) struct ExternalAllocation {
     pub device: ash::Device,
     pub image: vk::Image,
@@ -14,7 +10,6 @@ pub(super) struct ExternalAllocation {
 
 impl Drop for ExternalAllocation {
     fn drop(&mut self) {
-        // SAFETY: this guard uniquely owns both handles on this device.
         unsafe {
             self.device.destroy_image(self.image, None);
             self.device.free_memory(self.memory, None);
@@ -46,9 +41,7 @@ pub(super) fn entry_points(
     Ok(api)
 }
 
-/// A successful import takes the POSIX fd; on Windows the app owns the handle throughout.
 pub(super) fn check_memory_import(context: &glow::Context) -> Result<(), InteropError> {
-    // SAFETY: import runs on the producer's current GL context.
     let error = unsafe { context.get_error() };
     if error == gl::NO_ERROR {
         Ok(())
@@ -67,8 +60,6 @@ pub(super) fn copy(
     dedicated: bool,
     import: impl FnOnce(u32) -> Result<(), InteropError>,
 ) -> Result<(), InteropError> {
-    // SAFETY: entry_points checked the commands on the current context.
-    // The caller owns the external storage throughout the blit and cleanup.
     unsafe {
         let previous_error = gl.get_error();
         if previous_error != gl::NO_ERROR {

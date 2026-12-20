@@ -1,9 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 mod adapter;
 mod surfman_frame_context;
 
@@ -58,9 +52,6 @@ struct SurfmanGlFrameSource {
 }
 
 impl SurfmanFrameProducer {
-    /// Begin an immutable, top-left DMA-BUF snapshot of the current GL frame.
-    /// The returned job polls completion without a CPU wait, and only hands
-    /// over descriptors after producer rendering and the snapshot copy finish.
     #[cfg(target_os = "linux")]
     pub fn export_dmabuf_frame(&self) -> Result<PendingDmaBufFrame, InteropError> {
         let generation = self.generation.get().checked_add(1)
@@ -90,15 +81,6 @@ impl SurfmanFrameProducer {
         self.size.set(size);
     }
 
-    /// Export the current frame as a cross-device D3D12 shared texture
-    /// (Windows + ANGLE-D3D11 only). This slow compatibility path completes
-    /// the GL blit synchronously and exports a new immutable allocation.
-    ///
-    /// For consumers that own their own wgpu DX12 device and only expose it on
-    /// the render thread (so they cannot run the same-device GL import). Paint
-    /// the webview first, then call this; open the returned handle on the
-    /// consumer device with [`crate::import_dx12_shared_texture`]. The content is
-    /// **bottom-left** origin `Rgba8Unorm` (flip on the consumer).
     #[cfg(target_os = "windows")]
     pub fn export_dx12_shared_texture(&self) -> Result<crate::Dx12SharedTexture, InteropError> {
         let device = self.context.device.borrow();

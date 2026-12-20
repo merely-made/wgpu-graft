@@ -1,29 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Minimal winit + wgpu demo embedding Servo as a web renderer.
-//!
-//! Demonstrates GPU texture import and CPU readback paths. On Windows, the
-//! Servo adapter requires DX12 for physical-GPU matching and imports ANGLE's
-//! D3D11 output through a shared NT handle. Regular runs fall back to CPU
-//! readback if import fails; the bounded `--smoke` gate rejects that fallback.
-//!
-//! Mouse, scroll, and keyboard events are forwarded directly to Servo so
-//! pages are fully interactive (links, scrolling, text input).
-//!
-//! This is the "bare-minimum" embedding demo — no UI toolkit, no URL bar.
-//! Pass URLs via the command line. The current URL is shown in the title bar.
-//! For a demo with a URL bar and navigation UI, see `demo-servo-xilem`.
-//!
-//! Usage:
-//!   cargo run -p demo-servo-winit -- https://example.com
-//!   cargo run -p demo-servo-winit -- servo.org        # auto-prefixes https://
-//!   cargo run -p demo-servo-winit                     # opens built-in fixture page
-//!   cargo run -p demo-servo-winit -- --smoke          # bounded pixel/input/resize gate
-
 #[cfg(any(
     all(feature = "wgpu-29", feature = "wgpu-30"),
     not(any(feature = "wgpu-29", feature = "wgpu-30"))
@@ -104,9 +78,6 @@ fn exit_smoke_success() -> ! {
     }
 
     let _ = std::io::stdout().flush();
-    // SAFETY: the hardware receipt is complete and flushed. A normal Unix
-    // process exit can race Servo's still-running C++ threads during global
-    // teardown, so the bounded smoke path must not run those exit handlers.
     unsafe { _exit(0) }
 }
 
@@ -137,7 +108,6 @@ struct AppState {
     renderer: Renderer,
     gpu_import_failed: bool,
     render_status: DemoStatus,
-    // Input state
     cursor_position: PhysicalPosition<f64>,
     modifiers: ModifiersState,
     scale_factor: f64,
@@ -270,17 +240,7 @@ impl ApplicationHandler<WakerEvent> for App {
 
             WindowEvent::Resized(new_size) => {
                 state.renderer.resize(new_size);
-                // `webview.resize()` is the sole driver of the Servo-side resize:
-                // it resizes the rendering context AND updates the webview rect +
-                // document view + triggers a repaint. Do NOT also call
-                // `resize_viewport()` here — pre-setting the rendering-context
-                // size makes Servo's `resize_rendering_context` early-return
-                // before it updates the webview rect, which pins the page to the
-                // startup size and leaves unpainted margins on a larger window.
                 state.webview.resize(new_size);
-                // On Windows the OS runs a modal message loop during a live
-                // resize-drag that defers RedrawRequested, so render synchronously
-                // here to present at the new size during the drag.
                 if let Err(error) = state.render_frame() {
                     eprintln!("render failed during resize: {error}");
                     if state.smoke.is_some() {
@@ -395,9 +355,6 @@ impl ApplicationHandler<WakerEvent> for App {
             std::process::exit(1);
         }
 
-        // Keep the bounded gate alive even when the compositor produces no
-        // redraw event. The regular interactive demo retains winit's default
-        // wait behavior.
         state.window.request_redraw();
         event_loop.set_control_flow(ControlFlow::WaitUntil(
             Instant::now() + Duration::from_millis(100),
@@ -410,8 +367,6 @@ impl AppState {
         self.webview.paint();
 
         if self.raw_present_control {
-            // Diagnostic only: exercise the same Surfman swap without the
-            // import hook. Completion does not qualify an imported frame.
             self.interop.rendering_context_handle().present();
             println!(
                 "GRAFT RAW PRESENT CONTROL: swap completed without importer; no pixel/import qualification"
@@ -419,15 +374,8 @@ impl AppState {
             exit_smoke_success();
         }
 
-        // GPU path: import the GL framebuffer directly as a wgpu texture.
-        // Falls back to CPU readback if the GL driver lacks external memory extensions.
         if !self.gpu_import_failed {
-            // The pinned upstream paint call draws without presenting. Invoke
-            // the importing context to capture before the GL buffer swap.
             self.interop.rendering_context().present();
-            // The adapter's RenderingContext imports before presenting the GL
-            // swap chain. A post-paint import can read the previous buffer and
-            // would also let this smoke gate miss a bypassed present hook.
             match self
                 .interop
                 .take_imported_texture()
@@ -463,14 +411,11 @@ impl AppState {
                     eprintln!("[demo] GPU import unavailable, falling back to CPU readback: {e}");
                     self.render_status.set_fallback_error(&e);
                     self.gpu_import_failed = true;
-                    // The failed import still presented and swapped buffers.
-                    // Repaint the current buffer before reading the CPU frame.
                     self.webview.paint();
                 },
             }
         }
 
-        // CPU fallback: read pixels from GL, upload via write_texture.
         if let Some(image) = self.interop.rendering_context_handle().read_full_frame() {
             let (width, height) = image.dimensions();
             self.render_status
@@ -525,14 +470,8 @@ impl AppState {
                         servo::WebViewPoint::Device(point),
                     )));
             }
-            // A requested startup size taller than the Wayland work area may
-            // make GNOME maximize the window. Clear that state before sending
-            // the deterministic window-size request.
             self.window.set_maximized(false);
             let _ = self.window.request_inner_size(SMOKE_RESIZED_SIZE);
-            // Wayland treats client-side window sizes as advisory. Exercise
-            // the same Servo viewport resize immediately; a later OS resize
-            // event repeats this with the compositor's accepted dimensions.
             self.webview.resize(SMOKE_RESIZED_SIZE);
             smoke.input_sent = true;
             self.window.request_redraw();
@@ -583,8 +522,6 @@ fn pixel_near(actual: [u8; 4], expected: [u8; 4]) -> bool {
         .all(|(actual, expected)| actual.abs_diff(expected) <= 18)
 }
 
-// ── Renderer ────────────────────────────────────────────────────────────────
-
 struct Renderer {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -594,7 +531,6 @@ struct Renderer {
     sampler: wgpu::Sampler,
     pipeline: wgpu::RenderPipeline,
     host_backend: InteropBackend,
-    // CPU fallback: cached frame texture uploaded via write_texture.
     frame_texture: Option<wgpu::Texture>,
     frame_bind_group: Option<wgpu::BindGroup>,
     frame_size: PhysicalSize<u32>,
@@ -602,10 +538,6 @@ struct Renderer {
 
 impl Renderer {
     async fn new(window: Arc<Window>) -> Result<Self, String> {
-        // On Windows, force DX12 so the ANGLE D3D11 → DX12 shared-NT-handle
-        // import path (`surfman_gl::windows_dx12_shared`) is exercised. The
-        // lower-level Graft Vulkan importer is separate: requesting Vulkan
-        // here is currently refused by the Servo adapter's DX12 LUID matcher.
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             #[cfg(target_os = "windows")]
             backends: match std::env::var("WGPU_BACKEND").as_deref() {
@@ -634,9 +566,6 @@ impl Renderer {
             .await
             .map_err(|error| error.to_string())?;
 
-        // Request VULKAN_EXTERNAL_MEMORY_WIN32 if the adapter supports it.
-        // This is required for the ANGLE D3D11 shared-texture import path.
-        // If unsupported, we fall back to the CPU readback path transparently.
         #[cfg(target_os = "windows")]
         let extra_features = adapter.features() & wgpu::Features::VULKAN_EXTERNAL_MEMORY_WIN32;
         #[cfg(not(target_os = "windows"))]
@@ -647,7 +576,6 @@ impl Renderer {
                 label: Some("demo-servo-winit-device"),
                 required_features: extra_features,
                 required_limits: wgpu::Limits {
-                    // WebRender's composite shader uses up to @location(17).
                     max_inter_stage_shader_variables: 28,
                     ..wgpu::Limits::default()
                 }
@@ -777,7 +705,6 @@ impl Renderer {
         self.surface.configure(&self.device, &self.config);
     }
 
-    /// Render a normalized GPU-imported wgpu texture.
     fn render_texture(&self, texture: &wgpu::Texture) -> Result<(), String> {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -797,8 +724,6 @@ impl Renderer {
         self.draw_fullscreen_quad(Some(&bind_group))
     }
 
-    /// Read one texel from the normalized imported texture. This is used only
-    /// by the bounded smoke gate; regular presentation stays on the GPU.
     fn read_texture_pixel(
         &self,
         texture: &wgpu::Texture,
@@ -863,7 +788,6 @@ impl Renderer {
         Ok(pixel)
     }
 
-    /// Upload a CPU-side RGBA image as the cached frame texture.
     fn upload_frame(&mut self, image: &image::RgbaImage) {
         let (w, h) = image.dimensions();
         let new_size = PhysicalSize::new(w, h);
@@ -928,7 +852,6 @@ impl Renderer {
         }
     }
 
-    /// Render the cached CPU-uploaded frame texture.
     fn render_cached(&self) -> Result<(), String> {
         self.draw_fullscreen_quad(self.frame_bind_group.as_ref())
     }
@@ -936,8 +859,6 @@ impl Renderer {
     fn draw_fullscreen_quad(&self, bind_group: Option<&wgpu::BindGroup>) -> Result<(), String> {
         let frame = match self.surface.get_current_texture() {
             CurrentSurfaceTexture::Success(tex) | CurrentSurfaceTexture::Suboptimal(tex) => tex,
-            // These are explicitly transient. This is common during the first
-            // AppKit frames after LaunchServices makes the window visible.
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => return Ok(()),
             other => return Err(format!("surface texture unavailable: {other:?}")),
         };
@@ -995,8 +916,6 @@ impl Renderer {
     }
 }
 
-// ── Fullscreen quad shader ──────────────────────────────────────────────────
-
 const FULLSCREEN_QUAD_WGSL: &str = r#"
 struct VertexOut {
     @builtin(position) position: vec4<f32>,
@@ -1030,8 +949,6 @@ fn fs_main(input: VertexOut) -> @location(0) vec4<f32> {
 }
 "#;
 
-// ── Waker ───────────────────────────────────────────────────────────────────
-
 #[derive(Clone)]
 struct AppWaker {
     proxy: EventLoopProxy<WakerEvent>,
@@ -1057,8 +974,6 @@ impl EventLoopWaker for AppWaker {
         let _ = self.proxy.send_event(WakerEvent);
     }
 }
-
-// ── WebView delegate ────────────────────────────────────────────────────────
 
 struct RedrawDelegate {
     window: Arc<Window>,

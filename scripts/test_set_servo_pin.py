@@ -1,8 +1,3 @@
-# Copyright 2026 Mark Alan Boykin
-# SPDX-License-Identifier: MPL-2.0
-
-"""Run with python -m unittest discover -s scripts."""
-
 import argparse
 import tomllib
 import unittest

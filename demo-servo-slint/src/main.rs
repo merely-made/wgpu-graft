@@ -1,25 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in a [Slint] UI, zero-copy.
-//!
-//! Slint owns its wgpu device (femtovg-on-wgpu renderer). This demo uses Slint's
-//! official `unstable-wgpu-28` integration: a rendering notifier hands us Slint's
-//! `wgpu::Device`/`Queue`, we run Servo on that device, import each frame as a
-//! `wgpu::Texture`, and turn it into a `slint::Image` via
-//! `slint::Image::try_from(wgpu::Texture)`. No CPU readback.
-//!
-//! wgpu-graft was originally forked from slint's `examples/servo`; this demo
-//! closes the loop, using grafting for the import and Slint's public texture
-//! interop for presentation. Windows + DX12 (ANGLE-D3D11 → DX12 import path).
-//!
-//! Usage:
-//!   cargo run -p demo-servo-slint -- https://example.com
-//!   cargo run -p demo-servo-slint                     # built-in fixture page
-
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -85,9 +63,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let initial_url = demo_support::resolve_initial_url(env!("CARGO_MANIFEST_DIR"))?;
 
-    // Ask Slint to render through wgpu. On Windows force DX12 + HighPerformance
-    // so the ANGLE-D3D11 → DX12 shared-texture import path works and surfman is
-    // LUID-matched to the GPU Slint uses.
     let settings = slint::wgpu_29::WGPUSettings::default();
     #[cfg(windows)]
     let settings = {
@@ -104,7 +79,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let servo_state: Rc<RefCell<Option<ServoState>>> = Rc::new(RefCell::new(None));
 
-    // Create Servo on Slint's wgpu device once it is available (RenderingSetup).
     {
         let state = servo_state.clone();
         let url = initial_url.clone();
@@ -153,7 +127,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .expect("failed to set rendering notifier");
     }
 
-    // Drive Servo and import each frame into a slint::Image.
     let timer = slint::Timer::default();
     {
         let state = servo_state.clone();
@@ -172,7 +145,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                 st.servo.spin_event_loop();
 
-                // Keep Servo's viewport matched to the window.
                 let s = app.window().size();
                 let cur = PhysicalSize::new(s.width.max(1), s.height.max(1));
                 if cur != st.size {

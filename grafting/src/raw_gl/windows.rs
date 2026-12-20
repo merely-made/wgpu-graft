@@ -1,56 +1,9 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! GL framebuffer import via Vulkan external memory with NT handles (Windows).
-//!
-//! Imports a GL framebuffer into a `wgpu::Texture` by:
-//! 1. Creating a Vulkan image with external memory (opaque Win32 handle)
-//! 2. Exporting an NT handle from the Vulkan memory allocation
-//! 3. Importing the NT handle into GL via `GL_EXT_memory_object_win32`
-//! 4. Blitting from the source FBO to the shared GL texture
-//! 5. Wrapping the Vulkan image as a `wgpu::Texture`
-//!
-//! This is the Windows equivalent of `raw_gl::linux::import_gl_framebuffer_vulkan`.
-//! Requires the host wgpu device to use the Vulkan backend (not DX12).
-
 use ash::vk;
 use dpi::PhysicalSize;
 use std::ffi::c_void;
 
 use crate::{HostWgpuContext, InteropError, gl_bindings as gl};
 
-/// Import a GL framebuffer into a `wgpu::Texture` via Vulkan external memory (NT handles).
-///
-/// # Arguments
-///
-/// * `gl` - A glow GL context for texture and framebuffer operations
-/// * `gl_extension_loader` - Function to load GL extension entry points (e.g.
-///   wrapping `wglGetProcAddress`). Must support `GL_EXT_memory_object_win32`.
-/// * `source_fbo` - The GL framebuffer object to read from. Pass 0 for the default framebuffer.
-/// * `size` - Dimensions of the framebuffer content to import.
-/// * `host` - The host wgpu context (must be Vulkan backend on Windows).
-///
-/// # Requirements
-///
-/// - The wgpu device must be using Vulkan (not DX12). Request Vulkan explicitly:
-///   ```ignore
-///   let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-///       backends: wgpu::Backends::VULKAN,
-///       ..Default::default()
-///   });
-///   ```
-/// - Vulkan drivers must support `VK_KHR_external_memory_win32`
-/// - The GL context must support `GL_EXT_memory_object` and `GL_EXT_memory_object_win32`
-///
-/// The returned texture is `Rgba8Unorm` with top-left origin (Y-flipped during blit).
-///
-/// # Safety
-///
-/// `gl` must be current on the calling thread, and `gl_extension_loader` must
-/// return valid entry points for that context (or null for missing ones).
 pub unsafe fn import_gl_framebuffer_vulkan_win32(
     gl: &glow::Context,
     gl_extension_loader: &dyn Fn(&str) -> *const c_void,
@@ -59,8 +12,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
     host: &HostWgpuContext,
 ) -> Result<wgpu::Texture, InteropError> {
 
-    // SAFETY: this function's contract keeps `gl` current with a valid loader.
-    // Vulkan objects are created on the HAL device and owned by the returned texture.
     unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
             InteropError::BackendMismatch {
@@ -76,7 +27,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
         let vulkan_instance = hal_device.shared_instance().raw_instance();
         let physical_device = hal_device.raw_physical_device();
 
-        // Create Vulkan image with Win32 external memory handle type
         let mut external_memory_image_info = vk::ExternalMemoryImageCreateInfo::default()
             .handle_types(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32);
 
@@ -102,7 +52,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
             )
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
-        // Allocate memory with dedicated allocation and Win32 export
         let mut allocation = super::external_copy::ExternalAllocation {
             device: vulkan_device.clone(), image: vulkan_image, memory: vk::DeviceMemory::null(),
         };
@@ -144,7 +93,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
             .bind_image_memory(vulkan_image, memory, 0)
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
-        // Export NT handle from Vulkan memory
         let external_memory_win32_api =
             ash::khr::external_memory_win32::Device::new(&vulkan_instance, &vulkan_device);
         let memory_handle = external_memory_win32_api
@@ -162,7 +110,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
             super::external_copy::check_memory_import(gl)
         })?;
 
-        // Wrap the Vulkan image as a wgpu texture
         let imported = crate::wgpu_compat::create_texture_from_hal::<wgpu_hal::api::Vulkan>(
                 &host.device,
                 hal_device.texture_from_raw(
@@ -204,7 +151,6 @@ pub unsafe fn import_gl_framebuffer_vulkan_win32(
                         | wgpu::TextureUsages::RENDER_ATTACHMENT,
                     view_formats: &[],
                 },
-                // The imported Vulkan image was created in UNDEFINED layout.
                 wgpu::TextureUses::UNINITIALIZED,
                 true,
             );

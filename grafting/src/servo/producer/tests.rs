@@ -1,6 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// SPDX-License-Identifier: MPL-2.0
-
 use std::{collections::HashMap, sync::Arc};
 
 use crate::DiagnosticGpuSync;
@@ -126,8 +123,6 @@ fn accessibility_focus_policy_projects_only_focus_after_raw_fifo_admission() {
                     A11yFocusPolicy::DocumentRoot => original.tree.as_ref().unwrap().root,
                 }
             );
-            // Full equality after restoring focus pins IDs, tree metadata,
-            // node ordering, children, labels and action masks unchanged.
             projected.focus = original.focus;
             assert_eq!(projected, original);
         }

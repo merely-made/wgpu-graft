@@ -15,39 +15,9 @@ members = [
     "grafting-frame",
     "servo-wgpu-interop-adapter",
 ]
-# The iced demo tracks iced's git main, whose exact pins (web-sys among them)
-# need not agree with this lockfile. Keep it a small adjacent workspace with
-# its own lockfile so the core triplet can take wgpu patch releases
-# independently.
 exclude = ["demo-servo-iced"]
 resolver = "3"
 
-# Lockfile invariant for the wgpu-30 Windows row: gpu-allocator 0.28 accepts
-# any windows crate from 0.53 through 0.62, but wgpu-hal 30.0.1 uses 0.62 types
-# in the same D3D12 calls. Keep gpu-allocator's Cargo.lock edge on windows
-# 0.62.2; resolving that edge onto an older copy fails inside wgpu-hal with
-# mismatched ID3D12Device / ID3D12Heap types. The Windows wgpu-30 CI row is the
-# executable guard for this constraint.
-
-# glslopt 0.1.12 (pulled by webrender) ships a bundled C11 threads polyfill
-# whose `typedef pthread_once_t once_flag;` collides with glibc 2.34+'s own
-# `once_flag` in <stdlib.h>. 0.1.14 adds `#ifndef __once_flag_defined`
-# guards. Until webrender bumps glslopt, override here so Servo builds on
-# Fedora 40+ / Ubuntu 24.04+.
-#
-# yeslogic-fontconfig-sys 6.0.0 emits EITHER root-level `extern "C"` blocks
-# OR a runtime-loaded `Fc` struct depending on its `dlopen` feature. xilem's
-# `fontique` enables the feature; `servo-fonts` requires the extern form. The
-# patched copy emits both unconditionally so feature unification can't break
-# either consumer.
-#
-# zed-font-kit still asks for freetype-sys 0.20 directly on Unix. Servo 0.5
-# uses freetype-sys 0.23, and Cargo permits only one crate with
-# `links = "freetype"` in the workspace graph. The small shim keeps font-kit's
-# old package-version edge while re-exporting the 0.23 API backed by Servo's
-# single native FreeType link.
-# demo-servo-xilem's vendored masonry_winit (see its Cargo.toml), which draws
-# an imported texture into Masonry's external layers.
 [patch."https://github.com/linebender/xilem"]
 masonry_winit = { path = "demo-servo-xilem/masonry_winit" }
 

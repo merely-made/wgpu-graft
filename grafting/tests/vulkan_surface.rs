@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(target_os = "linux", graft_wgpu_30_plus))]
 use grafting::wgpu;
 use grafting::{
@@ -61,7 +60,6 @@ fn native_storage_round_trip_and_reuse_require_final_reference_release() {
             },
             source.size(),
         );
-        // SAFETY: source was created on this surface's exact producer device.
         unsafe {
             surface.copy_from(&source).unwrap();
             assert!(surface.copy_from(&source).is_err());
@@ -90,7 +88,6 @@ fn native_storage_round_trip_and_reuse_require_final_reference_release() {
         }
         drop(view);
         wait(|| release.poll_released().unwrap());
-        // SAFETY: importer completed FOREIGN release and all aliases are gone.
         unsafe {
             surface.acknowledge_release().unwrap();
             assert!(surface.acknowledge_release().is_err());

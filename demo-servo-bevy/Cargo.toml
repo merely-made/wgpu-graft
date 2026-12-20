@@ -9,14 +9,10 @@ description = "Demo embedding Servo in a Bevy app, zero-copy via D3D12 shared-ha
 [dependencies]
 demo-support = { path = "../demo-support" }
 euclid = "0.22.11"
-# Bevy 0.20 is on wgpu 30, so the adapter takes grafting's wgpu-30 row and the
-# imported texture stays Bevy's own wgpu::Texture type.
 bevy = { version = "0.20.1", default-features = false, features = [
     "bevy_winit",
     "bevy_core_pipeline",
     "bevy_sprite",
-    # Bevy 0.19 split sprite drawing out of `bevy_sprite`: the SpriteRenderPlugin
-    # (which actually renders sprites) lives behind `bevy_sprite_render`.
     "bevy_sprite_render",
     "bevy_window",
     "bevy_asset",

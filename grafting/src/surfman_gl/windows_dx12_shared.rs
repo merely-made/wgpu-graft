@@ -1,15 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Rotating, fenced ANGLE D3D11 -> wgpu DX12 staging allocations.
-//!
-//! An EGL texture aliases each D3D11 allocation for the producer blit. The
-//! same allocation is opened once by DX12. The host snapshots the pixels and
-//! restores COMMON in one submission before giving the producer its slot back.
-
 mod blit;
 mod fence;
 #[cfg(test)]
@@ -133,7 +121,6 @@ impl Pool {
                 "ANGLE frame extent exceeds DX12 device limits",
             ));
         }
-        // SAFETY: clone native interfaces before releasing the guards.
         let (d3d12, native_queue) = unsafe {
             let device = host.device.as_hal::<wgpu_hal::api::Dx12>().ok_or(
                 InteropError::BackendMismatch {
@@ -150,7 +137,6 @@ impl Pool {
             (device.raw_device().clone(), queue.as_raw().clone())
         };
         let mut queue_device: Option<ID3D12Device> = None;
-        // SAFETY: pass a writable COM output slot and borrow the live queue.
         unsafe { native_queue.GetDevice(&mut queue_device) }
             .map_err(|err| InteropError::Dx12(format!("query host DX12 queue device: {err}")))?;
         if queue_device.as_ref() != Some(&d3d12) {
@@ -158,7 +144,6 @@ impl Pool {
                 "host DX12 queue belongs to a different device",
             ));
         }
-        // SAFETY: all DXGI queries borrow live references on this thread.
         let angle_adapter = unsafe {
             d3d11
                 .cast::<IDXGIDevice>()
@@ -167,7 +152,6 @@ impl Pool {
         }
         .map_err(|err| InteropError::Dx12(format!("query ANGLE adapter LUID: {err}")))?;
         let angle_luid = angle_adapter.AdapterLuid;
-        // SAFETY: d3d12 holds a COM reference to the host's native device.
         let host_luid = unsafe { d3d12.GetAdapterLuid() };
         if angle_luid.HighPart != host_luid.HighPart || angle_luid.LowPart != host_luid.LowPart {
             return Err(InteropError::Dx12(format!(
@@ -188,8 +172,6 @@ impl Pool {
     }
 }
 
-/// An internal lease on the exact staging allocation. Public textures are
-/// host snapshots; they never retain an alias to a reusable slot.
 pub(super) struct AngleFrame {
     slot: Rc<Slot>,
     produced: u64,
@@ -217,10 +199,7 @@ impl AngleFrame {
 impl Drop for AngleFrame {
     fn drop(&mut self) {
         if self.armed {
-            // The host may have enqueued a wait or a partial read. Never let
-            // a failed handoff reuse the source, even if the queue recovers.
             self.slot.retired.set(true);
-            // Try to establish a retirement point after any partial read.
             let _ = self.slot.fence.signal_consumer(self.consumed);
         }
     }
@@ -239,7 +218,6 @@ pub(super) fn import_current_frame(
     let Some(slot) = cache.slot(surfman_device, size, host)? else {
         return Ok(None);
     };
-    // Faults during the producer blit or fence handoff quarantine the slot.
     slot.retired.set(true);
     let (produced, consumed) = slot.fence.begin_producer()?;
     #[cfg(test)]
@@ -270,9 +248,6 @@ pub(super) fn import_current_frame(
     }))
 }
 
-/// Slow, one-shot raw export for consumers without a producer release
-/// protocol. The external consumer can outlive the descriptor, so this
-/// allocation is never recycled.
 pub(super) fn export_current_frame(
     surfman_device: &surfman::Device,
     surfman_context: &mut surfman::Context,
@@ -306,24 +281,18 @@ pub(super) fn export_current_frame(
     ))
 }
 
-/// Pull the underlying ANGLE D3D11 device pointer out of a surfman device and
-/// wrap it as a `windows-rs` interface.
 fn angle_d3d11_device(surfman_device: &surfman::Device) -> Option<ID3D11Device> {
     let native_device = surfman_device.native_device();
     if native_device.d3d11_device.is_null() {
         return None;
     }
-    // SAFETY: surfman returns an owned AddRef on this exact COM interface.
     Some(unsafe { ID3D11Device::from_raw(native_device.d3d11_device.cast()) })
 }
 
-/// Allocate an `R8G8B8A8_UNORM` D3D11 texture on the ANGLE D3D11 device with the
-/// `SHARED | SHARED_NTHANDLE` misc flags so it can be exported across devices.
 fn create_d3d11_shared_texture(
     d3d11_device: &ID3D11Device,
     size: PhysicalSize<u32>,
 ) -> Result<ID3D11Texture2D, InteropError> {
-    // SAFETY: the initialized descriptor and writable output live for the call.
     unsafe {
         let mut d3d11_shared: Option<ID3D11Texture2D> = None;
         d3d11_device
@@ -354,11 +323,7 @@ fn create_d3d11_shared_texture(
     }
 }
 
-/// Export an owned NT handle; Windows keeps the backing allocation alive
-/// until the last shared handle and resource reference are closed.
 fn export_nt_handle(texture: &ID3D11Texture2D) -> Result<OwnedHandle, InteropError> {
-    // SAFETY: both DXGI interfaces are live and CreateSharedHandle returns
-    // one owned handle, immediately transferred into OwnedHandle.
     unsafe {
         let dxgi_resource = texture
             .cast::<IDXGIResource1>()
@@ -380,7 +345,6 @@ fn create_slot(pool: &Pool, _cache: &AngleDx12SharedCache) -> Result<Slot, Inter
     });
     let handle = export_nt_handle(&d3d11_texture)?;
     let mut resource: Option<ID3D12Resource> = None;
-    // SAFETY: this live handle names the texture above, on the same adapter.
     unsafe {
         pool.d3d12
             .OpenSharedHandle(HANDLE(handle.as_raw_handle()), &mut resource)
@@ -394,7 +358,6 @@ fn create_slot(pool: &Pool, _cache: &AngleDx12SharedCache) -> Result<Slot, Inter
     let resource = resource.ok_or(InteropError::InvalidFrame(
         "ANGLE returned no DX12 shared texture",
     ))?;
-    // SAFETY: the successful open returned a live DX12 resource.
     let desc = unsafe { resource.GetDesc() };
     if desc.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D
         || desc.Width != u64::from(size.width)
@@ -421,9 +384,6 @@ fn create_slot(pool: &Pool, _cache: &AngleDx12SharedCache) -> Result<Slot, Inter
         height: size.height,
         depth_or_array_layers: 1,
     };
-    // SAFETY: the opened descriptor matches. Each producer write defines the
-    // whole texture before its first or subsequent host read. Cross-API
-    // ownership starts and ends in COMMON (wgpu PRESENT).
     let texture = unsafe {
         let hal_texture = wgpu_hal::dx12::Device::texture_from_raw(
             resource,

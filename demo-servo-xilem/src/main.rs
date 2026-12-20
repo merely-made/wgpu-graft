@@ -1,26 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in a Xilem app with input forwarding.
-//!
-//! The Servo viewport is an [`external_surface`] widget, which Masonry paints
-//! as an external layer: it records only the widget's bounds. The demo's
-//! vendored `masonry_winit` copies a registered texture into that rectangle
-//! each redraw, before presenting. On the GPU path that texture is Servo's
-//! frame, imported by grafting onto Masonry's own wgpu device; no pixels reach
-//! the CPU. If the import cannot be set up, the demo reads frames back and
-//! uploads them into the same texture slot instead.
-//!
-//! The Xilem UI provides a URL bar and a Go button above the viewport. Mouse,
-//! scroll, and keyboard events in the viewport are forwarded to Servo.
-//!
-//! Usage:
-//!   cargo run -p demo-servo-xilem -- https://example.com
-//!   cargo run -p demo-servo-xilem          # opens built-in fixture page
-
 mod external_surface;
 mod keyutils;
 
@@ -53,16 +30,10 @@ use xilem::core::fork;
 use xilem::view::{FlexExt, flex_col, flex_row, label, task_raw, text_button, text_input};
 use xilem::{EventLoop, WidgetView, WindowOptions, Xilem};
 
-// ── App state ────────────────────────────────────────────────────────────────
-
 struct AppState {
-    /// The URL currently shown in the navigation bar input.
     nav_input: String,
-    /// The status line, updated from the frame loop.
     status: String,
 }
-
-// ── View logic ────────────────────────────────────────────────────────────────
 
 fn app_logic(
     state: &mut AppState,
@@ -87,8 +58,6 @@ fn app_logic(
         }),
     ));
 
-    // `task_raw` must take `Fn`, not `FnOnce`. Since watch::Receiver: Clone,
-    // we clone it inside the closure body.
     fork(
         flex_col((
             nav_bar,
@@ -114,13 +83,8 @@ fn app_logic(
     )
 }
 
-// ── Servo ─────────────────────────────────────────────────────────────────────
-
-/// How Servo's frames reach the external layer.
 enum Pipeline {
-    /// Imported by grafting onto Masonry's device, texture handed over as is.
     Gpu(ServoWgpuInteropAdapter),
-    /// Read back to the CPU and uploaded into a texture on Masonry's device.
     Cpu(Rc<CapturingRenderingContext>),
 }
 
@@ -187,13 +151,9 @@ impl ServoState {
         })
     }
 
-    /// Present Servo's painted frame and return it as a texture on Masonry's
-    /// device, if a new one arrived.
     fn take_frame(&mut self) -> Option<wgpu::Texture> {
         match &self.pipeline {
             Pipeline::Gpu(interop) => {
-                // The importing context imports inside present(), before the
-                // GL swap chain flips.
                 interop.rendering_context().present();
                 let imported = interop.take_imported_texture()?;
                 self.status.set_frame(
@@ -238,8 +198,6 @@ impl ServoState {
         }
     }
 
-    /// Follow the external layer's size. `webview.resize` drives the Servo
-    /// side (see the winit demo).
     fn resize(&mut self, size: PhysicalSize<u32>) {
         if size != self.viewport {
             self.viewport = size;
@@ -251,7 +209,6 @@ impl ServoState {
     }
 }
 
-/// A no-op Servo event loop waker: in Poll mode we don't need explicit waking.
 #[derive(Clone)]
 struct NoopWaker;
 
@@ -281,33 +238,21 @@ impl WebViewDelegate for DemoDelegate {
     }
 }
 
-// ── ApplicationHandler ────────────────────────────────────────────────────────
-
 struct ServoXilemApp {
     masonry_state: MasonryState,
     app_driver: Box<dyn AppDriver>,
     servo_state: Option<ServoState>,
-    /// Sends the status line to the Xilem task_raw view.
     status_tx: watch::Sender<String>,
-    /// Navigation requests from the Xilem UI.
     nav_request: Arc<Mutex<Option<String>>>,
-    /// URL to load on start.
     initial_url: Url,
-    /// Servo failed to start; don't retry every frame.
     servo_failed: bool,
 
-    // ── Input tracking ───────────────────────────────────────────────────
-    /// Last known cursor position in physical window coordinates.
     cursor_position: PhysicalPosition<f64>,
-    /// Current keyboard modifier state (Ctrl, Shift, Alt, Super).
     modifiers: ModifiersState,
-    /// Whether the cursor is currently inside the Servo viewport.
     cursor_in_viewport: bool,
 }
 
 impl ServoXilemApp {
-    /// The cursor as a Servo [`DevicePoint`] if it is inside the viewport
-    /// (the external layer's rectangle).
     fn viewport_point(&self) -> Option<DevicePoint> {
         let [x, y, width, height] = self.masonry_state.external_rect()?;
         let px = self.cursor_position.x - f64::from(x);
@@ -316,7 +261,6 @@ impl ServoXilemApp {
             .then(|| DevicePoint::new(px as f32, py as f32))
     }
 
-    /// Start Servo once Masonry has a device and has laid out the viewport.
     fn ensure_servo(&mut self) {
         if self.servo_state.is_some() || self.servo_failed {
             return;
@@ -360,10 +304,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
         window_id: winit::window::WindowId,
         event: WindowEvent,
     ) {
-        // ── Forward relevant events to Servo ─────────────────────────────
-        //
-        // Masonry still receives every event for its own UI (nav bar, etc.);
-        // the viewport widget doesn't consume pointer events.
 
         if let WindowEvent::ModifiersChanged(mods) = &event {
             self.modifiers = mods.state();
@@ -371,7 +311,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
 
         if let Some(ss) = &self.servo_state {
             match &event {
-                // ── Cursor tracking ──────────────────────────────────────
                 WindowEvent::CursorMoved { position, .. } => {
                     self.cursor_position = *position;
                     let was_in = self.cursor_in_viewport;
@@ -398,7 +337,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
                     }
                 },
 
-                // ── Mouse buttons ────────────────────────────────────────
                 WindowEvent::MouseInput { state, button, .. } => {
                     if let Some(pt) = self.viewport_point() {
                         let action = match state {
@@ -419,7 +357,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
                     }
                 },
 
-                // ── Scroll wheel ─────────────────────────────────────────
                 WindowEvent::MouseWheel { delta, .. } => {
                     if let Some(pt) = self.viewport_point() {
                         let (dx, dy, mode) = match delta {
@@ -442,9 +379,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
                     }
                 },
 
-                // Keyboard events are forwarded regardless of cursor position.
-                // In a production app you would track focus (e.g. only forward
-                // when the viewport is focused, not the URL bar).
                 WindowEvent::KeyboardInput {
                     event: key_event, ..
                 } => {
@@ -458,7 +392,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
             }
         }
 
-        // ── Always forward to Masonry for its own UI ─────────────────────
         self.masonry_state
             .handle_window_event(event_loop, window_id, event, &mut *self.app_driver);
     }
@@ -483,9 +416,7 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
         self.ensure_servo();
 
         if let Some(ss) = &mut self.servo_state {
-            // Handle any pending navigation from the URL bar.
             if let Some(raw_url) = self.nav_request.lock().unwrap().take() {
-                // Auto-prefix https:// when no scheme is provided.
                 let url =
                     Url::parse(&raw_url).or_else(|_| Url::parse(&format!("https://{raw_url}")));
                 match url {
@@ -530,8 +461,6 @@ impl ApplicationHandler<MasonryUserEvent> for ServoXilemApp {
     }
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-
 fn main() -> Result<(), EventLoopError> {
     aws_lc_rs::default_provider()
         .install_default()
@@ -540,17 +469,12 @@ fn main() -> Result<(), EventLoopError> {
     let initial_url = demo_support::resolve_initial_url(env!("CARGO_MANIFEST_DIR"))
         .expect("failed to resolve initial URL");
 
-    // Masonry picks its wgpu backends from WGPU_BACKEND. On Windows the import
-    // opens ANGLE's shared texture on a DX12 device, so force DX12 there.
-    // SAFETY: set before any wgpu or thread initialisation.
     #[cfg(target_os = "windows")]
     unsafe {
         std::env::set_var("WGPU_BACKEND", "dx12");
     }
 
-    // Watch channel: about_to_wait sends the status line; task_raw forwards it.
     let (status_tx, status_rx) = watch::channel(String::from("Servo loading…"));
-    // Shared slot: UI writes a URL here on "Go" click; about_to_wait reads it.
     let nav_request: Arc<Mutex<Option<String>>> = Default::default();
 
     let app_state = AppState {

@@ -1,17 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Minimal demo: raw GL rendering imported into a wgpu host.
-//!
-//! This demonstrates using `grafting` without surfman.
-//! A GL context renders a spinning triangle to an offscreen FBO, which is
-//! imported into a wgpu texture and presented in a winit window.
-//!
-//! Requires a Vulkan-capable GPU (the import path uses Vulkan external memory).
-
 use std::borrow::Cow;
 use std::ffi::CString;
 use std::num::NonZeroU32;
@@ -47,7 +33,6 @@ struct App {
 
 struct AppState {
     window: Arc<Window>,
-    // GL side
     gl: Arc<glow::Context>,
     _gl_context: PossiblyCurrentContext,
     _gl_surface: glutin::surface::Surface<WindowSurface>,
@@ -55,7 +40,6 @@ struct AppState {
     gl_color_tex: glow::NativeTexture,
     gl_program: glow::NativeProgram,
     gl_vao: glow::NativeVertexArray,
-    // wgpu side
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -65,7 +49,6 @@ struct AppState {
     blit_pipeline: wgpu::RenderPipeline,
     blit_bind_group_layout: wgpu::BindGroupLayout,
     blit_sampler: wgpu::Sampler,
-    // state
     frame_count: u64,
     fb_size: PhysicalSize<u32>,
 }
@@ -127,7 +110,6 @@ impl AppState {
         let fb_size = window.inner_size();
         let rwh = window.window_handle()?.as_raw();
 
-        // --- Create GL context via glutin ---
         let display_builder = glutin_winit::DisplayBuilder::new();
         let template = ConfigTemplateBuilder::new().with_alpha_size(8);
         let (_, gl_config) = display_builder
@@ -181,7 +163,6 @@ impl AppState {
             unsafe { gl.get_parameter_string(glow::VERSION) },
         );
 
-        // --- Create offscreen FBO for GL rendering ---
         let (gl_color_tex, gl_fbo) = unsafe {
             let tex = gl.create_texture().unwrap();
             gl.bind_texture(glow::TEXTURE_2D, Some(tex));
@@ -214,7 +195,6 @@ impl AppState {
             (tex, fbo)
         };
 
-        // --- Simple GL triangle program ---
         let (gl_program, gl_vao) = unsafe {
             let vs = gl.create_shader(glow::VERTEX_SHADER).unwrap();
             gl.shader_source(
@@ -267,7 +247,6 @@ impl AppState {
             (program, vao)
         };
 
-        // --- Create wgpu device with Vulkan backend ---
         let wgpu_instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::VULKAN,
             flags: wgpu::InstanceFlags::default(),
@@ -321,7 +300,6 @@ impl AppState {
         };
         wgpu_surface.configure(&device, &surface_config);
 
-        // --- Blit pipeline (fullscreen triangle sampling imported texture) ---
         let blit_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("blit-layout"),
@@ -399,15 +377,12 @@ impl AppState {
             cache: None,
         });
 
-        // --- Interop setup ---
         let host = HostWgpuContext::new(device.clone(), queue.clone());
         let capabilities = host.capabilities();
         println!("interop capabilities: {capabilities:?}");
         let importer = WgpuTextureImporter::new(host);
 
         let fbo_id = gl_fbo.0.get();
-        // SAFETY: `gl_context` is current on this thread whenever the demo draws,
-        // and the loader is this display's own.
         let producer = unsafe {
             RawGlFrameProducer::new(
                 gl.clone(),
@@ -477,7 +452,6 @@ impl AppState {
         self.frame_count += 1;
         let angle = self.frame_count as f32 * 0.02;
 
-        // GL: render spinning triangle to offscreen FBO
         unsafe {
             self.gl
                 .bind_framebuffer(glow::FRAMEBUFFER, Some(self.gl_fbo));
@@ -495,13 +469,11 @@ impl AppState {
             self.gl.flush();
         }
 
-        // Import GL FBO into wgpu texture
         let frame = self.producer.acquire_frame()?;
         let imported = self
             .importer
             .import_frame(frame, &ImportOptions::default())?;
 
-        // wgpu: present imported texture
         let surface_tex = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(tex)
             | wgpu::CurrentSurfaceTexture::Suboptimal(tex) => tex,

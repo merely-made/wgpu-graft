@@ -1,10 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Exportable Vulkan DMA-BUF storage and final-use tracking (Linux, wgpu 30).
-//!
-//! A host transports owned descriptors, waits for `poll_ready`, and returns a
-//! release acknowledgement only after `VulkanRelease::poll_released`. Both
-//! endpoints use GENERAL layout and FOREIGN queue ownership at the boundary.
-//! CPU messages order completed GPU submissions; they do not replace barriers.
 use super::vulkan_dmabuf::{VulkanDmaBufImport, VulkanDmaBufPlane, VulkanDmaBufQueueOwnership};
 use crate::{HostWgpuContext, InteropError, wgpu};
 use ash::vk;
@@ -39,7 +32,6 @@ impl Storage {
 }
 impl Drop for Storage {
     fn drop(&mut self) {
-        // SAFETY: each in-flight command retains storage through its queue callback; freed once.
         unsafe {
             self.device.destroy_image(self.image, None);
             self.device.free_memory(self.memory, None);
@@ -88,7 +80,6 @@ fn raw_submit(
     record: impl FnOnce(&ash::Device, vk::CommandBuffer, u32),
 ) -> Result<Arc<AtomicBool>, InteropError> {
     let mut encoder = host.device.create_command_encoder(&Default::default());
-    // SAFETY: HAL borrows last only while `record` writes; `storage` lives until completion.
     unsafe {
         let hal = host
             .device
@@ -121,9 +112,6 @@ fn poll(host: &HostWgpuContext, flag: &Arc<AtomicBool>) -> Result<bool, InteropE
     Ok(flag.load(Ordering::Acquire))
 }
 
-/// Single-plane linear RGBA8 storage. Allocation fails explicitly if the
-/// physical adapter cannot export AND import the negotiated DRM modifier.
-/// The backing may be reused only after an actual consumer release witness.
 pub struct SharedVulkanSurface {
     host: HostWgpuContext,
     storage: Arc<Storage>,
@@ -143,7 +131,6 @@ impl SharedVulkanSurface {
         {
             return Err(InteropError::InvalidFrame("invalid Vulkan surface extent"));
         }
-        // SAFETY: made on the HAL device; failures destroy what exists, success hands off to `Storage`.
         unsafe {
             let hal = host
                 .device
@@ -159,8 +146,6 @@ impl SharedVulkanSurface {
                     ));
                 }
             }
-            // A fixed explicit LINEAR modifier keeps the wire contract narrow.
-            // Query exact format/usage/handle support instead of guessing it.
             let mut modifier = vk::PhysicalDeviceImageDrmFormatModifierInfoEXT::default()
                 .drm_format_modifier(0)
                 .sharing_mode(vk::SharingMode::EXCLUSIVE);
@@ -273,12 +258,6 @@ impl SharedVulkanSurface {
     pub fn offset(&self) -> u64 {
         self.offset
     }
-    /// Copy an ordinary local RGBA8 texture into export storage, then release
-    /// that storage to FOREIGN/GENERAL. No wait occurs here.
-    ///
-    /// # Safety
-    /// `source` must belong to this surface's host device. All GPU use of it
-    /// must be submitted through that host queue.
     pub unsafe fn copy_from(&mut self, source: &wgpu::Texture) -> Result<(), InteropError> {
         if self.in_flight {
             return Err(InteropError::InvalidFrame("export surface is still leased"));
@@ -295,7 +274,6 @@ impl SharedVulkanSurface {
             ));
         }
         transition(&self.host, source, wgpu::TextureUses::COPY_SRC)?;
-        // SAFETY: only reads the raw VkImage, which `source` keeps alive through the submission.
         let source_image = unsafe {
             source
                 .as_hal::<wgpu::wgc::api::Vulkan>()
@@ -308,10 +286,7 @@ impl SharedVulkanSurface {
         let done = raw_submit(
             &self.host,
             self.storage.clone(),
-            // SAFETY: records into raw_submit's encoder; `source`/`storage` keep the images alive.
             |device, command, family| unsafe {
-                // Keep ownership transfers layout-neutral. Both endpoints
-                // match GENERAL->GENERAL; local transitions happen separately.
                 if initialized {
                     let acquire = vk::ImageMemoryBarrier::default()
                         .old_layout(vk::ImageLayout::GENERAL)
@@ -422,12 +397,10 @@ impl SharedVulkanSurface {
             None => Ok(false),
         }
     }
-    /// Export a fresh owned descriptor only after GPU release has completed.
     pub fn export_fd(&self) -> Result<OwnedFd, InteropError> {
         if !self.in_flight || !self.poll_ready()? {
             return Err(InteropError::InvalidFrame("export surface is not ready"));
         }
-        // SAFETY: the last release completed (checked above); the new fd moves into an `OwnedFd`.
         unsafe {
             let hal = self
                 .host
@@ -448,12 +421,6 @@ impl SharedVulkanSurface {
             Ok(OwnedFd::from_raw_fd(fd))
         }
     }
-    /// Permit reuse after the host validates the current lease acknowledgement.
-    ///
-    /// # Safety
-    /// Every importer must have completed its FOREIGN/GENERAL release and
-    /// destroyed every texture/view reference before this is called. Peer death
-    /// or an unvalidated/stale acknowledgement is not such a witness.
     pub unsafe fn acknowledge_release(&mut self) -> Result<(), InteropError> {
         if !self.in_flight || !self.poll_ready()? {
             return Err(InteropError::InvalidFrame("surface has no ready lease"));
@@ -464,9 +431,6 @@ impl SharedVulkanSurface {
     }
 }
 
-/// Consumer final-use tracker. Retained views block FOREIGN release even
-/// after the queue is idle. Release discards the consumed pixels only after
-/// every alias is destroyed; the producer always overwrites the full image.
 pub struct VulkanRelease {
     host: HostWgpuContext,
     storage: Arc<Storage>,
@@ -487,8 +451,6 @@ impl VulkanRelease {
         self.sealed = Some(flag);
         Ok(())
     }
-    /// Nonblocking. Once final references are gone, schedule a real ownership
-    /// release and acknowledge only after that submission completes.
     pub fn poll_released(&mut self) -> Result<bool, InteropError> {
         self.host
             .device
@@ -509,11 +471,7 @@ impl VulkanRelease {
         self.released = Some(raw_submit(
             &self.host,
             self.storage.clone(),
-            // SAFETY: records into raw_submit's encoder; `storage` keeps the image alive until done.
             |device, command, family| unsafe {
-                // Every consumer alias is gone. Discard consumed pixels
-                // instead of assuming wgpu's final tracked image layout.
-                // The producer always overwrites the whole image on reuse.
                 let discard = vk::ImageMemoryBarrier::default()
                     .old_layout(vk::ImageLayout::UNDEFINED)
                     .new_layout(vk::ImageLayout::GENERAL)
@@ -554,8 +512,6 @@ impl VulkanRelease {
         Ok(false)
     }
 }
-/// Import an owned linear RGBA8 DMA-BUF from a completed Graft Vulkan export.
-/// The host must transport actual descriptors and a validated completion witness.
 pub fn import_surface(
     fd: OwnedFd,
     size: crate::FrameSize,

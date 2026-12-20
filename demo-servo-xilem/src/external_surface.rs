@@ -1,14 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! A widget that takes the space it is given and paints as a Masonry external
-//! layer. Masonry records only its bounds; the vendored `masonry_winit` copies
-//! the registered texture (Servo's frame) into that rectangle each redraw.
-//! It repaints every frame, which also drives the window's redraws.
-
 use masonry::accesskit::{Node, Role};
 use masonry::core::{
     AccessCtx, ChildrenIds, LayoutCtx, MeasureCtx, NoAction, PaintCtx, PaintLayerMode,
@@ -21,7 +10,6 @@ use tracing::{Span, trace_span};
 use xilem::core::{MessageCtx, MessageResult, Mut, View, ViewMarker};
 use xilem::{Pod, ViewCtx};
 
-/// The Masonry widget.
 pub struct ExternalSurface;
 
 impl Widget for ExternalSurface {
@@ -29,9 +17,6 @@ impl Widget for ExternalSurface {
 
     fn register_children(&mut self, _ctx: &mut RegisterCtx<'_>) {}
 
-    // Masonry resets a widget's layer mode at the start of every paint pass
-    // and keeps an unrepainted widget out of the next plan, so the surface
-    // repaints every frame. The page behind it is live content anyway.
     fn update(&mut self, ctx: &mut UpdateCtx<'_>, _props: &mut PropertiesMut<'_>, event: &Update) {
         if matches!(event, Update::WidgetAdded) {
             ctx.request_anim_frame();
@@ -96,7 +81,6 @@ impl Widget for ExternalSurface {
     }
 }
 
-/// The Xilem view for [`ExternalSurface`].
 pub fn external_surface() -> ExternalSurfaceView {
     ExternalSurfaceView
 }

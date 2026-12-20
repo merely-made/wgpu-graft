@@ -1,26 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in a [Bevy] app, zero-copy.
-//!
-//! Bevy's render world runs on a separate thread, and Servo's surfman/GL context
-//! is `!Send`, so they can't share the import in-process. Instead this uses the
-//! shared-handle seam (the same reason the iced demo needs it):
-//!
-//! - Servo lives in the **main world** as a `NonSend` resource. A main-world
-//!   system paints it and exports a cloneable D3D12 shared-resource token.
-//! - An `ExtractSchedule` system carries the token into the **render world**.
-//! - A render-world system (after `PrepareAssets`, before `Queue`) opens the
-//!   resource on Bevy's `RenderDevice` and injects a `GpuImage` into
-//!   `RenderAssets<GpuImage>` for a fullscreen `Sprite`'s `Handle<Image>`.
-//!
-//! surfman/ANGLE is LUID-anchored to a throwaway HighPerformance-DX12 device and
-//! Bevy is forced to DX12 + HighPerformance, so both land on the same GPU.
-//! Windows + DX12 only.
-
 #![allow(clippy::type_complexity)]
 
 use bevy::asset::RenderAssetUsages;
@@ -43,9 +20,6 @@ use winit::dpi::PhysicalSize;
 const DEFAULT_WIDTH: u32 = demo_support::WINDOW_WIDTH as u32;
 const DEFAULT_HEIGHT: u32 = demo_support::WINDOW_HEIGHT as u32;
 
-// ── Servo side (main world, !Send) ───────────────────────────────────────────
-
-/// Non-`Send` Servo state, held as a `NonSend` resource on the main thread.
 struct ServoState {
     servo: Servo,
     webview: WebView,
@@ -53,7 +27,6 @@ struct ServoState {
     size: PhysicalSize<u32>,
 }
 
-/// The latest exported shared-handle frame (main world). `Send`.
 #[derive(Resource, Default, Clone)]
 struct ServoFrame(Option<FrameDesc>);
 
@@ -65,19 +38,14 @@ struct FrameDesc {
     generation: u64,
 }
 
-/// The placeholder image the Servo frame is injected into (main world).
 #[derive(Resource, Clone)]
 struct ServoImage(Handle<Image>);
-
-// ── Render world mirrors (filled by ExtractSchedule) ─────────────────────────
 
 #[derive(Resource, Default, Clone)]
 struct ExtractedFrame(Option<FrameDesc>);
 
 #[derive(Resource, Default, Clone, Copy)]
 struct ExtractedImageId(Option<AssetId<Image>>);
-
-// ── Main ─────────────────────────────────────────────────────────────────────
 
 fn main() {
     aws_lc_rs::default_provider()
@@ -87,9 +55,6 @@ fn main() {
     let initial_url = demo_support::resolve_initial_url(env!("CARGO_MANIFEST_DIR"))
         .expect("failed to resolve initial URL");
 
-    // Anchor surfman/ANGLE to a HighPerformance-DX12 GPU and run Servo on it.
-    // Bevy (forced to DX12 + HighPerformance below) lands on the same GPU, so the
-    // shared handle opened on Bevy's RenderDevice stays single-GPU.
     let servo_state = build_servo(&initial_url);
 
     let mut app = App::new();
@@ -104,7 +69,6 @@ fn main() {
                 ..default()
             })
             .set(RenderPlugin {
-                // Force DX12 + HighPerformance so Bevy's GPU matches surfman's.
                 render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
                     backends: Some(Backends::DX12),
                     power_preference: PowerPreference::HighPerformance,
@@ -122,7 +86,6 @@ fn main() {
             (drive_servo, resize_servo_image, fit_sprite_to_window),
         );
 
-    // Render world: extract the handle, then inject the imported texture.
     let render_app = app.sub_app_mut(RenderApp);
     render_app
         .init_resource::<ExtractedFrame>()
@@ -185,8 +148,6 @@ fn build_servo(initial_url: &Url) -> ServoState {
     }
 }
 
-// ── Startup: camera + fullscreen sprite on a placeholder image ───────────────
-
 fn setup(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -194,10 +155,6 @@ fn setup(
 ) {
     commands.spawn(Camera2d);
 
-    // Bevy owns this texture; the render world COPIES the imported Servo frame
-    // into it each frame (so the sprite's bind group aliases a stable Bevy
-    // texture, not the short-lived shared-handle import). RENDER_WORLD only (no
-    // CPU data); needs COPY_DST for the copy and TEXTURE_BINDING to be sampled.
     let handle = images.add(servo_target_image(DEFAULT_WIDTH, DEFAULT_HEIGHT));
     commands.insert_resource(ServoImage(handle.clone()));
 
@@ -209,14 +166,10 @@ fn setup(
     commands.spawn(Sprite {
         image: handle,
         custom_size: Some(size),
-        // The exported Servo texture is bottom-left origin; flip vertically so
-        // the page displays upright.
         flip_y: true,
         ..default()
     });
 }
-
-// ── Update (main world): drive Servo, export the frame, fit the sprite ───────
 
 fn drive_servo(
     mut servo: NonSendMut<ServoState>,
@@ -254,9 +207,6 @@ fn drive_servo(
     }
 }
 
-/// The Bevy-owned texture the render world copies each Servo frame into.
-/// RENDER_WORLD only (no CPU data); COPY_DST for the copy and TEXTURE_BINDING
-/// to be sampled.
 fn servo_target_image(width: u32, height: u32) -> Image {
     let mut image = Image::new_uninit(
         Extent3d {
@@ -272,10 +222,6 @@ fn servo_target_image(width: u32, height: u32) -> Image {
     image
 }
 
-/// Keep the sprite's image sized to the Servo frame. A new size gets a new
-/// image asset rather than a resized one: Bevy 0.20 recreates the GpuImage
-/// texture for a resized asset but the sprite keeps its cached bind group to
-/// the old texture, so the page never shows.
 fn resize_servo_image(
     frame: Res<ServoFrame>,
     mut servo_image: ResMut<ServoImage>,
@@ -314,8 +260,6 @@ fn fit_sprite_to_window(
     }
 }
 
-// ── Render world: extract + inject ───────────────────────────────────────────
-
 fn extract_servo_frame(
     frame: Extract<Res<ServoFrame>>,
     image: Extract<Option<Res<ServoImage>>>,
@@ -342,8 +286,6 @@ fn inject_servo_image(
         generation: desc.generation,
         producer_sync: SyncMechanism::None,
     };
-    // Bevy's own GpuImage for the sprite. It lags a frame during resize, so only
-    // copy when its size matches the freshly imported frame.
     let Some(gpu_image) = gpu_images.get(id) else {
         return;
     };
@@ -367,9 +309,6 @@ fn inject_servo_image(
             },
         };
 
-    // Copy the imported (short-lived) alias into Bevy's stable owned texture, so
-    // the sprite's cached bind group keeps sampling a texture that stays valid
-    // across frames and resizes.
     let mut encoder =
         device
             .wgpu_device()
@@ -387,8 +326,6 @@ fn inject_servo_image(
     );
     render_queue.submit([encoder.finish()]);
 }
-
-// ── Servo support ────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
 struct NoopWaker;

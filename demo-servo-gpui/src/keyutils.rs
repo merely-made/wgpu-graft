@@ -1,20 +1,10 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-// Maps GPUI keyboard events to Servo's `keyboard_types`-based KeyboardEvent.
-
 use gpui::{KeyDownEvent, KeyUpEvent, Keystroke, Modifiers as GpuiModifiers};
 use servo::{Code, Key, KeyState, KeyboardEvent, Location, Modifiers, NamedKey};
 
-/// Build a Servo [`KeyboardEvent`] from a GPUI key-down event.
 pub fn keyboard_event_from_gpui_down(event: &KeyDownEvent) -> KeyboardEvent {
     make_event(&event.keystroke, KeyState::Down, event.is_held)
 }
 
-/// Build a Servo [`KeyboardEvent`] from a GPUI key-up event.
 pub fn keyboard_event_from_gpui_up(event: &KeyUpEvent) -> KeyboardEvent {
     make_event(&event.keystroke, KeyState::Up, false)
 }
@@ -44,11 +34,7 @@ pub(super) fn convert_modifiers(m: &GpuiModifiers) -> Modifiers {
     out
 }
 
-// ── Logical key mapping ──────────────────────────────────────────────────────
-
 fn logical_key(ks: &Keystroke) -> Key {
-    // When key_char is available and ctrl/alt are not held, use the actual
-    // typed character (e.g. shift+a → "A", a → "a").
     if !ks.modifiers.control && !ks.modifiers.alt {
         if let Some(c) = &ks.key_char {
             if !c.is_empty() {
@@ -57,13 +43,11 @@ fn logical_key(ks: &Keystroke) -> Key {
         }
     }
 
-    // Map named / special keys by the `key` string.
     named_key_from_str(&ks.key)
 }
 
 fn named_key_from_str(key: &str) -> Key {
     Key::Named(match key {
-        // Navigation
         "ArrowDown" | "down" => NamedKey::ArrowDown,
         "ArrowLeft" | "left" => NamedKey::ArrowLeft,
         "ArrowRight" | "right" => NamedKey::ArrowRight,
@@ -73,16 +57,13 @@ fn named_key_from_str(key: &str) -> Key {
         "PageDown" | "pagedown" | "page_down" => NamedKey::PageDown,
         "PageUp" | "pageup" | "page_up" => NamedKey::PageUp,
 
-        // Editing
         "Backspace" | "backspace" => NamedKey::Backspace,
         "Delete" | "delete" => NamedKey::Delete,
         "Enter" | "enter" | "return" => NamedKey::Enter,
         "Escape" | "escape" => NamedKey::Escape,
         "Insert" | "insert" => NamedKey::Insert,
         "Tab" | "tab" => NamedKey::Tab,
-        // "space" / " " handled via key_char path above
 
-        // Modifiers
         "Alt" | "alt" => NamedKey::Alt,
         "AltGraph" | "altgraph" | "alt_graph" => NamedKey::AltGraph,
         "CapsLock" | "caps_lock" => NamedKey::CapsLock,
@@ -95,7 +76,6 @@ fn named_key_from_str(key: &str) -> Key {
         "Shift" | "shift" => NamedKey::Shift,
         "Super" | "super" => NamedKey::Meta,
 
-        // Function keys
         "F1" | "f1" => NamedKey::F1,
         "F2" | "f2" => NamedKey::F2,
         "F3" | "f3" => NamedKey::F3,
@@ -109,7 +89,6 @@ fn named_key_from_str(key: &str) -> Key {
         "F11" | "f11" => NamedKey::F11,
         "F12" | "f12" => NamedKey::F12,
 
-        // Media / browser
         "BrowserBack" | "browser_back" => NamedKey::BrowserBack,
         "BrowserForward" | "browser_forward" => NamedKey::BrowserForward,
         "BrowserRefresh" | "browser_refresh" => NamedKey::BrowserRefresh,
@@ -122,11 +101,8 @@ fn named_key_from_str(key: &str) -> Key {
     })
 }
 
-// ── Physical code mapping ────────────────────────────────────────────────────
-
 fn code_from_key(key: &str) -> Code {
     match key {
-        // Letters
         "a" => Code::KeyA,
         "b" => Code::KeyB,
         "c" => Code::KeyC,
@@ -154,7 +130,6 @@ fn code_from_key(key: &str) -> Code {
         "y" => Code::KeyY,
         "z" => Code::KeyZ,
 
-        // Digits
         "0" => Code::Digit0,
         "1" => Code::Digit1,
         "2" => Code::Digit2,
@@ -166,7 +141,6 @@ fn code_from_key(key: &str) -> Code {
         "8" => Code::Digit8,
         "9" => Code::Digit9,
 
-        // Editing / control
         "backspace" => Code::Backspace,
         "delete" => Code::Delete,
         "enter" | "return" => Code::Enter,
@@ -175,7 +149,6 @@ fn code_from_key(key: &str) -> Code {
         "tab" => Code::Tab,
         "space" | " " => Code::Space,
 
-        // Navigation
         "left" | "ArrowLeft" => Code::ArrowLeft,
         "right" | "ArrowRight" => Code::ArrowRight,
         "up" | "ArrowUp" => Code::ArrowUp,
@@ -185,14 +158,12 @@ fn code_from_key(key: &str) -> Code {
         "pageup" | "page_up" => Code::PageUp,
         "pagedown" | "page_down" => Code::PageDown,
 
-        // Modifiers
         "shift" => Code::ShiftLeft,
         "control" | "ctrl" => Code::ControlLeft,
         "alt" => Code::AltLeft,
         "meta" | "cmd" | "super" | "win" => Code::MetaLeft,
         "caps_lock" => Code::CapsLock,
 
-        // Punctuation
         "`" => Code::Backquote,
         "-" => Code::Minus,
         "=" => Code::Equal,
@@ -205,7 +176,6 @@ fn code_from_key(key: &str) -> Code {
         "." => Code::Period,
         "/" => Code::Slash,
 
-        // Function keys
         "f1" | "F1" => Code::F1,
         "f2" | "F2" => Code::F2,
         "f3" | "F3" => Code::F3,

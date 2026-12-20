@@ -1,22 +1,15 @@
-// Copyright 2026 Mark Alan Boykin
-// SPDX-License-Identifier: MPL-2.0
-
 use std::collections::HashMap;
 
 use servo::{Key, NamedKey};
 
 use super::types::ServoKeyEvent;
 
-/// Project a host key event onto Servo's logical key. A release reuses the
-/// logical key recorded at press, so text composed on press survives.
 pub(super) fn logical_key(event: &ServoKeyEvent, pressed_keys: &mut HashMap<u32, Key>) -> Key {
     if !event.pressed {
         if let Some(key) = pressed_keys.remove(&event.key_code) {
             return key;
         }
     }
-    // Winit can supply an empty string for a non-printable key, or control
-    // text such as carriage return for Enter. Neither is a character key.
     let key = if let Some(text) = event
         .text
         .as_ref()

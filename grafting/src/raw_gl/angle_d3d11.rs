@@ -1,47 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Zero-copy Servo frame import via ANGLE's D3D11 KMT shared texture handle.
-//!
-//! ## How it works
-//!
-//! Servo on Windows uses ANGLE, which implements OpenGL ES on top of D3D11.
-//! Every ANGLE EGL pbuffer surface is backed by a real `ID3D11Texture2D`. ANGLE
-//! exposes its handle through the `EGL_ANGLE_query_surface_pointer` extension:
-//!
-//! ```c
-//! eglQuerySurfacePointerANGLE(display, surface,
-//!     EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE, &share_handle);
-//! ```
-//!
-//! ANGLE creates its D3D11 surface with `D3D11_RESOURCE_MISC_SHARED` (not
-//! `SHARED_NTHANDLE`), so the returned handle is a KMT (legacy kernel-mode)
-//! handle. Vulkan imports KMT handles via
-//! `VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_KMT_BIT` instead of
-//! the NT-handle type used by `wgpu_hal::texture_from_d3d11_shared_handle`.
-//! We implement the import directly against the raw ash Vulkan device.
-//!
-//! ## Preconditions
-//!
-//! - The ANGLE EGL context must be current on the calling thread (surfman's
-//!   `make_context_current` guarantees this before we are called).
-//! - The host wgpu device must use the Vulkan backend.
-//! - The GPU driver must support `VK_KHR_external_memory_win32` (all modern
-//!   NVIDIA, AMD, and Intel Vulkan drivers on Windows 10/11 do).
-//!
-//! ## Synchronization
-//!
-//! ANGLE's D3D11 backend uses `IDXGIKeyedMutex` to synchronize between D3D11
-//! and EGL rendering. After Servo finishes a frame, ANGLE releases the mutex
-//! (key=0). The Vulkan import does not acquire the keyed mutex itself; the
-//! `consumer_sync` field is set to `ImplicitGlFlush` which causes the caller
-//! to issue a `gl::flush()` before sampling the texture. This is sufficient
-//! for the common single-GPU case where D3D11 and Vulkan share the same
-//! device timeline.
-
 use std::ffi::c_void;
 
 use ash::vk;
@@ -51,14 +7,8 @@ use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
 
 use crate::{HostWgpuContext, InteropError};
 
-// ── EGL constants ────────────────────────────────────────────────────────────
-
 const EGL_DRAW: i32 = 0x3059;
-/// `EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE` — attribute passed to
-/// `eglQuerySurfacePointerANGLE` to retrieve the D3D11 KMT shared handle.
 const EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE: i32 = 0x3200;
-
-// ── EGL function types ───────────────────────────────────────────────────────
 
 type FnGetCurrentDisplay = unsafe extern "system" fn() -> *mut c_void;
 type FnGetCurrentSurface = unsafe extern "system" fn(readdraw: i32) -> *mut c_void;
@@ -67,35 +17,15 @@ type FnQuerySurfacePointerANGLE = unsafe extern "system" fn(
     surface: *mut c_void,
     attribute: i32,
     value: *mut *mut c_void,
-) -> u32; // EGLBoolean
+) -> u32;
 
-// ── Internal helpers ─────────────────────────────────────────────────────────
-
-/// Load a function from `libEGL.dll` by name using the Win32 module handle.
-///
-/// `libEGL.dll` is already loaded into the process by mozangle (Servo's ANGLE
-/// build). `GetModuleHandleA` returns the handle without incrementing the
-/// reference count; no `FreeLibrary` is needed.
 unsafe fn get_egl_fn(name: &[u8]) -> Option<*const c_void> {
-    // SAFETY: the module name is a static NUL-terminated ANSI literal.
     let module = unsafe { GetModuleHandleA(windows::core::PCSTR(b"libEGL.dll\0".as_ptr())).ok()? };
-    // SAFETY: `module` is a loaded module handle and this function's contract requires
-    // `name` to be NUL-terminated.
     unsafe {
         GetProcAddress(module, windows::core::PCSTR(name.as_ptr())).map(|f| f as *const c_void)
     }
 }
 
-/// Import a D3D11 texture into Vulkan using the KMT (legacy) handle type.
-///
-/// ANGLE surfaces use `D3D11_RESOURCE_MISC_SHARED` (not `SHARED_NTHANDLE`),
-/// so `EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE` returns a KMT handle. We must
-/// use `VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_KMT_BIT` to import it.
-///
-/// # Safety
-///
-/// - `share_handle` must be a valid KMT shared handle from ANGLE's EGL pbuffer.
-/// - `hal_device` must be the Vulkan HAL device backing the calling wgpu device.
 unsafe fn import_kmt_texture(
     hal_device: &wgpu_hal::vulkan::Device,
     share_handle: HANDLE,
@@ -105,7 +35,6 @@ unsafe fn import_kmt_texture(
     let raw_physical = hal_device.raw_physical_device();
     let raw_instance = hal_device.shared_instance().raw_instance();
 
-    // 1. Create VkImage with D3D11_TEXTURE_KMT external handle type.
     let mut ext_mem_info = vk::ExternalMemoryImageCreateInfo::default()
         .handle_types(vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE_KMT);
 
@@ -126,16 +55,11 @@ unsafe fn import_kmt_texture(
         .initial_layout(vk::ImageLayout::UNDEFINED)
         .push_next(&mut ext_mem_info);
 
-    // SAFETY: `image_info` and its pushed-next chain are locals that outlive the call.
     let vk_image = unsafe { raw_device.create_image(&image_info, None) }
         .map_err(|e| format!("vkCreateImage failed: {e:?}"))?;
 
-    // 2. Memory requirements.
-    // SAFETY: `vk_image` was just created on `raw_device`.
     let mem_req = unsafe { raw_device.get_image_memory_requirements(vk_image) };
 
-    // 3. Find a DEVICE_LOCAL memory type compatible with this image.
-    // SAFETY: `raw_physical` is the physical device `hal_device` was opened from.
     let mem_props = unsafe { raw_instance.get_physical_device_memory_properties(raw_physical) };
 
     let mem_type_index = (0..mem_props.memory_type_count as usize)
@@ -148,14 +72,10 @@ unsafe fn import_kmt_texture(
         })
         .ok_or_else(|| "no DEVICE_LOCAL memory type found for KMT import".to_string())?;
 
-    // 4. Allocate VkDeviceMemory importing the KMT handle.
-    //    Chain: MemoryAllocateInfo → ImportMemoryWin32HandleInfoKHR → MemoryDedicatedAllocateInfo
     let mut dedicated = vk::MemoryDedicatedAllocateInfo::default().image(vk_image);
     let mut import_info = vk::ImportMemoryWin32HandleInfoKHR::default()
         .handle_type(vk::ExternalMemoryHandleTypeFlags::D3D11_TEXTURE_KMT)
         .handle(share_handle.0 as _);
-    // ash does not yet implement push_next for ImportMemoryWin32HandleInfoKHR
-    // chaining to MemoryDedicatedAllocateInfo, so we wire p_next manually.
     import_info.p_next = std::ptr::from_mut(&mut dedicated).cast();
 
     let alloc_info = vk::MemoryAllocateInfo::default()
@@ -163,22 +83,14 @@ unsafe fn import_kmt_texture(
         .memory_type_index(mem_type_index as u32)
         .push_next(&mut import_info);
 
-    // SAFETY: the import info chain is a local that outlives the call, and this
-    // function's contract requires `share_handle` to be ANGLE's valid KMT handle.
     let memory = unsafe { raw_device.allocate_memory(&alloc_info, None) }
         .map_err(|e| format!("vkAllocateMemory (KMT import) failed: {e:?}"))?;
 
-    // 5. Bind image to the imported memory.
-    // SAFETY: `memory` was just allocated for `vk_image` and nothing else is bound to it.
     unsafe { raw_device.bind_image_memory(vk_image, memory, 0) }.map_err(|e| {
-        // SAFETY: binding failed, so `memory` is unused and freed exactly once here.
         unsafe { raw_device.free_memory(memory, None) };
         format!("vkBindImageMemory failed: {e:?}")
     })?;
 
-    // 6. Wrap in a wgpu-hal Vulkan texture (wgpu-hal owns the VkDeviceMemory).
-    // SAFETY: `vk_image` is bound to `memory` and matches `desc`; with no drop callback
-    // and Dedicated memory, wgpu-hal owns and frees both.
     Ok(unsafe {
         hal_device.texture_from_raw(
             vk_image,
@@ -189,39 +101,21 @@ unsafe fn import_kmt_texture(
     })
 }
 
-// ── Public API ───────────────────────────────────────────────────────────────
-
-/// Query ANGLE for the D3D11 KMT shared handle backing the current EGL draw
-/// surface.
-///
-/// Returns `None` if the current EGL context is not ANGLE, if the surface is
-/// not a pbuffer, or if `libEGL.dll` is not loaded in the process.
 pub fn query_angle_share_handle() -> Option<HANDLE> {
-    // Load standard EGL entry points from the already-loaded libEGL.dll.
-    // SAFETY: eglGetCurrentDisplay has exactly the `FnGetCurrentDisplay` signature, and
-    // `get_egl_fn` is given a NUL-terminated name.
     let get_display: FnGetCurrentDisplay = unsafe {
         let ptr = get_egl_fn(b"eglGetCurrentDisplay\0")?;
         std::mem::transmute(ptr)
     };
-    // SAFETY: eglGetCurrentSurface has exactly the `FnGetCurrentSurface` signature, and
-    // `get_egl_fn` is given a NUL-terminated name.
     let get_surface: FnGetCurrentSurface = unsafe {
         let ptr = get_egl_fn(b"eglGetCurrentSurface\0")?;
         std::mem::transmute(ptr)
     };
-    // SAFETY: eglQuerySurfacePointerANGLE has exactly the
-    // `FnQuerySurfacePointerANGLE` signature, and `get_egl_fn` is given a
-    // NUL-terminated name.
     let query_ptr: FnQuerySurfacePointerANGLE = unsafe {
         let ptr = get_egl_fn(b"eglQuerySurfacePointerANGLE\0")?;
         std::mem::transmute(ptr)
     };
 
-    // SAFETY: eglGetCurrentDisplay takes no arguments and only reads thread state.
     let display = unsafe { get_display() };
-    // SAFETY: eglGetCurrentSurface takes a valid EGL_DRAW selector and only reads
-    // thread state.
     let surface = unsafe { get_surface(EGL_DRAW) };
 
     if display.is_null() || surface.is_null() {
@@ -229,8 +123,6 @@ pub fn query_angle_share_handle() -> Option<HANDLE> {
     }
 
     let mut raw_handle: *mut c_void = std::ptr::null_mut();
-    // SAFETY: `display` and `surface` are the current non-null EGL objects and
-    // `raw_handle` is a live local out-parameter.
     let ok = unsafe {
         query_ptr(
             display,
@@ -240,7 +132,6 @@ pub fn query_angle_share_handle() -> Option<HANDLE> {
         )
     };
 
-    // EGL_FALSE == 0; also guard against a null/invalid handle value.
     if ok == 0 || raw_handle.is_null() {
         return None;
     }
@@ -248,17 +139,6 @@ pub fn query_angle_share_handle() -> Option<HANDLE> {
     Some(HANDLE(raw_handle))
 }
 
-/// Import the D3D11 texture backing the current ANGLE EGL surface into a
-/// `wgpu::Texture` via `VK_KHR_external_memory_win32` (KMT handle type).
-///
-/// # Errors
-///
-/// Returns [`InteropError::Angle`] if the share handle cannot be obtained.
-///
-/// Returns [`InteropError::BackendMismatch`] if `host` is not using the Vulkan
-/// backend.
-///
-/// Returns [`InteropError::Vulkan`] if the Vulkan import fails.
 pub fn import_angle_d3d11_frame(
     size: PhysicalSize<u32>,
     host: &HostWgpuContext,
@@ -271,8 +151,6 @@ pub fn import_angle_d3d11_frame(
         )
     })?;
 
-    // SAFETY: the HAL device is borrowed only for the KMT import below, which keeps no
-    // reference past this function.
     let hal_device = unsafe { host.device.as_hal::<wgpu::wgc::api::Vulkan>() }.ok_or(
         InteropError::BackendMismatch {
             expected: "Vulkan",
@@ -280,8 +158,6 @@ pub fn import_angle_d3d11_frame(
         },
     )?;
 
-    // ANGLE surfaces use D3D11_RESOURCE_MISC_SHARED (legacy/KMT handle), not
-    // SHARED_NTHANDLE. We must import with D3D11_TEXTURE_KMT handle type.
     let hal_desc = wgpu_hal::TextureDescriptor {
         #[cfg(feature = "wgpu-31")]
         texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
@@ -300,12 +176,9 @@ pub fn import_angle_d3d11_frame(
         memory_flags: wgpu_hal::MemoryFlags::empty(),
     };
 
-    // SAFETY: share_handle is a valid KMT handle from ANGLE's EGL pbuffer;
-    // hal_device is the Vulkan HAL device backing `host.device`.
     let hal_texture = unsafe { import_kmt_texture(&*hal_device, share_handle, &hal_desc) }
         .map_err(|e| InteropError::Vulkan(format!("D3D11 KMT handle import failed: {e}")))?;
 
-    // SAFETY: hal_texture was created from host.device's underlying HAL device.
     let texture = unsafe {
         crate::wgpu_compat::create_texture_from_hal::<wgpu_hal::api::Vulkan>(
                 &host.device,
@@ -327,7 +200,6 @@ pub fn import_angle_d3d11_frame(
                         | wgpu::TextureUsages::RENDER_ATTACHMENT,
                     view_formats: &[],
                 },
-                // The imported Vulkan image was created in UNDEFINED layout.
                 wgpu::TextureUses::UNINITIALIZED,
                 true,
             )

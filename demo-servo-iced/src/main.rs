@@ -1,33 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in an iced (0.15-dev) application, zero-copy.
-//!
-//! Servo renders offscreen via ANGLE/surfman. Each frame the producer exports a
-//! D3D12 **shared NT handle** for the rendered texture; iced's `shader` widget
-//! imports that handle onto iced's *own* wgpu device and samples it directly. No
-//! CPU readback.
-//!
-//! Why the shared-handle path (vs the in-process GL import the winit/egui demos
-//! use): iced owns its wgpu device and only exposes it on the render thread,
-//! inside the `shader` widget's `Primitive` — which must be `Send`. Servo's
-//! surfman/GL context is not `Send` and lives on the main thread, so it cannot
-//! ride along into the primitive. Instead the main thread exports a `Send` NT
-//! resource token (`Dx12SharedResource`) and the primitive builds a fresh
-//! one-shot frame before opening it on iced's device.
-//!
-//! Windows + DX12 only (the shared handle is a D3D12 resource). The iced UI adds
-//! a URL bar above the Servo viewport; input is forwarded so pages stay
-//! interactive.
-//!
-//! Usage:
-//!   cargo run -p demo-servo-iced -- https://example.com
-//!   cargo run -p demo-servo-iced -- servo.org        # auto-prefixes https://
-//!   cargo run -p demo-servo-iced                     # built-in fixture page
-
 mod keyutils;
 
 use std::rc::Rc;
@@ -53,16 +23,10 @@ use servo::{
 use url::Url;
 use winit::dpi::PhysicalSize;
 
-// ── Constants ────────────────────────────────────────────────────────────────
-
-/// Estimated URL-bar height in logical pixels. Used to translate window
-/// coordinates into Servo viewport coordinates and to size the Servo surface.
 const NAV_BAR_HEIGHT: f32 = 50.0;
 
 const DEFAULT_WIDTH: f32 = demo_support::WINDOW_WIDTH as f32;
 const DEFAULT_HEIGHT: f32 = demo_support::WINDOW_HEIGHT as f32;
-
-// ── App state ────────────────────────────────────────────────────────────────
 
 struct AppState {
     servo: Servo,
@@ -70,8 +34,6 @@ struct AppState {
     render_ctx: Rc<ServoWgpuRenderingContext>,
 
     url_input: String,
-    /// The most recent exported shared-handle descriptor (Send-safe), handed to
-    /// the `shader` widget to import on iced's device.
     latest_frame: Option<SharedFrameDesc>,
     status: DemoStatus,
     viewport_size: Size,
@@ -81,8 +43,6 @@ struct AppState {
     modifiers: keyboard::Modifiers,
 }
 
-/// A `Send`-safe description of the current exported frame. Shared RAII
-/// custody keeps the NT handle live while the shader primitive imports it.
 #[derive(Clone, Debug)]
 struct SharedFrameDesc {
     resource: grafting::Dx12SharedResource,
@@ -91,8 +51,6 @@ struct SharedFrameDesc {
     generation: u64,
 }
 
-// ── Messages ─────────────────────────────────────────────────────────────────
-
 #[derive(Debug, Clone)]
 enum Message {
     Tick,
@@ -100,8 +58,6 @@ enum Message {
     Navigate,
     IcedEvent(Event),
 }
-
-// ── Boot ─────────────────────────────────────────────────────────────────────
 
 fn boot() -> (AppState, Task<Message>) {
     let initial_url = demo_support::resolve_initial_url(env!("CARGO_MANIFEST_DIR"))
@@ -141,12 +97,6 @@ fn boot() -> (AppState, Task<Message>) {
     (state, Task::none())
 }
 
-/// Build a Servo rendering context whose surfman/ANGLE GPU matches the GPU iced
-/// will pick. iced selects the **HighPerformance** adapter on **DX12** (we force
-/// the backend in `main`). We create a throwaway HighPerformance-DX12 wgpu device
-/// here purely to read that adapter's LUID and anchor surfman to it via
-/// `new_for_device`; iced then creates its own device on the same physical GPU,
-/// so the shared handle stays single-GPU (cross-GPU sharing garbles → flicker).
 fn create_luid_anchored_context(
     size: PhysicalSize<u32>,
 ) -> Result<ServoWgpuRenderingContext, grafting::InteropError> {
@@ -172,11 +122,8 @@ fn create_luid_anchored_context(
     }))
     .expect("failed to create LUID-anchor device");
 
-    // Anchors surfman to `device`'s GPU; the throwaway device is then dropped.
     ServoWgpuRenderingContext::new_for_device(size, &device)
 }
-
-// ── Update ───────────────────────────────────────────────────────────────────
 
 fn update(state: &mut AppState, message: Message) -> Task<Message> {
     match message {
@@ -357,8 +304,6 @@ fn handle_event(state: &mut AppState, event: Event) {
     }
 }
 
-// ── View ─────────────────────────────────────────────────────────────────────
-
 fn view(state: &AppState) -> Element<'_, Message> {
     let url_bar = text_input("Enter URL...", &state.url_input)
         .on_input(Message::UrlInputChanged)
@@ -379,8 +324,6 @@ fn view(state: &AppState) -> Element<'_, Message> {
     column![url_bar, text(state.status.summary()), content].boxed()
 }
 
-// ── Subscription ─────────────────────────────────────────────────────────────
-
 fn subscription(_state: &AppState) -> Subscription<Message> {
     Subscription::batch([
         iced::time::every(Duration::from_millis(16)).map(|_| Message::Tick),
@@ -398,9 +341,6 @@ fn filter_events(event: Event, _status: event::Status, _window: window::Id) -> O
     }
 }
 
-// ── Shader widget: zero-copy Servo frame ─────────────────────────────────────
-
-/// The `shader::Program` carrying the latest exported frame descriptor.
 #[derive(Debug)]
 struct ServoProgram {
     desc: SharedFrameDesc,
@@ -446,8 +386,6 @@ impl Primitive for ServoPrimitive {
     }
 }
 
-/// Per-`Primitive`-type GPU state: the sampling pipeline plus the imported
-/// shared texture (cached by handle + size; re-imported only on change).
 #[derive(Debug)]
 struct ServoPipeline {
     pipeline: wgpu::RenderPipeline,
@@ -460,7 +398,6 @@ struct ServoPipeline {
 struct CachedImport {
     allocation_key: u64,
     size: (u32, u32),
-    /// Keeps the imported (aliasing) texture alive for the bind group.
     _texture: wgpu::Texture,
     bind_group: wgpu::BindGroup,
 }
@@ -543,9 +480,6 @@ impl Pipeline for ServoPipeline {
 }
 
 impl ServoPipeline {
-    /// Import the shared handle onto iced's device, caching by (handle, size).
-    /// The imported texture aliases the producer's live D3D11 texture, so its
-    /// content updates each frame without re-importing.
     fn ensure_import(
         &mut self,
         device: &wgpu::Device,
@@ -621,12 +555,9 @@ struct VsOut {
 
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
-    // Fullscreen triangle; uv in [0,2], visible region maps to uv in [0,1].
     let uv = vec2<f32>(f32((vid << 1u) & 2u), f32(vid & 2u));
     var out: VsOut;
     out.pos = vec4<f32>(uv * 2.0 - 1.0, 0.0, 1.0);
-    // The imported Servo texture is bottom-left origin; with wgpu's top-left
-    // framebuffer/texture convention this unflipped uv displays it upright.
     out.uv = uv;
     return out;
 }
@@ -640,10 +571,6 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 }
 "#;
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/// Convert an iced Point (logical window coords) to a Servo DevicePoint by
-/// subtracting the nav bar height.
 fn servo_point(position: iced::Point) -> DevicePoint {
     DevicePoint::new(position.x, (position.y - NAV_BAR_HEIGHT).max(0.0))
 }
@@ -658,8 +585,6 @@ fn map_mouse_button(btn: mouse::Button) -> Option<ServoMouseButton> {
         mouse::Button::Other(v) => ServoMouseButton::Other(v),
     })
 }
-
-// ── Servo support ────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
 struct NoopWaker;
@@ -690,13 +615,7 @@ impl WebViewDelegate for DemoDelegate {
     }
 }
 
-// ── Main ─────────────────────────────────────────────────────────────────────
-
 fn main() -> iced::Result {
-    // Force iced onto the DX12 backend so it picks the same physical GPU the
-    // shared handle is created on (the D3D12 OpenSharedHandle import requires
-    // DX12). iced reads `WGPU_BACKEND` via `wgpu::Backends::from_env`.
-    // SAFETY: set before any threads/wgpu init.
     unsafe {
         std::env::set_var("WGPU_BACKEND", "dx12");
     }

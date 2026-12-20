@@ -1,23 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Windows zero-copy path: Servo's frame, exported by grafting as a shared
-//! D3D11 texture, opened on GPUI's own Direct3D 11 device and handed to
-//! bite-gpui's renderer as an imported texture.
-//!
-//! Servo renders through ANGLE on its own D3D11 device, on the same GPU as
-//! GPUI's (matched by adapter LUID). grafting blits each frame into a shared
-//! `R8G8B8A8_UNORM` texture with a bottom-left origin and finishes the GL
-//! work. bite-gpui takes only `B8G8R8A8` textures made on its device, so one
-//! draw on GPUI's device copies the shared texture into a reused BGRA texture,
-//! flipping it upright. The draw runs in a device-context state of its own so
-//! GPUI's bound state is untouched, and an event query waits for it before
-//! ANGLE writes the next frame into the shared texture. No pixels reach the
-//! CPU.
-
 use std::ffi::c_void;
 use std::os::windows::io::AsRawHandle as _;
 use std::rc::Rc;
@@ -41,15 +21,12 @@ use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::core::{BOOL, Interface as _, PCSTR, s};
 use winit::dpi::PhysicalSize;
 
-/// GPUI's Direct3D 11 device, borrowed by the boot frame.
 pub type Host = ID3D11Device;
 
-/// `None` when GPUI's renderer is not the Direct3D one.
 pub fn host(canvas: &mut GpuCanvasContext) -> Option<Host> {
     canvas.try_device::<gpui_windows::DirectXRenderer>()
 }
 
-/// Draws the shared RGBA texture into the BGRA target, flipped upright.
 const SHADER: &str = r"
 Texture2D<float4> source : register(t0);
 
@@ -66,21 +43,17 @@ float4 ps_main(float4 position : SV_Position) : SV_Target {
 }
 ";
 
-/// The shared texture as opened on GPUI's device, keyed by grafting's
-/// allocation so it is reopened only when the producer reallocates it.
 struct Shared {
     key: u64,
     view: ID3D11ShaderResourceView,
 }
 
-/// The BGRA texture GPUI samples, reallocated when the frame size changes.
 struct Target {
     size: PhysicalSize<u32>,
     view: ID3D11RenderTargetView,
     handle: ImportedTextureHandle,
 }
 
-/// Servo's frames, exported by grafting and handed to GPUI each frame.
 pub struct GpuImport {
     render_ctx: Rc<ServoWgpuRenderingContext>,
     device: ID3D11Device,
@@ -137,7 +110,6 @@ fn compile(entry: PCSTR, target: PCSTR) -> Result<Vec<u8>, String> {
 
 impl GpuImport {
     pub fn new(size: PhysicalSize<u32>, device: Host) -> Result<Self, String> {
-        // Render Servo on GPUI's GPU: a shared handle does not cross GPUs.
         let luid = unsafe {
             device
                 .cast::<IDXGIDevice>()
@@ -214,8 +186,6 @@ impl GpuImport {
         self.render_ctx.clone()
     }
 
-    /// Export Servo's painted frame and copy it into GPUI's texture. Returns
-    /// the frame size when a new frame arrived.
     pub fn present(&mut self) -> Result<Option<(u32, u32)>, String> {
         let frame = self
             .render_ctx
@@ -255,8 +225,6 @@ impl GpuImport {
             return Ok(None);
         };
         unsafe {
-            // Swap in this pass's own state so GPUI's bindings are restored
-            // exactly afterwards.
             let mut previous = None;
             self.context1
                 .SwapDeviceContextState(&self.state, Some(&mut previous));
@@ -284,8 +252,6 @@ impl GpuImport {
                 self.context1.SwapDeviceContextState(&previous, None);
             }
 
-            // ANGLE writes the next frame into the same shared texture, so
-            // wait until this draw has read it.
             self.context1.Flush();
             let mut finished = BOOL(0);
             loop {

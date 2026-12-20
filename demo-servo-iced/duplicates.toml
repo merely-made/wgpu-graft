@@ -1,7 +1,3 @@
-# The watch list: duplicated crates outside the convergence set, and each holder of an
-# older copy with its class. Written by `house duplicates` (eidetic, crates/house);
-# the weekly sweep rewrites it and no hook reads it. Eidetic's convergence plan D4.
-
 [[duplicate]]
 crate = "base64"
 copies = ["0.22.1 from crates.io", "0.23.1 from crates.io"]

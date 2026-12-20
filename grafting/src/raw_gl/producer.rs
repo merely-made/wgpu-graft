@@ -1,15 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! A `FrameProducer` for raw GL applications that don't use surfman.
-//!
-//! This allows any application with a GL context and a framebuffer to import
-//! its rendered content into a host wgpu texture through the standard
-//! `FrameProducer` / `WgpuTextureImporter` pipeline.
-
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,40 +10,6 @@ use crate::{
     SyncMechanism, TextureOrigin, UnsupportedReason,
 };
 
-/// A frame producer for raw GL applications (no surfman dependency).
-///
-/// Wraps a GL context and framebuffer ID, producing frames that can be
-/// imported into wgpu textures via [`crate::WgpuTextureImporter`].
-///
-/// # Platform support
-///
-/// - **Linux/Android**: Imports via Vulkan external memory (requires Vulkan host backend)
-/// - **Windows**: Imports via Vulkan external memory with NT handles (requires Vulkan host backend)
-/// - **Apple**: Not supported (use `raw_gl::metal::MetalImporter` with IOSurface instead)
-///
-/// # Example
-///
-/// ```ignore
-/// use std::sync::Arc;
-/// use grafting::raw_gl::producer::RawGlFrameProducer;
-/// use grafting::{WgpuTextureImporter, HostWgpuContext, ImportOptions};
-/// use dpi::PhysicalSize;
-///
-/// let host = HostWgpuContext::new(device, queue);
-/// let importer = WgpuTextureImporter::new(host);
-///
-/// // SAFETY: `gl` stays current on this thread and the loader is real.
-/// let mut producer = unsafe { RawGlFrameProducer::new(
-///     gl,
-///     |name| std::ptr::null(), // replace with eglGetProcAddress or equivalent
-///     7, // your GL FBO id
-///     PhysicalSize::new(1920, 1080),
-/// ) };
-///
-/// let frame = producer.acquire_frame().unwrap();
-/// let imported = importer.import_frame(frame, &ImportOptions::default()).unwrap();
-/// // Use imported.texture in your wgpu render pipeline
-/// ```
 pub struct RawGlFrameProducer {
     gl: Arc<glow::Context>,
     proc_loader: Rc<dyn Fn(&str) -> *const c_void>,
@@ -65,20 +19,6 @@ pub struct RawGlFrameProducer {
 }
 
 impl RawGlFrameProducer {
-    /// Create a new raw GL frame producer.
-    ///
-    /// # Arguments
-    ///
-    /// * `gl` - A glow GL context for the producer's GL state
-    /// * `proc_loader` - Function to load GL extension entry points (e.g. wrapping
-    ///   `eglGetProcAddress`, `wglGetProcAddress`, or equivalent)
-    /// * `source_fbo` - The GL framebuffer object ID to read from (0 for default framebuffer)
-    /// * `size` - Current framebuffer dimensions
-    ///
-    /// # Safety
-    ///
-    /// Whenever this producer acquires a frame, `gl` must be current on that
-    /// thread and `proc_loader` must return valid entry points for it (or null).
     pub unsafe fn new(
         gl: Arc<glow::Context>,
         proc_loader: impl Fn(&str) -> *const c_void + 'static,
@@ -94,12 +34,10 @@ impl RawGlFrameProducer {
         }
     }
 
-    /// Update the source FBO to read from.
     pub fn set_source_fbo(&mut self, fbo: u32) {
         self.source_fbo = fbo;
     }
 
-    /// Update the framebuffer dimensions (e.g. after a resize).
     pub fn set_size(&mut self, size: PhysicalSize<u32>) {
         self.size = size;
     }
@@ -168,8 +106,6 @@ impl RawGlImportImpl {
     fn import_texture(&self, host: &HostWgpuContext) -> Result<wgpu::Texture, InteropError> {
         #[cfg(any(target_os = "linux", target_os = "android"))]
         if host.backend == crate::InteropBackend::Vulkan {
-            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
-            // with a valid loader.
             return unsafe {
                 super::linux::import_gl_framebuffer_vulkan(
                     &self.gl,
@@ -183,8 +119,6 @@ impl RawGlImportImpl {
 
         #[cfg(target_os = "windows")]
         if host.backend == crate::InteropBackend::Vulkan {
-            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
-            // with a valid loader.
             return unsafe {
                 super::windows::import_gl_framebuffer_vulkan_win32(
                     &self.gl,
@@ -198,8 +132,6 @@ impl RawGlImportImpl {
 
         #[cfg(target_os = "windows")]
         if host.backend == crate::InteropBackend::Dx12 {
-            // SAFETY: `RawGlFrameProducer::new`'s contract keeps `gl` current here
-            // with a valid loader.
             return unsafe {
                 super::dx12::import_gl_framebuffer_dx12(
                     &self.gl,

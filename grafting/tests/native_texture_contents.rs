@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 #![cfg(all(any(target_os = "macos", target_os = "windows"), graft_wgpu_30_plus))]
 
 use grafting::{FrameSize, HostWgpuContext, wgpu};
@@ -235,7 +234,6 @@ fn dx12_external_pixels_survive_first_read_and_reuse() {
     let mut surface = SharedDx12Surface::new(&producer, size).unwrap();
     for color in [[25, 70, 13, 180], [220, 40, 200, 255]] {
         let expected = write(&producer, &source, color);
-        // SAFETY: this test owns the producer device and has submitted the only writer.
         unsafe { surface.copy_from(&source) }.unwrap();
         let (resource, fence, value) = surface.export().unwrap();
         let (texture, mut release) = import_surface(
@@ -250,7 +248,6 @@ fn dx12_external_pixels_survive_first_read_and_reuse() {
         release.seal(&texture).unwrap();
         drop(texture);
         support::wait(|| release.poll_released().unwrap());
-        // SAFETY: the only import's exact release witness has completed.
         unsafe { surface.acknowledge_release() }.unwrap();
     }
 }

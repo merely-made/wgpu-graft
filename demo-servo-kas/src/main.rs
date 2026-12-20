@@ -1,21 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in a Kas application, zero-copy.
-//!
-//! Kas's wgpu front end takes a *custom pipe*: application code that gets
-//! Kas's own wgpu device (and queue, on resize) and draws inside Kas's render
-//! pass. Servo is started on that device; each frame grafting imports Servo's
-//! output as a `wgpu::Texture`, and the pipe draws it as a textured quad over
-//! the [`ServoView`] widget's rectangle. No pixels reach the CPU.
-//!
-//! Usage:
-//!   cargo run -p demo-servo-kas -- https://example.com
-//!   cargo run -p demo-servo-kas            # opens built-in fixture page
-
 mod keyutils;
 
 use std::cell::RefCell;
@@ -38,8 +20,6 @@ use servo::{
 use url::Url;
 use wgpu::util::DeviceExt;
 use winit::dpi::PhysicalSize;
-
-// ── Servo, shared by the pipe (rendering) and the widget (input) ─────────────
 
 struct ServoState {
     servo: Servo,
@@ -113,11 +93,6 @@ impl WebViewDelegate for DemoDelegate {
     }
 }
 
-// ── Custom pipe: import and draw ─────────────────────────────────────────────
-
-/// Kas's common vertex uniform (`offset`, `scale`, from pixels to clip space)
-/// at group 0, Servo's frame at group 1. Kas renders into `Bgra8UnormSrgb`,
-/// so the sRGB-encoded page is decoded to linear before it is written.
 const SHADER: &str = r"
 struct VertexCommon { offset: vec2<f32>, scale: vec2<f32> };
 @group(0) @binding(0) var<uniform> vc: VertexCommon;
@@ -250,10 +225,8 @@ struct Pipe {
     sampler: wgpu::Sampler,
 }
 
-/// Per-window state: where the view was drawn this frame and what to draw.
 #[derive(Default)]
 struct PipeWindow {
-    /// The view's pass and rectangle (physical pixels), and the scale factor.
     target: Option<(usize, Rect, f32)>,
     frame: Option<(wgpu::Texture, wgpu::BindGroup)>,
     vertices: Option<wgpu::Buffer>,
@@ -277,8 +250,6 @@ impl CustomPipe for Pipe {
         queue: &wgpu::Queue,
         size: Size,
     ) {
-        // The queue only reaches the pipe here, so Servo starts on the first
-        // resize, at the window size; the view's own size follows next frame.
         let size = PhysicalSize::new(size.0.max(1) as u32, size.1.max(1) as u32);
         self.shared
             .borrow_mut()
@@ -309,8 +280,6 @@ impl CustomPipe for Pipe {
 
         ss.servo.spin_event_loop();
         ss.webview.paint();
-        // The importing context imports inside present(), before the GL swap
-        // chain flips.
         ss.interop.rendering_context().present();
         if let Some(imported) = ss.interop.take_imported_texture() {
             let view = imported
@@ -396,8 +365,6 @@ impl CustomPipe for Pipe {
     }
 }
 
-// ── The Servo view widget: layout, drawing, input ────────────────────────────
-
 #[impl_self]
 mod ServoView {
     #[widget]
@@ -405,7 +372,6 @@ mod ServoView {
         core: widget_core!(),
         shared: SharedServo,
         scale: f32,
-        /// Last pointer position, for scroll events (which carry none).
         pointer: Coord,
     }
 
@@ -419,7 +385,6 @@ mod ServoView {
             }
         }
 
-        /// A window coordinate as a Servo point in this view.
         fn servo_point(&self, coord: Coord) -> DevicePoint {
             let rect = self.rect();
             DevicePoint::new((coord.0 - rect.pos.0) as f32, (coord.1 - rect.pos.1) as f32)
@@ -434,8 +399,6 @@ mod ServoView {
 
     impl Layout for Self {
         fn size_rules(&mut self, cx: &mut SizeCx, axis: AxisInfo) -> SizeRules {
-            // Ideal size is the shared demo window size less the label row
-            // (about 24 logical px); Kas sizes the window from it.
             let width = demo_support::WINDOW_WIDTH as f32;
             let height = demo_support::WINDOW_HEIGHT as f32 - 24.0;
             cx.logical(width / 4.0, height / 4.0)
@@ -451,7 +414,6 @@ mod ServoView {
 
         fn draw(&self, mut draw: DrawCx) {
             let draw = draw.draw();
-            // Live web content: draw every frame.
             draw.animate();
             let pass = draw.get_pass();
             let draw = DrawIface::<DrawPipe<Pipe>>::downcast_from(draw).unwrap();
@@ -573,19 +535,11 @@ fn map_button(button: MouseButton) -> Option<ServoMouseButton> {
     })
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-
 fn main() -> kas::runner::Result<()> {
     aws_lc_rs::default_provider()
         .install_default()
         .expect("failed to install rustls crypto provider");
 
-    // On Windows the import opens ANGLE's shared texture on a DX12 device.
-    // Kas picks its wgpu backends from KAS_BACKENDS (not WGPU_BACKEND), and
-    // defaults to the low-power GPU; ANGLE could not be matched to the
-    // integrated GPU on a hybrid laptop, so ask for the high-performance one,
-    // as the Iced and Bevy demos do.
-    // SAFETY: set before any wgpu or thread initialisation.
     #[cfg(target_os = "windows")]
     unsafe {
         std::env::set_var("KAS_BACKENDS", "DX12");

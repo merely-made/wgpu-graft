@@ -1,9 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 use crate::{
     GlFramebufferSource, HostWgpuContext, ImportOptions, ImportedTexture, InteropError,
     SyncMechanism, TextureOrigin,
@@ -35,8 +29,6 @@ pub(super) fn import_current_frame(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    // SAFETY: the surfman context was made current just above, and the loader
-    // resolves entry points through that same context.
     let result = unsafe { crate::raw_gl::linux::import_gl_framebuffer_vulkan(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),
@@ -45,8 +37,6 @@ pub(super) fn import_current_frame(
         host,
     ) };
 
-    // Always attempt to rebind the surface so the surfman context stays valid
-    // for the next frame, even if the import failed.
     let rebind = device
         .bind_surface_to_context(&mut context, surface)
         .map_err(|(err, mut surface)| {

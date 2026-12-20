@@ -1,9 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::Arc};
 
 use euclid::default::Size2D;
@@ -48,20 +42,14 @@ impl SurfmanFrameContext {
         let context = device.create_context(&context_descriptor, None)?;
 
         let gleam_gl = match gl_api {
-            // SAFETY: the loader resolves symbols through the surfman device for this new
-            // context, which `SurfmanFrameContext` keeps alive with the table.
             GLApi::GL => unsafe {
                 gl::GlFns::load_with(|func_name| device.get_proc_address(&context, func_name))
             },
-            // SAFETY: the loader resolves symbols through the surfman device for this new
-            // context, which `SurfmanFrameContext` keeps alive with the table.
             GLApi::GLES => unsafe {
                 gl::GlesFns::load_with(|func_name| device.get_proc_address(&context, func_name))
             },
         };
 
-        // SAFETY: the loader resolves symbols through the surfman device for this new
-        // context, which `SurfmanFrameContext` keeps alive with the table.
         let glow_gl = unsafe {
             glow::Context::from_loader_function(|function_name| {
                 device.get_proc_address(&context, function_name)

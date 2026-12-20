@@ -1,28 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo in an egui/eframe application, zero-copy.
-//!
-//! Servo renders offscreen via surfman/GL. Each frame its GL output is imported
-//! (via `grafting` / `servo-wgpu-interop-adapter`) directly into a
-//! `wgpu::Texture` on eframe's own wgpu device, then handed to egui's renderer
-//! as a native texture and drawn as an `egui::Image`. No CPU readback.
-//!
-//! Build with `--features cpu-readback` to use the CPU readback path instead
-//! (an alternative mechanism; zero-copy is the default and the point).
-//!
-//! The egui UI provides a URL bar above the Servo viewport. Mouse, scroll, and
-//! keyboard events over the viewport are forwarded to Servo so pages are
-//! interactive (links, scrolling, text input).
-//!
-//! Usage:
-//!   cargo run -p demo-servo-egui -- https://example.com
-//!   cargo run -p demo-servo-egui -- servo.org        # auto-prefixes https://
-//!   cargo run -p demo-servo-egui                     # opens built-in fixture
-
 mod keyutils;
 
 use std::rc::Rc;
@@ -47,30 +22,19 @@ use winit::dpi::PhysicalSize;
 const DEFAULT_WIDTH: f64 = demo_support::WINDOW_WIDTH;
 const DEFAULT_HEIGHT: f64 = demo_support::WINDOW_HEIGHT;
 
-// ── App ────────────────────────────────────────────────────────────────────
-
 struct ServoEguiApp {
-    // egui's wgpu render state: its device, queue, and the renderer we register
-    // the imported Servo texture with. Only needed for the zero-copy path.
     #[cfg(not(feature = "cpu-readback"))]
     render_state: egui_wgpu::RenderState,
 
-    // Servo + the interop adapter, built on egui's device.
     servo: Servo,
     webview: WebView,
     adapter: ServoWgpuInteropAdapter,
-    /// Set by the webview delegate when Servo has a fresh frame. We only
-    /// paint+import when this is set, so we never read a blank/mid-swap buffer
-    /// (the cause of flicker when importing on every egui repaint).
     frame_ready: Arc<AtomicBool>,
 
-    // Zero-copy path: a stable egui TextureId rebound to each imported frame,
-    // and the live texture kept alive until egui's render pass samples it.
     #[cfg(not(feature = "cpu-readback"))]
     texture_id: Option<egui::TextureId>,
     #[cfg(not(feature = "cpu-readback"))]
     current_texture: Option<wgpu::Texture>,
-    // CPU readback path: an egui-managed texture uploaded from the read-back image.
     #[cfg(feature = "cpu-readback")]
     cpu_texture: Option<egui::TextureHandle>,
 
@@ -79,7 +43,6 @@ struct ServoEguiApp {
     status: DemoStatus,
 
     viewport_size: PhysicalSize<u32>,
-    /// The egui scale factor (device px per logical point) last given to Servo.
     current_ppp: f32,
     image_rect: egui::Rect,
     cursor_in_viewport: bool,
@@ -94,9 +57,6 @@ impl ServoEguiApp {
             .expect("demo-servo-egui requires the wgpu renderer (eframe Renderer::Wgpu)")
             .clone();
 
-        // Match Servo's layout scale to egui's actual device-pixel ratio, like
-        // the winit demo does. With a hardcoded 1.0 on a HiDPI display Servo
-        // lays out at 1x into a physical-sized surface, filling one quadrant.
         let ppp = cc.egui_ctx.pixels_per_point();
         let initial = PhysicalSize::new(
             (DEFAULT_WIDTH as f32 * ppp) as u32,
@@ -162,8 +122,6 @@ impl ServoEguiApp {
         }
     }
 
-    /// Convert an egui screen position (points) to a Servo device point
-    /// relative to the viewport image, or `None` if outside it.
     fn servo_point(&self, pos: egui::Pos2, pixels_per_point: f32) -> Option<DevicePoint> {
         if !self.image_rect.contains(pos) {
             return None;
@@ -175,9 +133,6 @@ impl ServoEguiApp {
         ))
     }
 
-    /// Forward this frame's pointer/scroll/keyboard events to Servo. Keyboard
-    /// events are suppressed while the URL bar has focus so typing a URL does
-    /// not also type into the page.
     fn forward_input(&mut self, ctx: &egui::Context) {
         if self.image_rect == egui::Rect::NOTHING {
             return;
@@ -281,10 +236,6 @@ impl ServoEguiApp {
         }
     }
 
-    /// Resize the Servo viewport to match the central-panel image rect, and
-    /// keep Servo's HiDPI scale in sync with egui's. A dead-band avoids
-    /// resizing on sub-pixel rect jitter, which would blank the surface every
-    /// frame (flicker).
     fn sync_viewport(&mut self, ctx: &egui::Context) {
         if self.image_rect == egui::Rect::NOTHING {
             return;
@@ -307,8 +258,6 @@ impl ServoEguiApp {
         }
     }
 
-    /// Zero-copy: import Servo's GL frame into a wgpu texture on egui's device
-    /// and (re)bind it to our stable egui TextureId.
     #[cfg(not(feature = "cpu-readback"))]
     fn acquire_frame(&mut self, _ctx: &egui::Context) {
         let imported = match self.adapter.import_current_frame_default() {
@@ -352,8 +301,6 @@ impl ServoEguiApp {
         self.current_texture = Some(imported.texture);
     }
 
-    /// CPU readback alternative: read the GL frame to a CPU image and upload it
-    /// as an egui-managed texture.
     #[cfg(feature = "cpu-readback")]
     fn acquire_frame(&mut self, ctx: &egui::Context) {
         if let Some(rgba) = self.adapter.rendering_context_handle().read_full_frame() {
@@ -378,25 +325,15 @@ impl ServoEguiApp {
 }
 
 impl App for ServoEguiApp {
-    // egui 0.34: `ui` is the required entry point (the old `update(ctx)` is
-    // deprecated). We receive a Ui filling the window; a top Panel carves the
-    // nav bar and the remaining Ui is the Servo viewport.
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut Frame) {
         let ctx = ui.ctx().clone();
 
-        // Forward input using the previous frame's viewport rect.
         self.forward_input(&ctx);
 
-        // Pump Servo every frame so it keeps making progress (NoopWaker), but
-        // only paint+import when Servo actually has a fresh frame, so we never
-        // sample a blank/mid-swap buffer.
         self.servo.spin_event_loop();
         if self.frame_ready.swap(false, Ordering::AcqRel) {
             self.webview.paint();
             self.acquire_frame(&ctx);
-            // The winit reference waits for the GPU after importing each frame.
-            // Without it, eframe may pipeline the next frame's import blit into
-            // grafting's reused texture while egui is still sampling it.
             #[cfg(not(feature = "cpu-readback"))]
             {
                 let _ = self
@@ -422,12 +359,8 @@ impl App for ServoEguiApp {
             ui.label(self.status.summary());
         });
 
-        // Remaining space is the Servo viewport.
         let avail = ui.available_size();
         if let Some(id) = self.current_texture_id() {
-            // Stretch the imported texture over the remaining area. grafting
-            // returns a top-left-origin texture (it normalizes the import), so
-            // the UV is the standard 0..1 with no flip.
             let (rect, _) = ui.allocate_exact_size(avail, egui::Sense::hover());
             ui.painter().image(
                 id,
@@ -442,12 +375,9 @@ impl App for ServoEguiApp {
 
         self.sync_viewport(&ctx);
 
-        // Keep repainting so live web content animates.
         ctx.request_repaint();
     }
 }
-
-// ── Servo support ────────────────────────────────────────────────────────────
 
 fn map_button(button: egui::PointerButton) -> Option<ServoMouseButton> {
     Some(match button {
@@ -459,7 +389,6 @@ fn map_button(button: egui::PointerButton) -> Option<ServoMouseButton> {
     })
 }
 
-/// A no-op waker — we drive continuous repaints via `ctx.request_repaint()`.
 #[derive(Clone)]
 struct NoopWaker;
 
@@ -478,7 +407,6 @@ struct DemoDelegate {
 impl WebViewDelegate for DemoDelegate {
     fn notify_new_frame_ready(&self, _webview: WebView) {
         self.frame_ready.store(true, Ordering::Release);
-        // Wake egui so the fresh frame is painted+imported promptly.
         self.egui_ctx.request_repaint();
     }
 
@@ -498,8 +426,6 @@ impl WebViewDelegate for DemoDelegate {
     }
 }
 
-// ── Main ──────────────────────────────────────────────────────────────────────
-
 fn main() -> eframe::Result {
     aws_lc_rs::default_provider()
         .install_default()
@@ -508,10 +434,6 @@ fn main() -> eframe::Result {
     let initial_url = demo_support::resolve_initial_url(env!("CARGO_MANIFEST_DIR"))
         .expect("failed to resolve initial URL");
 
-    // Force the DX12 backend on Windows: the zero-copy import LUID-matches
-    // surfman/ANGLE to the host wgpu device, which requires a DX12 host (the
-    // match reads the DX12 adapter LUID). Without this eframe may pick Vulkan
-    // and the adapter's new_for_device() would error.
     let wgpu_options = egui_wgpu::WgpuConfiguration::default();
     #[cfg(windows)]
     let wgpu_options = {

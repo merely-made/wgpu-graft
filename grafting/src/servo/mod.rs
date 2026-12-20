@@ -1,11 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-#![doc = include_str!("README.md")]
-
 use std::{cell::RefCell, rc::Rc};
 
 use crate::{
@@ -28,11 +20,9 @@ pub use native_dmabuf::ServoDmaBufAdapter;
 pub mod producer;
 #[cfg(feature = "servo")]
 pub use producer::*;
-/// The Servo this crate is built against, so hosts never name its revision.
 #[cfg(feature = "servo")]
 pub use servo;
 
-// Opt-in observation only: no readback, completion wait or synchronization change.
 fn resize_trace_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| std::env::var("GRAFT_SERVO_RESIZE_TRACE").as_deref() == Ok("1"))
@@ -60,8 +50,6 @@ impl Drop for ServoWgpuRenderingContext {
 }
 
 impl ServoWgpuRenderingContext {
-    /// Swap the pre-present snapshot's source without waiting for GL completion.
-    /// The native DMA-BUF hook owns its snapshot and polls a separate GL fence.
     #[cfg(all(target_os = "linux", feature = "servo"))]
     fn present_without_wait(&self) {
         let info = self.frame_producer.borrow().context();
@@ -71,21 +59,12 @@ impl ServoWgpuRenderingContext {
             .swap_chain
             .swap_buffers(&mut *device, &mut *context, PreserveBuffer::No);
     }
-    /// Create a rendering context on surfman's default GPU. Use this for the
-    /// CPU readback path, which routes frames through the CPU and does not need
-    /// the surfman GPU to match any host wgpu device.
     pub fn new(size: PhysicalSize<u32>) -> Result<Self, surfman::Error> {
         let connection = Connection::new()?;
         let adapter = connection.create_adapter()?;
         Self::from_connection_adapter(connection, adapter, size)
     }
 
-    /// Create a rendering context whose surfman/ANGLE GPU matches `wgpu_device`'s
-    /// GPU (by LUID). **Required for the zero-copy GPU import path on multi-GPU
-    /// hosts:** the shared D3D11 handle only works when surfman/ANGLE and the
-    /// host wgpu device live on the same physical GPU — otherwise the cross-GPU
-    /// read garbles (flicker). The host wgpu device must be DX12 (the LUID match
-    /// uses the DX12 adapter LUID).
     pub fn new_for_device(
         size: PhysicalSize<u32>,
         wgpu_device: &wgpu::Device,
@@ -97,11 +76,6 @@ impl ServoWgpuRenderingContext {
             .map_err(|err| InteropError::Surfman(format!("{err:?}")))
     }
 
-    /// Create a rendering context whose surfman/ANGLE GPU is the one with this
-    /// DXGI adapter LUID. For hosts that render with their own Direct3D 11
-    /// device rather than wgpu and open
-    /// [`current_dx12_shared_texture`](Self::current_dx12_shared_texture) on
-    /// it: the shared handle only works when both sides are on one GPU.
     #[cfg(target_os = "windows")]
     pub fn new_for_adapter_luid(
         size: PhysicalSize<u32>,
@@ -170,15 +144,6 @@ impl ServoWgpuRenderingContext {
         );
     }
 
-    /// Export the current frame as a cross-device D3D12 shared texture
-    /// (Windows + ANGLE-D3D11 only).
-    ///
-    /// For consumers that own their own wgpu DX12 device and only expose it on
-    /// the render thread, so they cannot run the in-process GL import (e.g. the
-    /// iced `shader` widget, whose primitive must be `Send`). Paint the webview
-    /// first, then call this; open the returned handle on the consumer device
-    /// with [`crate::import_dx12_shared_texture`]. The content is
-    /// **bottom-left** origin `Rgba8Unorm` (flip on the consumer).
     #[cfg(target_os = "windows")]
     pub fn current_dx12_shared_texture(&self) -> Result<crate::Dx12SharedTexture, InteropError> {
         self.frame_producer.borrow().export_dx12_shared_texture()
@@ -188,14 +153,6 @@ impl ServoWgpuRenderingContext {
         self.frame_producer.borrow().size()
     }
 
-    /// Resize the surfman rendering context directly.
-    ///
-    /// Embedders driving a `servo::WebView` should resize through
-    /// [`servo::WebView::resize`] instead, which resizes this context *and*
-    /// updates the webview rect + document view. Calling this first makes
-    /// Servo's `resize_rendering_context` early-return before it updates the
-    /// rect, pinning the page to its previous size. Use this only for the CPU
-    /// readback path or other non-WebView consumers.
     pub fn resize_viewport(&self, size: PhysicalSize<u32>) {
         let surfman_rendering_info = self.frame_producer.borrow().context();
         if self.frame_producer.borrow().size() == size {
@@ -216,9 +173,6 @@ impl ServoWgpuRenderingContext {
         }
     }
 
-    /// Read the full current frame as a CPU-side RGBA image.
-    ///
-    /// Returns `None` if the frame is not available (e.g. no surface bound yet).
     pub fn read_full_frame(&self) -> Option<image::RgbaImage> {
         let size = self.size();
         self.frame_producer.borrow().context().read_to_image_region(
@@ -277,13 +231,6 @@ impl RenderingContext for ServoWgpuRenderingContext {
     }
 
     fn present(&self) {
-        // Capturing/importing contexts obtain the current rendered frame
-        // before this swap. Pinned Servo clears the entire rendering context
-        // and renders with buffer_age=0 on every paint, so the next back buffer
-        // does not need previous pixels preserved. Surfman's ANGLE backend
-        // identifies both pbuffers by the default FBO, making its preservation
-        // blit invalid on this backend. Keep GL completion after the swap so
-        // producer work completes before returning the captured/imported frame.
         let info = self.frame_producer.borrow().context();
         {
             let mut device = info.device.borrow_mut();
@@ -332,19 +279,11 @@ impl RenderingContext for ServoWgpuRenderingContext {
     }
 
     fn adapter(&self) -> Option<surfman::Adapter> {
-        // Servo 0.9 uses this exact pair for WebGL external images. The
-        // default (None) disables WebGL even when GL import is working.
         let context = self.frame_producer.borrow().context();
         Some(context.device.borrow().adapter())
     }
 }
 
-/// A [`RenderingContext`] wrapper that captures a CPU copy of each frame
-/// immediately before the swap-chain `present()` flip — the only point where
-/// the rendered back-buffer is still bound to the GL context.
-///
-/// Call [`CapturingRenderingContext::take_frame`] after [`servo::WebView::paint`]
-/// to obtain the most-recently rendered frame as an [`image::RgbaImage`].
 #[cfg(feature = "servo")]
 pub struct CapturingRenderingContext {
     inner: Rc<ServoWgpuRenderingContext>,
@@ -360,8 +299,6 @@ impl CapturingRenderingContext {
         }
     }
 
-    /// Returns the last frame captured during `present()`, replacing the stored
-    /// value with `None` so repeated calls without a new paint return `None`.
     pub fn take_frame(&self) -> Option<image::RgbaImage> {
         self.last_frame.borrow_mut().take()
     }
@@ -393,15 +330,10 @@ impl RenderingContext for CapturingRenderingContext {
         self.inner.resize(size);
     }
 
-    /// Captures the rendered back-buffer **before** handing off to the swap chain.
     fn present(&self) {
-        // Drain GL errors left by Servo's rendering — read_framebuffer_to_image
-        // checks get_error() and returns None on *any* pending error, even ones
-        // from the producer, not just from read_pixels.
         let gl = self.inner.gleam_gl_api();
         while gl.get_error() != gleam::gl::NO_ERROR {}
 
-        // Read while the rendered frame is still bound to the context.
         let frame = self.inner.read_full_frame();
         *self.last_frame.borrow_mut() = frame;
         self.inner.present();
@@ -436,19 +368,6 @@ impl RenderingContext for CapturingRenderingContext {
     }
 }
 
-/// A [`RenderingContext`] that imports each rendered frame into a host
-/// `wgpu::Texture` **inside `present()`, before the swap-chain flip** — the
-/// only moment the freshly-rendered back-buffer is still the current surface.
-///
-/// Importing *after* `present()` (post-swap) reads the wrong buffer of the
-/// double-buffered attached swap chain, which alternates blank/stale content
-/// and causes flicker. This mirrors how [`CapturingRenderingContext`] reads for
-/// the CPU path. GPU transfer avoids CPU readback; the default may instead
-/// read the producer framebuffer if GPU sharing fails.
-///
-/// Call [`ImportingRenderingContext::take_imported`] after
-/// [`servo::WebView::paint`] and an explicit call to this context's
-/// [`RenderingContext::present`] to obtain the most-recently imported frame.
 #[cfg(feature = "servo")]
 pub struct ImportingRenderingContext {
     inner: Rc<ServoWgpuRenderingContext>,
@@ -466,7 +385,6 @@ impl ImportingRenderingContext {
         Self::with_options(inner, importer, ImportOptions::default())
     }
 
-    /// Create an importing hook with explicit import and diagnostic options.
     pub fn with_options(
         inner: Rc<ServoWgpuRenderingContext>,
         importer: WgpuTextureImporter,
@@ -483,8 +401,6 @@ impl ImportingRenderingContext {
         }
     }
 
-    /// Returns the frame imported during the last `present()`, clearing it so
-    /// repeated calls without a new paint return `None`.
     pub fn take_imported(&self) -> Option<ImportedTexture> {
         let imported = self.last_texture.borrow_mut().take();
         if resize_trace_enabled() {
@@ -500,9 +416,6 @@ impl ImportingRenderingContext {
         imported
     }
 
-    /// Retrieve a hook result, including a failed completion wait. A failed
-    /// diagnostic blocks subsequent import/swap attempts. The caller must
-    /// retire this context on error; a later WebView paint can precede the hook.
     pub fn take_imported_result(&self) -> Result<Option<ImportedTexture>, InteropError> {
         if let Some(error) = self.last_error.borrow_mut().take() {
             return Err(error);
@@ -529,10 +442,7 @@ impl RenderingContext for ImportingRenderingContext {
         self.inner.resize(size);
     }
 
-    /// Import the rendered back-buffer into a wgpu texture **before** the swap.
     fn present(&self) {
-        // A failed paint must not leave a previous, unconsumed frame available
-        // as though it belonged to this paint.
         self.last_texture.borrow_mut().take();
         self.transfer_path.set(None);
         self.last_error.borrow_mut().take();
@@ -542,8 +452,6 @@ impl RenderingContext for ImportingRenderingContext {
             ));
             return;
         }
-        // Drain GL errors left by Servo's rendering so the import's own error
-        // checks aren't tripped by pending producer errors.
         let gl = self.inner.gleam_gl_api();
         while gl.get_error() != gleam::gl::NO_ERROR {}
 
@@ -551,7 +459,6 @@ impl RenderingContext for ImportingRenderingContext {
             self.inner.trace_surface("pre-import");
             let mut viewport = [0; 4];
             let mut scissor = [0; 4];
-            // SAFETY: these GL queries each write four integers into four-element arrays.
             unsafe {
                 gl.get_integer_v(gleam::gl::VIEWPORT, &mut viewport);
                 gl.get_integer_v(gleam::gl::SCISSOR_BOX, &mut scissor);
@@ -583,8 +490,6 @@ impl RenderingContext for ImportingRenderingContext {
                 eprintln!("[adapter] present-hook import failed: {error:?}");
                 *self.last_error.borrow_mut() = Some(error);
                 if self.options.diagnostic_gpu_sync != DiagnosticGpuSync::Existing {
-                    // A timed-out copy may still read the shared allocation.
-                    // Do not swap or allow a later import to reuse it.
                     self.diagnostic_failed.set(true);
                     return;
                 }
@@ -639,9 +544,6 @@ impl ServoWgpuInteropAdapter {
         Self::new_with_diagnostic_sync(device, queue, size, DiagnosticGpuSync::Existing)
     }
 
-    /// Opt into native Windows ANGLE/DX12 completion diagnostics. Existing
-    /// constructors retain their behavior. Use `take_imported_texture_result`
-    /// to propagate failures, and discard the context after a diagnostic error.
     pub fn new_with_diagnostic_sync(
         device: wgpu::Device,
         queue: wgpu::Queue,
@@ -653,7 +555,6 @@ impl ServoWgpuInteropAdapter {
         Self::new_with_options(device, queue, size, options)
     }
 
-    /// Apply the host's transfer choice before Servo swaps its GL framebuffer.
     pub fn new_with_options(
         device: wgpu::Device,
         queue: wgpu::Queue,
@@ -671,8 +572,6 @@ impl ServoWgpuInteropAdapter {
                 "Servo GPU synchronization diagnostic requires the Servo present hook",
             ));
         }
-        // LUID-match surfman/ANGLE to the host wgpu GPU so the zero-copy shared
-        // handle stays on a single GPU (cross-GPU sharing garbles → flicker).
         let cpu_context = || {
             ServoWgpuRenderingContext::new(size)
                 .map_err(|err| InteropError::Surfman(format!("{err:?}")))
@@ -682,8 +581,6 @@ impl ServoWgpuInteropAdapter {
             _ => match ServoWgpuRenderingContext::new_for_device(size, &device) {
                 Ok(context) => context,
                 Err(gpu) if options.transfer == crate::FrameTransfer::PreferGpu && !diagnostic => {
-                    // This context need not live on the host GPU. Never try to
-                    // share its buffers across unmatched physical adapters.
                     options.transfer = crate::FrameTransfer::CpuOnly;
                     cpu_context().map_err(|cpu| InteropError::BothTransfersFailed {
                         gpu: Box::new(gpu),
@@ -713,29 +610,21 @@ impl ServoWgpuInteropAdapter {
         })
     }
 
-    /// The rendering context to hand to `WebViewBuilder`. It imports each frame
-    /// into a wgpu texture inside `present()` (before the swap-chain flip);
-    /// retrieve it with [`take_imported_texture`](Self::take_imported_texture).
     #[cfg(feature = "servo")]
     pub fn rendering_context(&self) -> Rc<dyn RenderingContext> {
         self.importing_context.clone()
     }
 
-    /// The frame imported during the last explicit `present()`, after
-    /// [`servo::WebView::paint`]. Captured before the swap flip, with the
-    /// importer's normalization policy applied.
     #[cfg(feature = "servo")]
     pub fn take_imported_texture(&self) -> Option<ImportedTexture> {
         self.importing_context.take_imported()
     }
 
-    /// Retrieve the pre-present import or its exact synchronization failure.
     #[cfg(feature = "servo")]
     pub fn take_imported_texture_result(&self) -> Result<Option<ImportedTexture>, InteropError> {
         self.importing_context.take_imported_result()
     }
 
-    /// How the most recent successful pre-present import crossed into the host.
     #[cfg(feature = "servo")]
     pub fn last_transfer_path(&self) -> Option<crate::TransferPath> {
         self.importing_context.transfer_path.get()
@@ -745,18 +634,12 @@ impl ServoWgpuInteropAdapter {
         self.rendering_context.clone()
     }
 
-    /// Direct (post-swap) import. Prefer the `present()`-hook path
-    /// ([`rendering_context`](Self::rendering_context) +
-    /// [`take_imported_texture`](Self::take_imported_texture)) with Servo;
-    /// importing post-swap reads the wrong swap-chain buffer (flicker).
     pub fn import_current_frame(
         &self,
         options: &ImportOptions,
     ) -> Result<ImportedTexture, InteropError> {
         use crate::{FrameTransfer, UnsupportedReason};
         let mut options = *options;
-        // A CPU context can use a different physical adapter. An explicit
-        // frame request may narrow the constructor's policy, never widen it.
         options.transfer = match (self.options.transfer, options.transfer) {
             (FrameTransfer::CpuOnly, FrameTransfer::GpuOnly) => {
                 return Err(InteropError::Unsupported(

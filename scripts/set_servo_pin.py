@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 
-# Copyright 2026 Mark Alan Boykin
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
+from __future__ import annotations
 
-"""Point every Servo dependency in this workspace at one upstream ref.
+import argparse
+import re
+import sys
+from pathlib import Path
+
+CLI_DESCRIPTION = """Point every Servo dependency in this workspace at one upstream ref.
 
 The supported main-line sync keeps this rewrite in one tested script. Earlier
 branch-specific workflows pasted the same logic into each file; those copies
@@ -35,34 +36,22 @@ non-zero if it finds nothing to rewrite, so a silent no-op fails the run rather
 than committing an unchanged tree.
 """
 
-from __future__ import annotations
-
-import argparse
-import re
-import sys
-from pathlib import Path
-
 SERVO_GIT = "https://github.com/servo/servo"
 
-# Members live one directory down. This deliberately does not recurse: the
-# vendored third-party sources under patches/ are not ours to repin.
 MANIFEST_GLOB = "*/Cargo.toml"
 
 READMES = (Path("README.md"), Path("grafting/src/servo/README.md"))
 
-# `[dependencies]`, `[dev-dependencies]`, `[target.'cfg(...)'.dependencies]`, ...
 DEP_SECTION = re.compile(r"^\[.*dependencies\]$")
 SECTION = re.compile(r"^\[.+\]$")
 SOURCE_FIELD = re.compile(r'(?:^|,\s*)(?:version|git|branch|rev|tag)\s*=\s*"[^"]*"')
 SERVO_DEP = re.compile(r"^servo\s*=\s*(?P<value>.+?)\s*$")
 
-# Doc references to whichever Servo line the branch currently tracks.
 README_BRANCH_REF = re.compile(r"release/v\d+\.\d+")
 README_VERSION_PIN = re.compile(r'servo = "[^"]+"')
 
 
 def spec_for(args: argparse.Namespace, old: str = "") -> str:
-    """Replace the source without dropping features such as Windows no-wgl."""
     options = ""
     if old.startswith("{") and old.endswith("}"):
         options = SOURCE_FIELD.sub("", old[1:-1].strip()).strip(" ,")
@@ -86,7 +75,6 @@ def rewrite_manifest(path: Path, args: argparse.Namespace) -> bool:
             in_deps = bool(DEP_SECTION.match(stripped))
             continue
         if not in_deps:
-            # `[features]` also has a `servo = [...]` key; never touch it.
             continue
 
         match = SERVO_DEP.match(stripped)
@@ -109,12 +97,6 @@ def rewrite_manifest(path: Path, args: argparse.Namespace) -> bool:
 
 
 def rewrite_readme(path: Path, args: argparse.Namespace) -> bool:
-    """Keep the docs naming the same Servo line the manifests now pin.
-
-    The workflow runs on the branch it is updating, so rewriting every Servo
-    line reference in place keeps that checkout's manifests and guidance
-    aligned.
-    """
     if not path.exists():
         return False
 
@@ -136,7 +118,7 @@ def rewrite_readme(path: Path, args: argparse.Namespace) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--branch", help="track a Servo release branch, e.g. release/v0.4")
     target.add_argument("--rev", help="pin an exact Servo commit sha")
@@ -157,10 +139,6 @@ def main() -> int:
         rewrite_readme(readme, args)
 
     if not touched:
-        # Either everything already matched, or the pins have taken a shape this
-        # script no longer recognises. The caller cannot tell those apart from a
-        # zero exit, and the second is how the old inline rewriters failed
-        # silently for months, so make the caller look.
         remaining = [
             path
             for path in manifests

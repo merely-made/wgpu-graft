@@ -1,4 +1,3 @@
-# mere/design_docs/mere_docs/implementation_strategy/2026-10-30_house_style_plan.md (H2); all physical source lines count.
 ceiling = 600
 
 [[exclude]]
@@ -28,11 +27,3 @@ reason = "Linux DMABUF to Vulkan/wgpu import. Existing source-size debt; a respo
 [[exception]]
 path = "grafting/src/servo/mod.rs"
 reason = "Src lib. Existing source-size debt; a responsibility split must preserve ServoWgpuRenderingContext, CapturingRenderingContext, ImportingRenderingContext and existing module visibility."
-
-[[exception]]
-path = "demo-servo-gpui/src/main.rs"
-reason = "Demo embedding Servo in a gpui application. Existing source-size debt surfaced by the grafting::servo import change; a responsibility split must preserve the gpui view, frame import and input wiring."
-
-[[exception]]
-path = "demo-servo-kas/src/main.rs"
-reason = "Demo embedding Servo in a Kas application. Existing source-size debt surfaced by the grafting::servo import change; a responsibility split must preserve the Kas widget, frame import and input wiring."

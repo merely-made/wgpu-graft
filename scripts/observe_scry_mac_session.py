@@ -1,5 +1,3 @@
-"""Passive, bounded own-bundle observation. No activation, input or pixels."""
-
 import argparse
 import ctypes as C
 import datetime
@@ -10,6 +8,8 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+
+CLI_DESCRIPTION = """Passive, bounded own-bundle observation. No activation, input or pixels."""
 
 
 def optional_bool(value):
@@ -25,7 +25,6 @@ def owned_paths(path, app_bundle, bundle):
 
 
 def session_fields(values):
-    # Key spellings are optional compatibility lookups, never a lock inference.
     return {"session_uid": optional_number(values.get("kCGSSessionUserIDKey")),
             "on_console": optional_bool(values.get("kCGSSessionOnConsoleKey")),
             "login_done": optional_bool(values.get("kCGSessionLoginDoneKey")),
@@ -99,7 +98,6 @@ class MacFacts:
         return None
 
     def facts(self, bundle, bundle_id):
-        # Public AppKit time-varying properties refresh on a main-run-loop turn.
         self.cf.CFRunLoopRunInMode(self.mode, 0.01, False)
         pool = self.msg(self.cls("NSAutoreleasePool"), "new")
         session = windows = None
@@ -124,7 +122,6 @@ class MacFacts:
             front = self.msg(workspace, "frontmostApplication")
             front_pid = self.msg(front, "processIdentifier", C.c_int)
             front_id = self.text(self.msg(front, "bundleIdentifier"))
-            # The all-window dictionary is projected only after exact own-PID filtering.
             windows = self.cg.CGWindowListCopyWindowInfo(16, 0)
             own_windows = [] if windows and own is not None else None
             own_pids = {app["pid"] for app in own or []}
@@ -174,7 +171,7 @@ def observe(bundle, native):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("--proof", type=Path, required=True)
     parser.add_argument("--bundle", type=Path, required=True)
     args = parser.parse_args()
@@ -218,6 +215,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        # Do not echo exceptions that may contain unredacted paths or values.
         sys.stderr.write(type(error).__name__ + "\n")
         raise SystemExit(1)

@@ -1,18 +1,8 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 use std::path::{Path, PathBuf};
 
 use url::Url;
 
-/// Every demo's initial window width, in logical pixels. One size keeps the
-/// demos comparable; 1120x700 (16:10) fits a 1280x800-logical screen, such as
-/// 1920x1200 at 150%, with room for a taskbar.
 pub const WINDOW_WIDTH: f64 = 1120.0;
-/// Every demo's initial window height, in logical pixels. See [`WINDOW_WIDTH`].
 pub const WINDOW_HEIGHT: f64 = 700.0;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

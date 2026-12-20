@@ -1,18 +1,5 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Move-owned native image and synchronization custody.
-//!
-//! This crate is the producer/host boundary beneath `grafting`. It deliberately
-//! has no dependency on wgpu, wgpu-hal, Vulkan bindings, or an engine contract.
-//! Import policy and GPU API transitions belong in an importer above this crate.
-
 use std::fmt;
 
-/// Pixel dimensions of one producer frame.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FrameSize {
     pub width: u32,
@@ -25,7 +12,6 @@ impl FrameSize {
     }
 }
 
-/// Four-channel, eight-bit pixel layouts supported by the native-frame seam.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PixelFormat {
@@ -35,7 +21,6 @@ pub enum PixelFormat {
     Bgra8UnormSrgb,
 }
 
-/// Resource-independent facts that remain valid after an image is imported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FrameMetadata {
     pub size: FrameSize,
@@ -43,7 +28,6 @@ pub struct FrameMetadata {
     pub generation: u64,
 }
 
-/// Stable discriminator for host routing before a platform downcast.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum OwnedNativeFrameKind {
@@ -53,11 +37,6 @@ pub enum OwnedNativeFrameKind {
     IoSurface,
 }
 
-/// One move-owned producer frame.
-///
-/// Dropping a frame releases every image and synchronization resource still in
-/// Rust custody. Importers take this value by value when an operating-system or
-/// driver import consumes any contained descriptor.
 pub struct OwnedNativeFrame {
     metadata: FrameMetadata,
     image: OwnedNativeImage,
@@ -101,8 +80,6 @@ impl fmt::Debug for OwnedNativeFrame {
     }
 }
 
-/// Platform image custody. Variants exist only where their native ownership
-/// type exists.
 #[non_exhaustive]
 pub enum OwnedNativeImage {
     #[cfg(target_os = "windows")]
@@ -117,8 +94,6 @@ pub enum OwnedNativeImage {
 
 impl OwnedNativeImage {
     pub fn kind(&self) -> OwnedNativeFrameKind {
-        // Match the value: on targets with no native variants the value is
-        // uninhabited, while a reference is still considered inhabited.
         match *self {
             #[cfg(target_os = "windows")]
             Self::Dx12SharedTexture(_) => OwnedNativeFrameKind::Dx12SharedTexture,
@@ -132,11 +107,6 @@ impl OwnedNativeImage {
     }
 }
 
-/// Synchronization custody paired with an image.
-///
-/// `None` means the producer and consumer have another documented ordering
-/// relationship, such as a shared queue. GL flush policy remains in `grafting`
-/// because it is not an owned native synchronization resource.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum FrameSync {
@@ -196,8 +166,6 @@ mod linux {
 
     impl std::error::Error for DmaBufError {}
 
-    /// Move-owned DMABUF descriptor table and DRM plane layout. Several planes
-    /// may reference one buffer entry.
     pub struct DmaBufImage {
         buffers: Vec<OwnedFd>,
         planes: Vec<DmaBufPlane>,
@@ -237,9 +205,6 @@ mod linux {
             })
         }
 
-        /// # Safety
-        /// Every entry in `buffers` must be a valid, open descriptor uniquely
-        /// owned by the caller. This takes responsibility for closing all of them.
         #[deprecated(note = "adopt the descriptors as `OwnedFd`s (`OwnedFd::from_raw_fd`) and use `new`")]
         pub unsafe fn from_raw_owned_parts(
             buffers: Vec<RawFd>,
@@ -249,8 +214,6 @@ mod linux {
         ) -> Result<Self, DmaBufError> {
             let buffers = buffers
                 .into_iter()
-                // SAFETY: this function's contract requires each descriptor to be valid and
-                // uniquely owned by the caller, so each becomes one `OwnedFd`.
                 .map(|fd| unsafe { OwnedFd::from_raw_fd(fd) })
                 .collect();
             Self::new(buffers, planes, drm_format, drm_modifier)
@@ -430,12 +393,10 @@ mod tests {
     fn dx12_custody_clones_one_allocation_identity() {
         use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
-        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let raw = unsafe {
             windows::Win32::System::Threading::CreateEventW(None, true, false, None)
                 .expect("create test handle")
         };
-        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { OwnedHandle::from_raw_handle(raw.0) };
         let resource = Dx12SharedResource::from_owned_handle(owned);
         let clone = resource.clone();
@@ -447,13 +408,12 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    #[allow(deprecated)] // exercises the raw-descriptor constructor's custody
+    #[allow(deprecated)]
     fn invalid_dmabuf_layout_closes_taken_descriptor() {
         use std::{io::Write, os::fd::IntoRawFd, os::unix::net::UnixStream};
 
         let (taken, mut peer) = UnixStream::pair().expect("create descriptor pair");
         let raw = taken.into_raw_fd();
-        // SAFETY: `raw` came from `into_raw_fd`, so this test owns it and hands it over once.
         let result = unsafe {
             DmaBufImage::from_raw_owned_parts(
                 vec![raw],

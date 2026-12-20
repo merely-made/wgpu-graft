@@ -1,17 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! GL framebuffer import via Vulkan external memory (Linux/Android).
-//!
-//! Imports a GL framebuffer into a `wgpu::Texture` by:
-//! 1. Creating a Vulkan image with external memory (opaque FD)
-//! 2. Importing the FD into GL via `GL_EXT_memory_object_fd`
-//! 3. Blitting from the source FBO to the shared GL texture
-//! 4. Wrapping the Vulkan image as a `wgpu::Texture`
-
 use ash::vk;
 use dpi::PhysicalSize;
 use std::ffi::c_void;
@@ -19,23 +5,6 @@ use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd, OwnedFd};
 
 use crate::{HostWgpuContext, InteropError, gl_bindings as gl};
 
-/// Import a GL framebuffer into a `wgpu::Texture` via Vulkan external memory.
-///
-/// # Arguments
-///
-/// * `gl` - A glow GL context for texture and framebuffer operations
-/// * `gl_extension_loader` - Function to load GL extension entry points (e.g.
-///   `GL_EXT_memory_object_fd`). Typically wraps `eglGetProcAddress` or equivalent.
-/// * `source_fbo` - The GL framebuffer object to read from. Pass 0 for the default framebuffer.
-/// * `size` - Dimensions of the framebuffer content to import.
-/// * `host` - The host wgpu context (device + queue) that will own the resulting texture.
-///
-/// The returned texture is `Rgba8Unorm` with top-left origin (Y-flipped during blit).
-///
-/// # Safety
-///
-/// `gl` must be current on the calling thread, and `gl_extension_loader` must
-/// return valid entry points for that context (or null for missing ones).
 pub unsafe fn import_gl_framebuffer_vulkan(
     gl: &glow::Context,
     gl_extension_loader: &dyn Fn(&str) -> *const c_void,
@@ -45,8 +14,6 @@ pub unsafe fn import_gl_framebuffer_vulkan(
 ) -> Result<wgpu::Texture, InteropError> {
     use super::external_copy::ExternalAllocation;
 
-    // SAFETY: this function's contract keeps `gl` current with a valid loader.
-    // Vulkan objects are created on the HAL device and owned by the returned texture.
     unsafe {
         let hal_device = host.device.as_hal::<wgpu::wgc::api::Vulkan>().ok_or(
             InteropError::BackendMismatch {
@@ -149,7 +116,6 @@ pub unsafe fn import_gl_framebuffer_vulkan(
             )
             .map_err(|err| InteropError::Vulkan(err.to_string()))?;
 
-        // EXT_memory_object_fd transfers the descriptor only on success.
         let fd = OwnedFd::from_raw_fd(memory_handle);
         super::external_copy::copy(gl, &api, source_fbo, size, true, |object| {
             api.ImportMemoryFdEXT(
@@ -207,7 +173,6 @@ pub unsafe fn import_gl_framebuffer_vulkan(
                     | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
             },
-            // The imported Vulkan image was created in UNDEFINED layout.
             wgpu::TextureUses::UNINITIALIZED,
             true,
         );

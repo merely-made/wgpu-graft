@@ -26,7 +26,6 @@ grafting = { path = "../grafting", default-features = false, features = ["servo-
 winit = "0.30.13"
 
 [target.'cfg(windows)'.dependencies]
-# Build the matching ANGLE EGL/GLES DLLs for surfman's Windows EGL device.
 servo = { version = "0.9.0", features = ["no-wgl"] }
 
 [lints]

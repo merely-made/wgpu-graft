@@ -1,20 +1,5 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! GPU-based texture normalization pass.
-//!
-//! Converts imported textures to a canonical format (Rgba8Unorm, top-left origin)
-//! via a fullscreen-triangle render pass. Handles BGRA-to-RGBA conversion and
-//! Y-flip in a single draw call.
-
 use dpi::PhysicalSize;
 
-/// Caches the wgpu pipeline state for normalizing imported textures.
-///
-/// Create once and reuse across frames to avoid repeated shader compilation.
 pub struct ImportedTextureNormalizer {
     sampler: wgpu::Sampler,
     render_pipeline: wgpu::RenderPipeline,
@@ -93,8 +78,6 @@ impl ImportedTextureNormalizer {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
         });
 
-        // wgpu 29+ wraps bind group layout entries in `Option`; wgpu 28 takes
-        // bare references. Only difference in this descriptor between them.
         #[cfg(any(feature = "wgpu-29", graft_wgpu_30_plus))]
         let bind_group_layouts: &[Option<&wgpu::BindGroupLayout>] = &[Some(&bind_group_layout)];
         #[cfg(all(feature = "wgpu-28", not(feature = "wgpu-29"), not(graft_wgpu_30_plus)))]
@@ -139,10 +122,6 @@ impl ImportedTextureNormalizer {
         }
     }
 
-    /// Normalize `source_texture` into a new Rgba8Unorm texture with top-left origin.
-    ///
-    /// The source texture is sampled with a Y-flip, so bottom-left-origin textures
-    /// (common from GL/Metal) are corrected automatically.
     pub fn normalize(
         &self,
         device: &wgpu::Device,
@@ -154,7 +133,6 @@ impl ImportedTextureNormalizer {
             .0
     }
 
-    /// Return the exact submission so a diagnostic can wait before source reuse.
     pub(crate) fn normalize_with_submission(
         &self,
         device: &wgpu::Device,
@@ -188,10 +166,6 @@ impl ImportedTextureNormalizer {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
-            // COPY_SRC lets consumers that re-upload the normalized texture into
-            // their own atlas use it (e.g. vello's `register_texture`, which
-            // requires COPY_SRC). TEXTURE_BINDING for direct sampling,
-            // RENDER_ATTACHMENT because the normalize pass renders into it.
             usage: wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::RENDER_ATTACHMENT
                 | wgpu::TextureUsages::COPY_SRC
@@ -216,8 +190,6 @@ impl ImportedTextureNormalizer {
             );
         }
         if return_to_common {
-            // DX12 maps wgpu PRESENT to COMMON. Release the shared source
-            // in the same submission as its last read, before the native signal.
             encoder.transition_resources(
                 std::iter::empty(),
                 std::iter::once(wgpu::TextureTransition {

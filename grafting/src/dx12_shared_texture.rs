@@ -1,17 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Direct D3D12 shared-handle → `wgpu::Texture` import path.
-//!
-//! For producers that have an `ID3D12Resource` (or D3D11 resource with shared
-//! NT handle) and want it imported into wgpu's DX12 backend zero-copy. The
-//! producer creates the resource with `D3D12_HEAP_FLAG_SHARED` and exports an
-//! NT handle via `IDXGIResource1::CreateSharedHandle`; the importer opens its
-//! own reference via `ID3D12Device::OpenSharedHandle`.
-
 use std::os::windows::io::{AsRawHandle, BorrowedHandle};
 
 use crate::{Dx12SharedTexture, FrameMetadata, HostWgpuContext, InteropBackend, InteropError};
@@ -23,19 +9,6 @@ pub fn import_dx12_shared_texture(
     import_dx12_shared_handle(frame.raw_handle(), frame.metadata(), host)
 }
 
-/// Import a borrowed D3D12/D3D11 NT shared handle without taking ownership of
-/// the handle itself.
-///
-/// Prefer [`import_dx12_shared_texture`], whose safe frame owns the handle
-/// custody. This escape hatch exists for integrations that cannot yet hand
-/// Graft an owned handle.
-///
-/// # Safety
-///
-/// `handle` must designate a live DXGI NT shared resource and remain valid for
-/// the duration of this call. The producer must keep it in
-/// `D3D12_RESOURCE_STATE_COMMON` before synchronization. This function does
-/// not close the borrowed handle.
 #[deprecated(note = "duplicate the handle (`BorrowedHandle::try_clone_to_owned`) and use `import_dx12_shared_texture`")]
 pub unsafe fn import_dx12_shared_handle_borrowed(
     handle: BorrowedHandle<'_>,
@@ -57,9 +30,6 @@ fn import_dx12_shared_handle(
         });
     }
 
-    // SAFETY: `handle` is a live NT shared handle for this call and the HAL device is
-    // only borrowed to open it. `metadata` is trusted to describe the resource:
-    // its size and format are not checked against GetDesc here.
     let texture = unsafe {
         let hal_device =
             host.device
@@ -86,8 +56,8 @@ fn import_dx12_shared_handle(
                 height: metadata.size.height,
                 depth_or_array_layers: 1,
             },
-            1, // mip_level_count
-            1, // sample_count
+            1,
+            1,
             #[cfg(feature = "wgpu-31")]
             None,
         );
@@ -113,7 +83,6 @@ fn import_dx12_shared_handle(
             &host.device,
             hal_texture,
             &desc,
-            // D3D12 shared resources are handed over in COMMON state.
             wgpu::TextureUses::UNINITIALIZED,
             true,
         )
@@ -143,10 +112,8 @@ mod tests {
 
     #[test]
     fn resource_token_keeps_the_handle_alive_after_frame_consumption() {
-        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let handle = unsafe { CreateEventW(None, false, false, None) }.expect("CreateEventW");
         let raw = handle.0;
-        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { std::os::windows::io::OwnedHandle::from_raw_handle(raw) };
         let resource = crate::Dx12SharedResource::from_owned_handle(owned);
         let allocation_key = resource.allocation_key();
@@ -156,21 +123,16 @@ mod tests {
         drop(frame);
 
         let mut flags = 0;
-        // SAFETY: `raw` is still owned by `resource` and `flags` is a live local.
         unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }
             .expect("resource token retains the handle");
         drop(resource);
-        // SAFETY: GetHandleInformation only reads the handle table; probing the closed
-        // value is the test's point.
         assert!(unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }.is_err());
     }
 
     #[test]
     fn frame_metadata_stays_copyable_while_resource_custody_is_explicit() {
-        // SAFETY: CreateEventW takes no pointers here and returns a new owned handle.
         let handle = unsafe { CreateEventW(None, false, false, None) }.expect("CreateEventW");
         let raw = handle.0;
-        // SAFETY: `raw` is the event handle just created and owned only by this test.
         let owned = unsafe { std::os::windows::io::OwnedHandle::from_raw_handle(raw) };
         let resource = crate::Dx12SharedResource::from_owned_handle(owned);
         let metadata = test_metadata();
@@ -181,8 +143,6 @@ mod tests {
         drop(frame);
 
         let mut flags = 0;
-        // SAFETY: GetHandleInformation only reads the handle table; probing the closed
-        // value is the test's point.
         assert!(unsafe { GetHandleInformation(HANDLE(raw), &mut flags) }.is_err());
     }
 }

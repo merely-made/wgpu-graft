@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use grafting::{HostWgpuContext, wgpu};
 use std::time::{Duration, Instant};
 pub fn wait(mut ready: impl FnMut() -> bool) {

@@ -1,12 +1,4 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 fn main() {
-    // Only needed on Windows — Servo forces ANGLE (libEGL/libGLESv2) which must
-    // be present next to the executable at runtime.
     #[cfg(target_os = "windows")]
     copy_angle_dlls_to_binary_dir();
 }
@@ -15,16 +7,14 @@ fn main() {
 fn copy_angle_dlls_to_binary_dir() {
     use std::path::Path;
 
-    // OUT_DIR = {target}/{profile}/build/{crate}-{hash}/out
-    // Binary  = {target}/{profile}/
     let out_dir = std::env::var("OUT_DIR").unwrap();
     let binary_dir = Path::new(&out_dir)
         .parent()
-        .unwrap() // strip "out"
+        .unwrap()
         .parent()
-        .unwrap() // strip "{crate}-{hash}"
+        .unwrap()
         .parent()
-        .unwrap(); // strip "build"
+        .unwrap();
 
     let build_dir = binary_dir.join("build");
 
@@ -44,9 +34,6 @@ fn copy_angle_dlls_to_binary_dir() {
                 .unwrap_or(std::time::UNIX_EPOCH)
         });
 
-    // With `.cargo/config.toml`'s `build-dir` (`{target}/build`), OUT_DIR sits
-    // under `{target}/build/{profile}` while the executable lands in
-    // `{target}/{profile}`; dropping that `build` segment finds it.
     let mut dest_dirs = vec![binary_dir.to_path_buf()];
     let components: Vec<_> = binary_dir.components().collect();
     if let Some(index) = components.iter().rposition(|c| c.as_os_str() == "build") {

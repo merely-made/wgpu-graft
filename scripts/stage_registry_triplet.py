@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Stage a sibling demo as a standalone, registry-only triplet consumer.
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CLI_DESCRIPTION = """Stage a sibling demo as a standalone, registry-only triplet consumer.
 
 The source tree is a *demo fixture*, not a library dependency.  This script
 copies its source into a new directory and writes a manifest which names the
@@ -11,17 +22,6 @@ Run ``scripts/verify_registry_triplet.py`` in the staged directory before any
 headed battery.  The two scripts are deliberately separate: staging describes
 the intended consumer, while verification records what Cargo actually picked.
 """
-
-from __future__ import annotations
-
-import argparse
-import hashlib
-import json
-import os
-import shutil
-import subprocess
-import sys
-from pathlib import Path
 
 
 KIND_TO_DEMO = {
@@ -157,10 +157,7 @@ objc2-app-kit = "=0.3.2"
                 exact_dependency("scrying", scrying_version, features=["wpe"]),
             ]
         )
-        # Replace the inactive scrying dependency with the WPE-enabled one.
         dependencies = [line for line in dependencies if line != exact_dependency("scrying", scrying_version)]
-        # The copied release tests retain scrying's wgpu-row cfgs. Mirror the
-        # active row locally so their wgpu 30 API branches compile unchanged.
         return header + binary + '''[features]
 default = ["wgpu-30"]
 wpe = []
@@ -225,10 +222,6 @@ def copy_required(source: Path, destination: Path, kind: str,
             shutil.copytree(origin / "src", destination / name / "src")
         shutil.copytree(demo / "fixtures", destination / "demo" / "fixtures")
         shutil.copy2(demo / "build.rs", destination / "demo" / "build.rs")
-        # Servo 0.5 still needs these two narrowly scoped build fixes. They are
-        # test scaffolding, not substitutes for any of the three registry
-        # packages under proof. Keep the local patch inside the staged
-        # workspace so the verifier records it explicitly.
         shutil.copytree(
             source / "patches" / "serde_fmt",
             destination / "patches" / "serde_fmt",
@@ -288,9 +281,6 @@ def copy_required(source: Path, destination: Path, kind: str,
             features=["wgpu-29"],
             default_features=False,
         ) + "\n"
-        # Servo 0.5's rsa rc.18 accepts pkcs1 rc.5 by semver, but that
-        # prerelease changed the key struct API. Keep the registry version
-        # from successful triplet run 33916390001's proof-fixture lock.
         demo_manifest += exact_dependency(
             "pkcs1", "0.8.0-rc.4", default_features=False,
         ) + "\n"
@@ -358,9 +348,6 @@ glslopt = { git = "https://github.com/jamienicol/glslopt-rs", rev = "68019f02a14
                 text = origin.read_text(encoding="utf-8")
                 marker = "\necho\nprintf 'battery: %s pass, %s live, %s skip, %s fail\\n'"
                 cookie_case = '''
-# CEF advertises cookie read/write/delete as supported. The release proof must
-# observe the asynchronous read returning the cookie it wrote, not merely that
-# `set_cookie` returned success.
 run_case cookie 'weld_probe=(w5|parity)' WELD_COOKIE_URL=https://example.com/
 '''
                 if text.count(marker) != 1:
@@ -372,7 +359,6 @@ run_case cookie 'weld_probe=(w5|parity)' WELD_COOKIE_URL=https://example.com/
 
 
 def record_staging_source(source: Path, destination: Path, kind: str) -> None:
-    """Keep the fixture revision distinct from the workflow/helper revision."""
     helper = Path(__file__).resolve()
 
     def git_revision(root: Path) -> str:
@@ -394,7 +380,7 @@ def record_staging_source(source: Path, destination: Path, kind: str) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument("--kind", choices=sorted(KIND_TO_DEMO))
     parser.add_argument("--source", type=Path, required=True, help="release-tag sibling checkout")
     parser.add_argument("--destination", type=Path, required=True, help="new standalone consumer directory")

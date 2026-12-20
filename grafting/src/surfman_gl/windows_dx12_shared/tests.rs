@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
 use super::*;
 use crate::{
     FrameProducer, FrameTransfer, ImportOptions, TextureImporter, TextureOrigin, TransferPath,
@@ -29,8 +28,6 @@ struct QueueGate(ID3D12Fence);
 
 impl Drop for QueueGate {
     fn drop(&mut self) {
-        // SAFETY: this test owns this unsignaled fence and only uses value 1.
-        // Always unblock teardown, including on assertion failures.
         unsafe { self.0.Signal(1) }.expect("open test queue gate");
     }
 }
@@ -54,7 +51,6 @@ fn set_surface(context: &SurfmanFrameContext, size: PhysicalSize<u32>) {
 fn paint(context: &SurfmanFrameContext, size: PhysicalSize<u32>, color: [u8; 4]) {
     context.prepare_for_rendering();
     let gl = &context.glow_gl;
-    // SAFETY: set_surface made this test's Surfman GL context current.
     unsafe {
         gl.disable(glow::SCISSOR_TEST);
         gl.clear_color(0.0, 0.0, 0.0, 1.0);
@@ -68,7 +64,6 @@ fn paint(context: &SurfmanFrameContext, size: PhysicalSize<u32>, color: [u8; 4])
             1.0,
         );
         gl.clear(glow::COLOR_BUFFER_BIT);
-        // Leave scissor enabled: the staged frame must still copy every row.
         assert_eq!(gl.get_error(), glow::NO_ERROR);
     }
 }
@@ -199,7 +194,6 @@ fn angle_rotation_fences_held_frames_exhaustion_reuse_and_resize() {
             .expect("same physical DX12/ANGLE GPU");
     let context = Rc::new(SurfmanFrameContext::new(&connection, &angle_adapter).unwrap());
     context.make_current().unwrap();
-    // SAFETY: the test's GL context is current and RENDERER is always defined.
     let renderer = unsafe { context.glow_gl.get_parameter_string(glow::RENDERER) };
     assert!(renderer.contains("ANGLE") && renderer.contains("Direct3D11"));
     eprintln!(
@@ -256,7 +250,6 @@ fn angle_rotation_fences_held_frames_exhaustion_reuse_and_resize() {
     let (native_queue, gate) = {
         let cache = producer.angle_dx12_shared.pool.borrow();
         let pool = cache.as_ref().unwrap();
-        // SAFETY: the pool owns the live native device to create the test gate.
         let gate = unsafe {
             pool.d3d12
                 .CreateFence::<ID3D12Fence>(0, D3D12_FENCE_FLAG_NONE)
@@ -264,9 +257,6 @@ fn angle_rotation_fences_held_frames_exhaustion_reuse_and_resize() {
         .unwrap();
         (pool.native_queue.clone(), QueueGate(gate))
     };
-    // Deliberately hold the host queue ahead of the first read. Dropping the
-    // lease before this gate opens must not allow D3D11 to overwrite its slot.
-    // SAFETY: QueueGate keeps its fence alive and signals even on unwind.
     unsafe { native_queue.Wait(&gate.0, 1) }.unwrap();
     let first_image = snapshot(first, SMALL);
     let while_pending =
@@ -338,7 +328,6 @@ fn angle_rotation_fences_held_frames_exhaustion_reuse_and_resize() {
     check_pixels(&host, &new_size.texture, BIG, COLORS[4], true);
     check_pixels(&host, &third_image, SMALL, COLORS[2], true);
 
-    // Legacy raw-orientation callers also receive a durable GPU snapshot.
     options.normalize_origin = false;
     paint(&context, BIG, COLORS[5]);
     let raw = importer
@@ -346,8 +335,6 @@ fn angle_rotation_fences_held_frames_exhaustion_reuse_and_resize() {
         .unwrap();
     assert_eq!(raw.origin, TextureOrigin::BottomLeft);
 
-    // The legacy export remains independently readable after consumption of
-    // its descriptor, later exports, producer destruction, and host changes.
     let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
     let second_host = HostWgpuContext::new(device, queue);
     let first_export = producer.export_dx12_shared_texture().unwrap();

@@ -1,9 +1,3 @@
-// SPDX-License-Identifier: MPL-2.0
-//! Same-adapter shared DX12 allocations with paired GPU fence values.
-//!
-//! An odd value publishes producer work; the following even value completes
-//! consumer work. Reuse additionally requires the host's exact lease release,
-//! issued only after the last imported texture/view has been destroyed.
 use crate::{FrameSize, HostWgpuContext, InteropError, wgpu};
 use std::os::windows::io::{AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle};
 use windows::Win32::{
@@ -21,7 +15,6 @@ fn invalid(message: &'static str) -> InteropError {
     InteropError::InvalidFrame(message)
 }
 fn raw(host: &HostWgpuContext) -> Result<(ID3D12Device, ID3D12CommandQueue)> {
-    // SAFETY: retain the native references while their owning wgpu device lives.
     unsafe {
         let device = host
             .device
@@ -34,13 +27,8 @@ fn raw(host: &HostWgpuContext) -> Result<(ID3D12Device, ID3D12CommandQueue)> {
         Ok((device.raw_device().clone(), queue.as_raw().clone()))
     }
 }
-/// Stable adapter identity within this Windows boot; not a cross-boot ID.
-///
-/// # Errors
-/// Returns an error if the context does not expose a DX12 device/queue.
 pub fn adapter_luid(host: &HostWgpuContext) -> Result<u64> {
     let (device, _) = raw(host)?;
-    // SAFETY: `raw` retained a live native device for this call.
     let luid = unsafe { device.GetAdapterLuid() };
     Ok((u64::from(luid.HighPart as u32) << 32) | u64::from(luid.LowPart))
 }
@@ -48,10 +36,8 @@ fn share<P: windows::core::Param<ID3D12DeviceChild>>(
     device: &ID3D12Device,
     object: P,
 ) -> Result<OwnedHandle> {
-    // SAFETY: the live device and child interface stay borrowed for the call.
     let handle =
         unsafe { device.CreateSharedHandle(object, None, GENERIC_ALL.0, None) }.map_err(dx)?;
-    // SAFETY: CreateSharedHandle returned exactly one owned NT handle.
     Ok(unsafe { OwnedHandle::from_raw_handle(handle.0) })
 }
 fn extent(host: &HostWgpuContext, size: FrameSize) -> Result<()> {
@@ -62,7 +48,6 @@ fn extent(host: &HostWgpuContext, size: FrameSize) -> Result<()> {
     Ok(())
 }
 fn common(encoder: &mut wgpu::CommandEncoder, texture: &wgpu::Texture) {
-    // wgpu's DX12 PRESENT state maps to D3D12_RESOURCE_STATE_COMMON.
     encoder.transition_resources(
         std::iter::empty(),
         std::iter::once(wgpu::TextureTransition {
@@ -96,8 +81,6 @@ fn wrap(
             | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
     };
-    // SAFETY: the caller establishes exclusive COMMON-state ownership and
-    // verifies native shape. This resource was created/opened on this device.
     unsafe {
         let texture = wgpu_hal::dx12::Device::texture_from_raw(
             resource,
@@ -118,8 +101,6 @@ fn wrap(
         )
     }
 }
-/// Producer-owned allocation. Its wgpu wrapper never escapes; copies finish in
-/// COMMON and no new writes are accepted while an export is leased.
 pub struct SharedDx12Surface {
     host: HostWgpuContext,
     texture: wgpu::Texture,
@@ -131,10 +112,6 @@ pub struct SharedDx12Surface {
     leased: bool,
 }
 impl SharedDx12Surface {
-    /// Allocate one same-adapter RGBA8 texture and shared fence.
-    ///
-    /// # Errors
-    /// Rejects invalid extents, non-DX12 contexts and native allocation failures.
     pub fn new(host: &HostWgpuContext, size: FrameSize) -> Result<Self> {
         extent(host, size)?;
         let (device, queue) = raw(host)?;
@@ -160,7 +137,6 @@ impl SharedDx12Surface {
             ..Default::default()
         };
         let mut resource: Option<ID3D12Resource> = None;
-        // SAFETY: validated descriptors and extent, live device, owned output.
         unsafe {
             device.CreateCommittedResource(
                 &heap,
@@ -173,7 +149,6 @@ impl SharedDx12Surface {
         }
         .map_err(dx)?;
         let resource = resource.ok_or(invalid("DX12 allocation returned null"))?;
-        // SAFETY: live device; the typed output owns the created fence.
         let fence: ID3D12Fence =
             unsafe { device.CreateFence(0, D3D12_FENCE_FLAG_SHARED) }.map_err(dx)?;
         let resource_handle = share(&device, &resource)?;
@@ -195,16 +170,6 @@ impl SharedDx12Surface {
     pub fn producer_value(&self) -> u64 {
         self.value
     }
-    /// Copy on the producer's exact device. The caller must serialize access
-    /// to this queue with other native submissions and fence operations.
-    ///
-    /// # Safety
-    /// `source` must belong to this exact host device and have no concurrent
-    /// native writers; all prior source writes must have been submitted.
-    ///
-    /// # Errors
-    /// Rejects a leased allocation, incompatible source, exhausted fence counter
-    /// or native queue signal failure.
     pub unsafe fn copy_from(&mut self, source: &wgpu::Texture) -> Result<()> {
         if self.leased {
             return Err(invalid("DX12 surface still leased"));
@@ -235,16 +200,9 @@ impl SharedDx12Surface {
             .ok_or(InteropError::InvalidFrame("DX12 copy was not submitted"))?;
         self.value = value;
         self.leased = true;
-        // SAFETY: exclusive serialized producer queue ownership; the value is
-        // fresh and follows the submitted COMMON-state transition.
         unsafe { self.queue.Signal(&self.fence, value) }.map_err(dx)?;
         Ok(())
     }
-    /// Duplicate local handle ownership for transport. Transport must duplicate
-    /// each into the receiving process; integer handle values are not portable.
-    ///
-    /// # Errors
-    /// Rejects an unpublished allocation or failed handle duplication.
     pub fn export(&self) -> Result<(OwnedHandle, OwnedHandle, u64)> {
         if !self.leased {
             return Err(invalid("DX12 surface has no publication"));
@@ -259,27 +217,14 @@ impl SharedDx12Surface {
             self.value,
         ))
     }
-    /// Observe producer GPU completion without waiting.
-    ///
-    /// # Errors
-    /// Reports native device removal.
     pub fn poll_ready(&self) -> Result<bool> {
-        // SAFETY: this object retains the live native fence.
         let value = unsafe { self.fence.GetCompletedValue() };
         if value == u64::MAX {
             return Err(invalid("DX12 device removed"));
         }
         Ok(self.leased && value >= self.value)
     }
-    /// # Safety
-    /// The host must have validated the exact current lease's release after
-    /// final imported texture/view destruction. A fence or peer exit alone is
-    /// insufficient. The even GPU value is independently checked here.
-    ///
-    /// # Errors
-    /// Rejects absent/duplicate leases, incomplete consumer fences or device loss.
     pub unsafe fn acknowledge_release(&mut self) -> Result<()> {
-        // SAFETY: this object retains the live native fence.
         let value = unsafe { self.fence.GetCompletedValue() };
         if !self.leased || value == u64::MAX || value < self.value + 1 {
             return Err(invalid("DX12 consumer has not completed release"));
@@ -288,16 +233,6 @@ impl SharedDx12Surface {
         Ok(())
     }
 }
-/// Import exactly one RGBA8 allocation and its matching producer fence.
-///
-/// Host transport must bind both handles/value to one trusted producer publication
-/// on the same adapter, with exclusive custody until exact lease release. The
-/// producer must have submitted COMMON-state transition before signalling the
-/// positive odd value; imported aliases may not be used after release sealing.
-///
-/// # Errors
-/// Rejects invalid metadata/fence values, mismatched native shape, duplicate
-/// native-object imports and native resource/fence open or queue-wait failures.
 pub fn import_surface(
     resource: BorrowedHandle<'_>,
     fence: BorrowedHandle<'_>,
@@ -312,7 +247,6 @@ pub fn import_surface(
     let (device, queue) = raw(host)?;
     let mut native: Option<ID3D12Resource> = None;
     let mut ready: Option<ID3D12Fence> = None;
-    // SAFETY: borrowed capabilities stay live through both typed native opens.
     unsafe {
         device
             .OpenSharedHandle(HANDLE(resource.as_raw_handle()), &mut native)
@@ -323,7 +257,6 @@ pub fn import_surface(
     }
     let native = native.ok_or(invalid("null shared DX12 resource"))?;
     let ready = ready.ok_or(invalid("null shared DX12 fence"))?;
-    // SAFETY: the typed open produced a live resource reference.
     let desc = unsafe { native.GetDesc() };
     if desc.Dimension != D3D12_RESOURCE_DIMENSION_TEXTURE2D
         || desc.Width != u64::from(size.width)
@@ -337,13 +270,9 @@ pub fn import_surface(
     {
         return Err(invalid("DX12 resource differs from declared shape"));
     }
-    // SAFETY: this fence belongs only to the live consumer device, so producer
-    // exit cannot turn it into a spurious completion witness.
     let completion: ID3D12Fence =
         unsafe { device.CreateFence(0, D3D12_FENCE_FLAG_NONE) }.map_err(dx)?;
     let dropped = lifetime::attach(&native)?;
-    // SAFETY: host transport binds this live fence and odd publication value;
-    // the producer submits the COMMON transition before signalling it.
     unsafe { queue.Wait(&ready, value) }.map_err(dx)?;
     let texture = wrap(native, size, host, true);
     let release = Dx12Release::new(host, queue, ready, completion, value + 1, dropped);

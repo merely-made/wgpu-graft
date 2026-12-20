@@ -1,28 +1,20 @@
-// SPDX-License-Identifier: MPL-2.0
 use crate::{HostWgpuContext, ImportedTexture, InteropError, SyncMechanism, TextureOrigin, wgpu};
 use dpi::PhysicalSize;
 
-/// How a producer may hand pixels to the host. Displaying CPU pixels still
-/// involves an upload to the host device.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum FrameTransfer {
-    /// Try GPU sharing, then a producer-side CPU copy when available.
     #[default]
     PreferGpu,
-    /// Require GPU sharing, even when CPU pixels are available.
     GpuOnly,
-    /// Require producer-side CPU pixels; never substitute a GPU handle.
     CpuOnly,
 }
 
-/// The path actually taken, not merely the host's preference.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TransferPath {
     Gpu,
     Cpu,
 }
 
-/// Packed RGBA8 pixels owned by the receiver, with no live producer handle.
 pub struct CpuRgbaFrame {
     pub size: PhysicalSize<u32>,
     pub pixels: Vec<u8>,
@@ -125,11 +117,6 @@ impl CpuRgbaFrame {
             .try_reserve_exact(bytes)
             .map_err(|_| InteropError::InvalidFrame("could not allocate CPU frame"))?;
         pixels.resize(bytes, 0);
-        // Read on the producer context, before the host import boundary.
-        // Do not leave caller-owned framebuffers, PBOs or pixel-pack settings bound.
-        // SAFETY: callers in this crate run this on the producer's context, current on
-        // this thread; the framebuffer, PBO and pack state it changes are saved
-        // first and restored before returning.
         unsafe {
             let version = gl.version();
             let extensions = gl.supported_extensions();
@@ -165,7 +152,6 @@ impl CpuRgbaFrame {
             }
             let has_layout =
                 modern || !version.is_embedded || extensions.contains("GL_NV_pack_subimage");
-            // Reversed pack rows are optional vendor state, notably on ANGLE.
             let settings = [
                 (glow::PACK_ALIGNMENT, 1, true),
                 (glow::PACK_ROW_LENGTH, 0, has_layout),

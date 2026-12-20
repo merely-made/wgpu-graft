@@ -1,16 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! IOSurface-to-wgpu import via Metal (Apple platforms).
-//!
-//! Imports an IOSurface into a `wgpu::Texture` by:
-//! 1. Creating a Metal texture backed by the IOSurface
-//! 2. Wrapping it as a wgpu HAL texture
-//! 3. Normalizing from BGRA8Unorm (Metal native) to RGBA8Unorm with Y-flip
-
 use dpi::PhysicalSize;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
@@ -30,9 +17,6 @@ use crate::InteropError;
 
 use super::texture_normalizer::ImportedTextureNormalizer;
 
-/// Caches the normalization pipeline for repeated IOSurface imports.
-///
-/// Create once and reuse across frames to avoid repeated shader compilation.
 pub struct MetalImporter {
     normalizer: ImportedTextureNormalizer,
 }
@@ -44,9 +28,6 @@ impl MetalImporter {
         }
     }
 
-    /// Import an IOSurface into a normalized `wgpu::Texture`.
-    ///
-    /// The returned texture is Rgba8Unorm with top-left origin.
     pub fn import(
         &self,
         iosurface: &IOSurfaceRef,
@@ -70,9 +51,6 @@ impl MetalImporter {
         iosurface: &IOSurfaceRef,
         size: PhysicalSize<u32>,
     ) -> Result<Retained<ProtocolObject<dyn MTLTexture>>, InteropError> {
-        // SAFETY: the HAL device is borrowed only to retain its MTLDevice, and `iosurface`
-        // is a live reference the caller holds for this call; the descriptor
-        // matches its BGRA8 single-plane layout.
         unsafe {
             let metal_device = wgpu_device.as_hal::<wgpu::wgc::api::Metal>().ok_or(
                 InteropError::BackendMismatch {
@@ -120,17 +98,12 @@ impl MetalImporter {
         metal_texture: Retained<ProtocolObject<dyn MTLTexture>>,
         size: PhysicalSize<u32>,
     ) -> Result<wgpu::Texture, InteropError> {
-        // SAFETY: `metal_texture` is a retained texture created on this device; wgpu-hal
-        // takes that retain and needs no drop callback.
         unsafe {
             let copy_size = wgpu::hal::CopyExtent {
                 width: size.width,
                 height: size.height,
                 depth: 1,
             };
-            // hal 30 added a `drop_callback` parameter; None preserves the
-            // pre-30 behavior (the retained MTLTexture keeps the surface
-            // alive, nothing extra to run on drop).
             #[cfg(graft_wgpu_30_plus)]
             let hal_texture = wgpu::hal::metal::Device::texture_from_raw(
                 metal_texture,
@@ -139,7 +112,7 @@ impl MetalImporter {
                 1,
                 1,
                 copy_size,
-                None, // drop_callback
+                None,
             );
             #[cfg(all(feature = "wgpu-29", not(graft_wgpu_30_plus)))]
             let hal_texture = wgpu::hal::metal::Device::texture_from_raw(

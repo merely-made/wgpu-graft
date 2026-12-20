@@ -1,7 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// SPDX-License-Identifier: MPL-2.0
-
-//! Servo's pre-present GL snapshot enters the shared native frame boundary.
 use super::*;
 use crate::{NeutralNativeFrame, surfman_gl::PendingDmaBufFrame};
 
@@ -10,9 +6,6 @@ pub(super) enum ReadyFrame {
     Texture(ImportedTexture, crate::TransferPath),
 }
 
-/// Linux producer that exports completed DMA-BUF snapshots without importing
-/// on a host device or reading pixels through the CPU. Each acquisition polls
-/// once; incomplete GPU work remains private to this producer.
 pub struct ServoDmaBufAdapter {
     context: Rc<NativeRenderingContext>,
 }
@@ -85,7 +78,6 @@ impl ServoDmaBufAdapter {
         };
         let result = take(frame);
         if !matches!(result, Ok(None)) {
-            // A fence error retires this snapshot; never publish it as complete.
             pending.take();
         }
         result

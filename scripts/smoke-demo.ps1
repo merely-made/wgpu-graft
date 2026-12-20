@@ -1,9 +1,3 @@
-# Copyright 2026 Mark Alan Boykin
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
-
 param(
     [string]$Package = "demo-servo-winit",
     [string]$Binary = "",
@@ -15,8 +9,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# ESP-IDF commonly leaves LIBCLANG_PATH pointing at its Xtensa libclang.
-# mozangle's bindgen step needs a desktop frontend to parse the MSVC headers.
 $llvmCandidates = @(
     $env:LIBCLANG_PATH,
     (Join-Path $env:ProgramFiles "LLVM\bin"),
@@ -50,9 +42,6 @@ if (-not $targetRoot) {
     throw "cargo metadata did not report a target directory"
 }
 
-# A shared target directory may already contain unrelated libEGL/libGLESv2
-# files (CEF ships DLLs with the same names). Always install the pair produced
-# by this build's newest mozangle output before launching the standalone exe.
 $buildRoot = Join-Path $targetRoot "debug\build"
 $angleRuntime = Get-ChildItem -LiteralPath $buildRoot -Directory -Filter "mozangle-*" |
     ForEach-Object {

@@ -1,9 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
 use crate::{
     GlFramebufferSource, HostWgpuContext, ImportOptions, ImportedTexture, InteropError,
     SyncMechanism, TextureOrigin,
@@ -20,16 +14,10 @@ pub(super) fn import_current_frame(
     let device = &source.context.device.borrow();
     let mut context = source.context.context.borrow_mut();
 
-    // Make the context current WITH the surface still bound so that
-    // eglGetCurrentSurface(EGL_DRAW) returns the ANGLE pbuffer.
-    // Servo may have released the context after rendering; this restores it.
     device
         .make_context_current(&mut context)
         .map_err(|err| InteropError::Surfman(format!("{err:?}")))?;
 
-    // ── Fast path: ANGLE D3D11 share handle (zero-copy, no GL extension needed) ──
-    // The context is now current with the pbuffer as the draw surface, so
-    // eglQuerySurfacePointerANGLE can retrieve the backing D3D11 handle.
     match crate::raw_gl::angle_d3d11::import_angle_d3d11_frame(source.size, host) {
         Ok(texture) => {
             return Ok(ImportedTexture {
@@ -42,11 +30,9 @@ pub(super) fn import_current_frame(
             });
         },
         Err(_) => {
-            // Not an ANGLE context, or Vulkan backend unavailable; try GL extension path.
         },
     }
 
-    // ── Slow path: GL_EXT_memory_object_win32 (non-ANGLE Vulkan GL) ──────────────
     let surface = device
         .unbind_surface_from_context(&mut context)
         .map_err(|err| InteropError::Surfman(format!("{err:?}")))?
@@ -62,8 +48,6 @@ pub(super) fn import_current_frame(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    // SAFETY: the surfman context was made current just above, and the loader
-    // resolves entry points through that same context.
     let result = unsafe { crate::raw_gl::windows::import_gl_framebuffer_vulkan_win32(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),
@@ -92,8 +76,6 @@ pub(super) fn import_current_frame(
     })
 }
 
-/// Snapshot an ANGLE allocation with a GPU wait/read/signal handoff.
-/// The raw DX12 extension fallback below is only for non-ANGLE contexts.
 pub(super) fn import_dx12_with_host_read(
     source: &SurfmanGlFrameSource,
     frame: &GlFramebufferSource,
@@ -128,7 +110,6 @@ pub(super) fn import_dx12_with_host_read(
                     size: frame.size(),
                     origin: TextureOrigin::BottomLeft,
                     generation: source.generation,
-                    // The two-way fence is internal to this snapshot.
                     consumer_sync: SyncMechanism::None,
                 },
                 true,
@@ -143,7 +124,6 @@ pub(super) fn import_dx12_with_host_read(
     read(import_current_frame_dx12(source, frame, host)?, false)
 }
 
-/// Slow GL_EXT_memory_object_win32 compatibility path for non-ANGLE GL.
 pub(super) fn import_current_frame_dx12(
     source: &SurfmanGlFrameSource,
     frame: &GlFramebufferSource,
@@ -167,8 +147,6 @@ pub(super) fn import_current_frame_dx12(
         .map(|fb| fb.0.get())
         .unwrap_or(0);
 
-    // SAFETY: the surfman context was made current just above, and the loader
-    // resolves entry points through that same context.
     let result = unsafe { crate::raw_gl::dx12::import_gl_framebuffer_dx12(
         &source.context.glow_gl,
         &|name| device.get_proc_address(&context, name),

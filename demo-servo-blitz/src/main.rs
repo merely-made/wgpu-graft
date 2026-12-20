@@ -1,27 +1,3 @@
-// Copyright 2026 Mark Alan Boykin
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// SPDX-License-Identifier: MPL-2.0
-
-//! Demo embedding Servo via the Blitz renderer stack (`anyrender_vello`),
-//! zero-copy.
-//!
-//! Blitz renders through `anyrender_vello` → [vello] (wgpu 29). This demo drives
-//! a [`VelloWindowRenderer`] (the renderer Blitz itself uses), takes its wgpu
-//! device, runs Servo **in-process** onto that device, imports each rendered
-//! frame zero-copy as a `wgpu::Texture`, registers it with vello via
-//! `try_register_custom_resource`, and fills the window with it in the scene.
-//!
-//! Because we hold anyrender's device on the main thread, the simple in-process
-//! GL import is used (no shared handle). Mouse/scroll/keyboard are forwarded to
-//! Servo. Windows + DX12 (the import path is ANGLE-D3D11 → DX12).
-//!
-//! Usage:
-//!   cargo run -p demo-servo-blitz -- https://example.com
-//!   cargo run -p demo-servo-blitz -- servo.org        # auto-prefixes https://
-//!   cargo run -p demo-servo-blitz                     # built-in fixture page
-
 use std::{rc::Rc, sync::Arc};
 
 use anyrender::{Paint, PaintScene, RenderContext, WindowRenderer};
@@ -50,12 +26,6 @@ use winit::{
 mod keyutils;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Force anyrender (via wgpu_context's `Backends::from_env`) onto DX12 so the
-    // ANGLE-D3D11 → DX12 shared-texture import path works and the surfman/ANGLE
-    // GPU can be LUID-matched to anyrender's wgpu device.
-    // Windows only: elsewhere a DX12-only backend set leaves wgpu nothing to
-    // create a surface with.
-    // SAFETY: set before any wgpu/thread init.
     #[cfg(target_os = "windows")]
     unsafe {
         std::env::set_var("WGPU_BACKEND", "dx12");
@@ -125,9 +95,6 @@ impl ApplicationHandler<WakerEvent> for App {
 
         let size = window.inner_size();
 
-        // Bring up the Blitz/vello renderer and grab its wgpu device. On native,
-        // resume() runs the wgpu init inline (pollster), so complete_resume()
-        // succeeds immediately.
         let mut renderer = VelloWindowRenderer::new();
         renderer.resume(window.clone(), size.width.max(1), size.height.max(1), || {});
         if !renderer.complete_resume() {
@@ -139,8 +106,6 @@ impl ApplicationHandler<WakerEvent> for App {
         let device = device_handle.device.clone();
         let queue = device_handle.queue.clone();
 
-        // Servo renders in-process onto anyrender's own wgpu device. The adapter
-        // LUID-matches surfman/ANGLE to that device (DX12).
         let interop = ServoWgpuInteropAdapter::new(device, queue, size)
             .expect("failed to create Servo interop adapter");
 
@@ -206,9 +171,6 @@ impl ApplicationHandler<WakerEvent> for App {
                 state
                     .renderer
                     .set_size(new_size.width.max(1), new_size.height.max(1));
-                // `webview.resize` is the sole driver of the Servo-side resize
-                // (see the winit demo: do not also pre-resize the rendering
-                // context, or Servo early-returns before updating the rect).
                 state.webview.resize(new_size);
                 state.window.request_redraw();
             },
@@ -298,9 +260,6 @@ impl AppState {
     fn render_frame(&mut self) {
         self.webview.paint();
 
-        // In-process zero-copy import onto anyrender's device. Default options
-        // normalize to a top-left `Rgba8Unorm` texture (with COPY_SRC), which is
-        // exactly what vello's `register_texture` needs.
         let imported = match self.interop.import_current_frame_default() {
             Ok(imported) => imported,
             Err(e) => {
@@ -314,9 +273,6 @@ impl AppState {
         self.window
             .set_title(&format!("demo-servo-blitz — {}", self.status.summary()));
 
-        // Register the imported texture with vello and fill the window with it.
-        // The normalizer hands back a fresh texture each frame, so register and
-        // unregister per frame (vello copies it into its atlas on render).
         let resource_id = match self
             .renderer
             .try_register_custom_resource(Box::new(imported.texture))
@@ -334,8 +290,6 @@ impl AppState {
             frame_size.width.max(1) as f64,
             frame_size.height.max(1) as f64,
         );
-        // Scale the (top-left) Servo image to fill the window. No Y-flip: the
-        // normalized texture is already top-left, like the egui demo.
         let brush_transform = Affine::scale_non_uniform(w / iw, h / ih);
         let paint = Paint::Resource(ImageBrush {
             image: resource_id,
@@ -356,8 +310,6 @@ impl AppState {
         self.window.request_redraw();
     }
 }
-
-// ── Waker ───────────────────────────────────────────────────────────────────
 
 #[derive(Clone)]
 struct AppWaker {
@@ -384,8 +336,6 @@ impl EventLoopWaker for AppWaker {
         let _ = self.proxy.send_event(WakerEvent);
     }
 }
-
-// ── WebView delegate ────────────────────────────────────────────────────────
 
 struct RedrawDelegate {
     window: Arc<Window>,
