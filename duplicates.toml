@@ -52,7 +52,7 @@ holders = [
 
 [[duplicate]]
 crate = "block-buffer"
-copies = ["0.10.4 from crates.io", "0.12.2 from crates.io"]
+copies = ["0.10.4 from crates.io", "0.12.3 from crates.io"]
 holders = [
   { holds = "0.10.4", holder = "digest 0.10.7", class = "goes with it" },
 ]
@@ -155,7 +155,7 @@ holders = [
 
 [[duplicate]]
 crate = "ctor"
-copies = ["0.10.1 from crates.io", "1.0.14 from crates.io"]
+copies = ["0.10.1 from crates.io", "1.0.15 from crates.io"]
 holders = [
   { holds = "0.10.1", holder = "tiny-xlib 0.2.5", class = "latest" },
 ]
@@ -165,7 +165,7 @@ crate = "darling"
 copies = ["0.20.11 from crates.io", "0.24.1 from crates.io"]
 holders = [
   { holds = "0.20.11", holder = "sea-query-derive 1.0.0", class = "latest" },
-  { holds = "0.20.11", holder = "stylo_derive 0.25.0", class = "latest" },
+  { holds = "0.20.11", holder = "stylo_derive 0.25.0", class = "still needs it", newer = "0.26.0" },
   { holds = "0.20.11", holder = "to_shmem_derive 0.3.0", class = "latest" },
 ]
 
@@ -260,7 +260,7 @@ holders = [
   { holds = "0.16.0", holder = "wgpu-hal 28.0.1", class = "goes with it" },
   { holds = "0.17.0", holder = "demo-raw-gl 0.1.0", class = "family" },
   { holds = "0.17.0", holder = "femtovg 0.25.1", class = "drops it", newer = "0.29.1" },
-  { holds = "0.17.0", holder = "grafting 0.6.5", class = "family" },
+  { holds = "0.17.0", holder = "grafting 0.7.0", class = "family" },
   { holds = "0.17.0", holder = "i-slint-renderer-femtovg 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "0.17.0", holder = "i-slint-renderer-skia 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "0.17.0", holder = "servo-canvas-traits 0.9.0", class = "latest" },
@@ -282,7 +282,7 @@ holders = [
 crate = "harfrust"
 copies = ["0.12.0 from crates.io", "0.15.0 from crates.io", "0.5.2 from crates.io", "0.8.4 from crates.io"]
 holders = [
-  { holds = "0.12.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.0" },
+  { holds = "0.12.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.1" },
   { holds = "0.5.2", holder = "cosmic-text 0.19.0", class = "latest" },
   { holds = "0.5.2", holder = "parley 0.8.0", class = "goes with it" },
   { holds = "0.8.4", holder = "parley 0.10.0", class = "drops it", newer = "0.14.0" },
@@ -354,7 +354,7 @@ holders = [
   { holds = "0.14.0", holder = "i-slint-compiler 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "0.14.0", holder = "nom-rfc8288 0.4.0", class = "latest" },
   { holds = "0.14.0", holder = "rav1e 0.8.1", class = "latest" },
-  { holds = "0.14.0", holder = "stylo 0.25.0", class = "latest" },
+  { holds = "0.14.0", holder = "stylo 0.25.0", class = "still needs it", newer = "0.26.0" },
 ]
 
 [[duplicate]]
@@ -369,7 +369,7 @@ holders = [
 crate = "keyboard-types"
 copies = ["0.7.0 from crates.io", "0.8.3 from crates.io"]
 holders = [
-  { holds = "0.7.0", holder = "muda 0.19.3", class = "drops it", newer = "0.22.2" },
+  { holds = "0.7.0", holder = "muda 0.19.3", class = "drops it", newer = "0.22.3" },
 ]
 
 [[duplicate]]
@@ -544,7 +544,7 @@ holders = [
 crate = "rand"
 copies = ["0.10.5 from crates.io", "0.8.8 from crates.io", "0.9.5 from crates.io"]
 holders = [
-  { holds = "0.8.8", holder = "stylo 0.25.0", class = "latest" },
+  { holds = "0.8.8", holder = "stylo 0.25.0", class = "still needs it", newer = "0.26.0" },
   { holds = "0.9.5", holder = "bite-gp-authoring 1.25.203", class = "latest" },
   { holds = "0.9.5", holder = "bite-gp-platform 1.25.203", class = "latest" },
   { holds = "0.9.5", holder = "bite-gp-scheduler 1.25.203", class = "latest" },
@@ -559,12 +559,12 @@ copies = ["0.10.1 from crates.io", "0.6.4 from crates.io", "0.9.5 from crates.io
 holders = [
   { holds = "0.6.4", holder = "rand 0.8.8", class = "goes with it" },
   { holds = "0.9.5", holder = "rand 0.9.5", class = "goes with it" },
-  { holds = "0.9.5", holder = "rand_chacha 0.9.0", class = "drops it", newer = "0.10.0" },
+  { holds = "0.9.5", holder = "rand_chacha 0.9.0", class = "drops it", newer = "0.10.1" },
 ]
 
 [[duplicate]]
 crate = "read-fonts"
-copies = ["0.35.0 from crates.io", "0.37.0 from crates.io", "0.39.2 from crates.io", "0.41.0 from crates.io", "0.46.0 from crates.io"]
+copies = ["0.35.0 from crates.io", "0.37.0 from crates.io", "0.39.2 from crates.io", "0.41.0 from crates.io", "0.46.0 from crates.io", "0.47.0 from crates.io"]
 holders = [
   { holds = "0.35.0", holder = "fontique 0.7.0", class = "goes with it" },
   { holds = "0.37.0", holder = "fontique 0.8.0", class = "goes with it" },
@@ -577,6 +577,10 @@ holders = [
   { holds = "0.39.2", holder = "write-fonts 0.48.1", class = "drops it", newer = "0.56.0" },
   { holds = "0.41.0", holder = "harfrust 0.12.0", class = "goes with it" },
   { holds = "0.41.0", holder = "skrifa 0.44.0", class = "goes with it" },
+  { holds = "0.46.0", holder = "harfrust 0.15.0", class = "drops it", newer = "0.16.2" },
+  { holds = "0.46.0", holder = "servo-fonts 0.9.0", class = "latest" },
+  { holds = "0.46.0", holder = "servo-fonts-traits 0.9.0", class = "latest" },
+  { holds = "0.46.0", holder = "skrifa 0.49.0", class = "goes with it" },
 ]
 
 [[duplicate]]
@@ -601,7 +605,7 @@ holders = [
 
 [[duplicate]]
 crate = "rustc-hash"
-copies = ["1.1.0 from crates.io", "2.1.4 from crates.io"]
+copies = ["1.1.0 from crates.io", "2.1.5 from crates.io"]
 holders = [
   { holds = "1.1.0", holder = "naga 28.0.0", class = "goes with it" },
   { holds = "1.1.0", holder = "naga 29.0.4", class = "goes with it" },
@@ -658,7 +662,7 @@ holders = [
 
 [[duplicate]]
 crate = "skrifa"
-copies = ["0.40.0 from crates.io", "0.42.1 from crates.io", "0.44.0 from crates.io", "0.49.0 from crates.io"]
+copies = ["0.40.0 from crates.io", "0.42.1 from crates.io", "0.44.0 from crates.io", "0.49.0 from crates.io", "0.50.0 from crates.io"]
 holders = [
   { holds = "0.40.0", holder = "cosmic-text 0.19.0", class = "latest" },
   { holds = "0.40.0", holder = "parley 0.8.0", class = "goes with it" },
@@ -668,11 +672,14 @@ holders = [
   { holds = "0.42.1", holder = "i-slint-core 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "0.42.1", holder = "i-slint-renderer-software 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "0.42.1", holder = "parley 0.10.0", class = "drops it", newer = "0.14.0" },
-  { holds = "0.44.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.0" },
+  { holds = "0.44.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.1" },
   { holds = "0.44.0", holder = "glifo 0.3.0", class = "drops it", newer = "0.6.0" },
-  { holds = "0.44.0", holder = "swash 0.2.10", class = "latest" },
   { holds = "0.44.0", holder = "vello 0.11.0", class = "drops it", newer = "0.12.1" },
   { holds = "0.44.0", holder = "vello_encoding 0.11.0", class = "drops it", newer = "0.12.1" },
+  { holds = "0.49.0", holder = "servo-fonts 0.9.0", class = "latest" },
+  { holds = "0.49.0", holder = "servo-fonts-traits 0.9.0", class = "latest" },
+  { holds = "0.49.0", holder = "servo-malloc-size-of 0.9.0", class = "latest" },
+  { holds = "0.49.0", holder = "usvg 0.50.0", class = "drops it", newer = "0.51.0" },
 ]
 
 [[duplicate]]
@@ -731,8 +738,8 @@ holders = [
   { holds = "2.0.119", holder = "darling_core 0.20.11", class = "goes with it" },
   { holds = "2.0.119", holder = "darling_macro 0.20.11", class = "goes with it" },
   { holds = "2.0.119", holder = "derive_more-impl 2.1.1", class = "latest" },
-  { holds = "2.0.119", holder = "diplomat 0.14.0", class = "drops it", newer = "0.17.0" },
-  { holds = "2.0.119", holder = "diplomat_core 0.14.0", class = "drops it", newer = "0.17.0" },
+  { holds = "2.0.119", holder = "diplomat 0.14.0", class = "drops it", newer = "0.18.1" },
+  { holds = "2.0.119", holder = "diplomat_core 0.14.0", class = "drops it", newer = "0.18.0" },
   { holds = "2.0.119", holder = "encase_derive_impl 0.12.1", class = "drops it", newer = "0.13.0" },
   { holds = "2.0.119", holder = "enumflags2_derive 0.7.12", class = "latest" },
   { holds = "2.0.119", holder = "enumn 0.1.14", class = "latest" },
@@ -740,7 +747,6 @@ holders = [
   { holds = "2.0.119", holder = "i-slint-core-macros 1.17.1", class = "drops it", newer = "1.19.1" },
   { holds = "2.0.119", holder = "impl-tools-lib 0.11.4", class = "drops it", newer = "0.13.1" },
   { holds = "2.0.119", holder = "interpolate_name 0.2.4", class = "latest" },
-  { holds = "2.0.119", holder = "jni-macros 0.22.4", class = "latest" },
   { holds = "2.0.119", holder = "jni-sys-macros 0.4.1", class = "latest" },
   { holds = "2.0.119", holder = "kas-macros 0.17.0", class = "latest" },
   { holds = "2.0.119", holder = "malloc_size_of_derive 0.1.3", class = "latest" },
@@ -761,7 +767,7 @@ holders = [
   { holds = "2.0.119", holder = "servo-media-derive 0.9.0", class = "latest" },
   { holds = "2.0.119", holder = "servo-tracing 0.9.0", class = "latest" },
   { holds = "2.0.119", holder = "strum_macros 0.28.0", class = "latest" },
-  { holds = "2.0.119", holder = "stylo_derive 0.25.0", class = "latest" },
+  { holds = "2.0.119", holder = "stylo_derive 0.25.0", class = "still needs it", newer = "0.26.0" },
   { holds = "2.0.119", holder = "synstructure 0.13.2", class = "goes with it" },
   { holds = "2.0.119", holder = "thiserror-impl 1.0.69", class = "goes with it" },
   { holds = "2.0.119", holder = "to_shmem_derive 0.3.0", class = "latest" },
@@ -784,7 +790,7 @@ holders = [
   { holds = "0.13.2", holder = "servo-config-macro 0.9.0", class = "latest" },
   { holds = "0.13.2", holder = "servo-deny-public-fields 0.9.0", class = "latest" },
   { holds = "0.13.2", holder = "servo-jstraceable-derive 0.9.0", class = "latest" },
-  { holds = "0.13.2", holder = "stylo_derive 0.25.0", class = "latest" },
+  { holds = "0.13.2", holder = "stylo_derive 0.25.0", class = "still needs it", newer = "0.26.0" },
   { holds = "0.13.2", holder = "to_shmem_derive 0.3.0", class = "latest" },
 ]
 
@@ -851,7 +857,7 @@ holders = [
 
 [[duplicate]]
 crate = "toml_edit"
-copies = ["0.22.27 from crates.io", "0.25.21+spec-1.1.0 from crates.io"]
+copies = ["0.22.27 from crates.io", "0.25.22+spec-1.1.0 from crates.io"]
 holders = [
   { holds = "0.22.27", holder = "toml 0.8.23", class = "goes with it" },
 ]
@@ -870,7 +876,7 @@ holders = [
 crate = "vello"
 copies = ["0.11.0 from crates.io", "0.8.0 from crates.io"]
 holders = [
-  { holds = "0.8.0", holder = "imaging_vello 0.0.1", class = "drops it", newer = "0.0.3" },
+  { holds = "0.8.0", holder = "imaging_vello 0.0.1", class = "drops it", newer = "0.0.4" },
 ]
 
 [[duplicate]]
@@ -884,7 +890,7 @@ holders = [
 crate = "vello_cpu"
 copies = ["0.1.0 from crates.io", "0.2.0 from crates.io"]
 holders = [
-  { holds = "0.1.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.0" },
+  { holds = "0.1.0", holder = "epaint 0.36.2", class = "drops it", newer = "0.38.1" },
 ]
 
 [[duplicate]]
@@ -933,13 +939,13 @@ holders = [
 
 [[duplicate]]
 crate = "windows-link"
-copies = ["0.101.0 from crates.io", "0.2.1 from crates.io"]
+copies = ["0.100.0 from crates.io", "0.101.0 from crates.io", "0.2.1 from crates.io"]
 holders = [
+  { holds = "0.100.0", holder = "jni 0.22.5", class = "latest" },
   { holds = "0.2.1", holder = "backtrace 0.3.77", class = "latest" },
   { holds = "0.2.1", holder = "chrono 0.4.46", class = "latest" },
   { holds = "0.2.1", holder = "gethostname 1.1.0", class = "latest" },
   { holds = "0.2.1", holder = "jiff 1.1.1", class = "latest" },
-  { holds = "0.2.1", holder = "jni 0.22.4", class = "latest" },
   { holds = "0.2.1", holder = "libloading 0.8.9", class = "still needs it", newer = "0.9.1" },
   { holds = "0.2.1", holder = "parking_lot_core 0.9.12", class = "still needs it", newer = "0.10.0" },
   { holds = "0.2.1", holder = "windows-core 0.62.2", class = "drops it", newer = "0.101.0" },
@@ -979,12 +985,11 @@ holders = [
   { holds = "0.59.0", holder = "rustix 0.38.44", class = "goes with it" },
   { holds = "0.59.0", holder = "winit-win32 0.31.0-beta.2", class = "drops it", newer = "0.31.0-beta.5" },
   { holds = "0.61.2", holder = "arboard 3.7.0", class = "latest" },
-  { holds = "0.61.2", holder = "async-io 2.6.0", class = "latest" },
   { holds = "0.61.2", holder = "ctrlc 3.5.4", class = "latest" },
-  { holds = "0.61.2", holder = "eframe 0.36.2", class = "still needs it", newer = "0.38.0" },
+  { holds = "0.61.2", holder = "eframe 0.36.2", class = "still needs it", newer = "0.38.1" },
   { holds = "0.61.2", holder = "errno 0.3.15", class = "latest" },
   { holds = "0.61.2", holder = "mio 1.2.6", class = "latest" },
-  { holds = "0.61.2", holder = "muda 0.19.3", class = "still needs it", newer = "0.22.2" },
+  { holds = "0.61.2", holder = "muda 0.19.3", class = "still needs it", newer = "0.22.3" },
   { holds = "0.61.2", holder = "nu-ansi-term 0.50.3", class = "latest" },
   { holds = "0.61.2", holder = "rustix 1.1.6", class = "latest" },
   { holds = "0.61.2", holder = "rustls-platform-verifier 0.7.1", class = "latest" },
@@ -998,7 +1003,6 @@ holders = [
   { holds = "0.61.2", holder = "winapi-util 0.1.11", class = "latest" },
   { holds = "0.61.2", holder = "winreg 0.56.0", class = "latest" },
   { holds = "0.61.2", holder = "zbus 5.19.0", class = "goes with it" },
-  { holds = "0.61.2", holder = "zbus 6.6.0", class = "latest" },
   { holds = "0.61.2", holder = "zocket 0.2.1", class = "latest" },
   { holds = "0.61.2", holder = "zruntime 0.2.5", class = "latest" },
 ]
@@ -1069,7 +1073,7 @@ holders = [
 
 [[duplicate]]
 crate = "zbus"
-copies = ["5.19.0 from crates.io", "6.6.0 from crates.io"]
+copies = ["5.19.0 from crates.io", "6.8.0 from crates.io"]
 holders = [
   { holds = "5.19.0", holder = "accesskit_unix 0.21.1", class = "goes with it" },
   { holds = "5.19.0", holder = "accesskit_unix 0.22.1", class = "still needs it", newer = "0.24.2" },
@@ -1083,7 +1087,7 @@ holders = [
 
 [[duplicate]]
 crate = "zbus_macros"
-copies = ["5.19.0 from crates.io", "6.6.0 from crates.io"]
+copies = ["5.19.0 from crates.io", "6.8.0 from crates.io"]
 holders = [
   { holds = "5.19.0", holder = "oo7 0.6.0", class = "drops it", newer = "0.7.3" },
   { holds = "5.19.0", holder = "zbus 5.19.0", class = "goes with it" },
