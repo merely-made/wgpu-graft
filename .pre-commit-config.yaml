@@ -30,6 +30,13 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [post-commit]
+      - id: cycles
+        name: repository cycles
+        entry: house cycles --pushed
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
       - id: push-resolved
         name: push resolved versions
         entry: house resolved push
