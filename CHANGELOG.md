@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented here.
 
+## grafting on main (unreleased)
+
+- Take `image` without its default features. With the `servo` feature, Servo
+  still turns on BMP, GIF, ICO, JPEG, PNG and WebP, plus TIFF on macOS; the
+  rest of the default set, the AVIF encoder included, is gone. With
+  `servo-adapter` alone no codec is left, so a host names the ones it needs on
+  its own `image` dependency.
+
 ## [grafting 0.7.0](https://crates.io/crates/grafting/0.7.0) - 2026-12-15
 
 **Breaking.** The default wgpu row, the Servo types re-exported by the `servo`
