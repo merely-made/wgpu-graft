@@ -181,6 +181,11 @@ Each lands with its own receipt; record it here.
 - Default reopened-view reliability (one of two `Existing` pixel reviews reopened
   view A white).
 - Full process shutdown: the native donor still exits through `process::exit`.
+  One cause is known (2026-12-24, seen on T-PC): while a shared worker lives,
+  dropping Servo 0.9 waits for ever in `JSEngineSetup::drop`, and closing the
+  page does not end the worker. `process::exit` waits there too, since it drops
+  the thread's process root. The same page without the shared worker ends, and
+  so does one whose worker calls `close()`.
 - Fresh Linux and macOS Servo runtime qualification on v0.7.0.
 - The Windows `scry,weld,servo` combined build: `quinn-proto`'s rustc reported a
   2 MiB allocation failure (`0xc0000409`); the serialized one-job retry has its
@@ -404,3 +409,9 @@ asynchronous event model and capability truth.
   the M4 was unreachable. `cue-weld` still brings 0.6.5 through published
   `welding` 0.15.1 until the next Weld release. Inker bounds `scrying` below
   0.9, so a Scry 0.9 needs that bound moved.
+- 2026-12-24: a request filter for the process and one per view put each request
+  of the Servo views to the host (`grafting/src/servo/producer/requests.rs`). Turnstone's
+  filter lists need it (`turnstone/design_docs/2026-11-02_user_agent_taxonomy_plan.md`,
+  O14); Scry and Weld gained the same types the same day. The test runs Servo
+  against a small site of its own and passed on T-PC without a display. Windows
+  and macOS have not run it.

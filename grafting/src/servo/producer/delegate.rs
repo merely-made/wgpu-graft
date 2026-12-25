@@ -4,9 +4,10 @@ use std::{
     sync::Arc,
 };
 
-use servo::{LoadStatus, PermissionRequest, WebView, WebViewDelegate};
+use servo::{LoadStatus, PermissionRequest, WebResourceLoad, WebView, WebViewDelegate};
 use url::Url;
 
+use super::requests::{Opening, SharedFilter};
 use super::types::{A11yFocusPolicy, ServoCursor, ServoEvent};
 
 pub(super) struct Delegate {
@@ -19,11 +20,18 @@ pub(super) struct Delegate {
     pub visible: Cell<bool>,
     pub animating: Cell<bool>,
     pub requested_url: RefCell<String>,
+    pub own_filter: SharedFilter,
+    filter: SharedFilter,
+    opening: Opening,
     pub wake: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl Delegate {
-    pub(super) fn new(url: String, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
+    pub(super) fn new(
+        url: String,
+        filter: SharedFilter,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Self {
         Self {
             events: RefCell::new(VecDeque::new()),
             cursors: RefCell::new(VecDeque::new()),
@@ -34,6 +42,9 @@ impl Delegate {
             visible: Cell::new(true),
             animating: Cell::new(false),
             requested_url: RefCell::new(url),
+            own_filter: SharedFilter::default(),
+            filter,
+            opening: Opening::default(),
             wake,
         }
     }
@@ -112,6 +123,11 @@ impl WebViewDelegate for Delegate {
     fn request_permission(&self, _: WebView, request: PermissionRequest) {
         request.deny();
     }
+    fn load_web_resource(&self, view: WebView, load: WebResourceLoad) {
+        let own = Some(&self.own_filter).filter(|own| own.is_set());
+        let filter = own.unwrap_or(&self.filter);
+        filter.judge(load, Some((&view, &self.opening)));
+    }
     fn notify_new_frame_ready(&self, _: WebView) {
         self.frame_ready();
     }
@@ -122,18 +138,31 @@ impl WebViewDelegate for Delegate {
         }
     }
     fn notify_url_changed(&self, _: WebView, url: Url) {
+        if self.opening.is_sent_on() {
+            return;
+        }
+        self.opening.ended();
         *self.requested_url.borrow_mut() = url.to_string();
         self.push(ServoEvent::AddressChanged {
             url: url.to_string(),
         });
     }
     fn notify_page_title_changed(&self, _: WebView, title: Option<String>) {
+        if self.opening.is_sent_on() {
+            return;
+        }
         self.push(ServoEvent::TitleChanged {
             title: title.unwrap_or_default(),
         });
     }
     fn notify_load_status_changed(&self, view: WebView, status: LoadStatus) {
+        if self.opening.is_sent_on() {
+            return;
+        }
         let url = self.requested_url.borrow().clone();
+        if matches!(status, LoadStatus::Complete | LoadStatus::Stopped) {
+            self.opening.ended();
+        }
         self.push(match status {
             LoadStatus::Started => ServoEvent::NavigationStarted { url },
             LoadStatus::HeadParsed => ServoEvent::NavigationCommitted { url },

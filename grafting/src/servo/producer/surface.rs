@@ -13,6 +13,7 @@ use super::{
     delegate::Delegate,
     keys::logical_key,
     process::ProcessRoot,
+    requests::RequestFilter,
     types::{
         ServoCursor, ServoEvent, ServoFrame, ServoFramePayload, ServoImportedFrame, ServoKeyEvent,
         ServoModifiers, ServoMouseButton, ServoMouseEvent, ServoMouseKind, ServoProducerConfig,
@@ -108,6 +109,10 @@ impl ServoSurface {
         self.view()
             .set_hidpi_scale_factor(euclid::Scale::new(checked_scale(factor)?));
         Ok(())
+    }
+
+    pub fn set_request_filter(&self, filter: Option<RequestFilter>) {
+        self.delegate.own_filter.set(filter);
     }
 
     pub fn set_visible(&mut self, visible: bool) {

@@ -12,6 +12,7 @@ use url::Url;
 
 use super::{
     delegate::Delegate,
+    requests::{RequestFilter, SharedFilter},
     surface::{Interop, ServoSurface},
     types::{A11yFocusPolicy, ServoProducerConfig, ServoProducerError, ServoViewRequest},
 };
@@ -28,6 +29,7 @@ pub(super) struct ProcessRoot {
     pub views: Cell<usize>,
     generation: Cell<u64>,
     requested_transfer: crate::FrameTransfer,
+    filter: SharedFilter,
     pub wake: Arc<dyn Fn() + Send + Sync>,
 }
 
@@ -236,12 +238,15 @@ impl ServoFactory {
                 })
                 .event_loop_waker(Box::new(Waker(wake.clone())))
                 .build();
+            let filter = SharedFilter::default();
+            servo.set_delegate(Rc::new(filter.clone()));
             *slot.borrow_mut() = Some(Rc::new(ProcessRoot {
                 servo,
                 config: config.clone(),
                 views: Cell::new(0),
                 generation: Cell::new(0),
                 requested_transfer,
+                filter,
                 wake,
             }));
             Ok(Self {
@@ -262,6 +267,14 @@ impl ServoFactory {
         self.recovery.clone()
     }
 
+    pub fn set_request_filter(
+        &self,
+        filter: Option<RequestFilter>,
+    ) -> Result<(), ServoProducerError> {
+        self.recovery.root()?.filter.set(filter);
+        Ok(())
+    }
+
     pub fn build(&self, request: &ServoViewRequest) -> Result<ServoSurface, ServoProducerError> {
         let root = self.recovery.root()?;
         if root.config != self.config {
@@ -272,7 +285,11 @@ impl ServoFactory {
         let url = Url::parse(&request.url).map_err(|error| spawn_error(error.to_string()))?;
         let size = PhysicalSize::new(request.width.max(1), request.height.max(1));
         let interop = Interop::new(&self.device, &self.queue, size, &self.config, self.transfer)?;
-        let delegate = Rc::new(Delegate::new(request.url.clone(), root.wake.clone()));
+        let delegate = Rc::new(Delegate::new(
+            request.url.clone(),
+            root.filter.clone(),
+            root.wake.clone(),
+        ));
         let view = WebViewBuilder::new(&root.servo, interop.rendering_context())
             .url(url)
             .delegate(delegate.clone())

@@ -39,6 +39,44 @@ on mouse buttons. `send_mouse` still sends unmodified input.
 Send committed OS text once via `ime_commit_text`, without also sending it
 as keystrokes. The producer does not expose inline composition or selection.
 
+### Requests
+
+A host can judge every request before it leaves:
+
+```rust,ignore
+let filter = RequestFilter::new(|request| {
+    // request.url, .method, .kind, .page (the page shown) and .asker
+    if on_a_list(request) { RequestDecision::Block } else { RequestDecision::Allow }
+});
+factory.set_request_filter(Some(filter.clone()))?; // every view, and what no view asks for
+surface.set_request_filter(Some(filter)); // this view, instead of the factory's
+```
+
+Both can be exchanged at any time. A view's own filter is in time for its first
+page when it is set before the next `pump`. A filter is asked about pages,
+frames, everything they load, web sockets, and what dedicated and shared workers
+fetch. It runs on the UI thread while Servo is pumped, so it must be quick.
+
+- A blocked page leaves the one before it in place and reports no event. The
+  first page of a view becomes an empty page instead, because Servo drops every
+  later load of a view that never had one. A blocked frame is an empty page too:
+  Servo never finishes a page with a frame that was answered with 204.
+- `Redirect(address)` works for pages. Servo gets an empty answer with a
+  `Refresh` header, and the view's events leave that step out. Any other request
+  goes ahead unchanged.
+- Servo tells the first address of a request only, so where a server's redirect
+  leads is not asked. `AddressChanged` names a page's final address.
+- Beacons belong to no view, and neither does a shared worker once the view that
+  started it is gone. Their requests reach the factory's filter only. They have
+  no `page`; `asker` names theirs.
+
+### Ending the process
+
+`shutdown` never returns while a shared worker lives, with or without a request
+filter: Servo 0.9 waits for the worker's script engine, and leaving the page
+does not end the worker. `process::exit` on the UI thread gets stuck the same
+way on Linux, because it drops the same process root.
+
 ### Device replacement
 
 Keep `factory.recovery_handle()` on the UI thread before releasing the

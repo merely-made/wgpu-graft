@@ -13,7 +13,7 @@ use super::{
 };
 
 fn accessibility_delegate() -> Delegate {
-    Delegate::new(String::new(), Arc::new(|| {}))
+    Delegate::new(String::new(), Default::default(), Arc::new(|| {}))
 }
 
 fn accessibility_update(tree: TreeId, grafted: Option<TreeId>) -> TreeUpdate {
@@ -313,6 +313,7 @@ fn hidden_views_do_not_wake_for_paints_but_continue_delivering_navigation() {
     let observed = wakes.clone();
     let delegate = Delegate::new(
         String::new(),
+        Default::default(),
         Arc::new(move || {
             observed.fetch_add(1, Ordering::Relaxed);
         }),

@@ -8,6 +8,9 @@ This workspace ships multiple demos embedding Servo in different GUI frameworks,
 # Core crate tests
 cargo test -p grafting
 
+# Servo's request filter against a small site of its own, without a window
+cargo test -p grafting --features servo --test servo_request_filter -- --ignored
+
 # Build checks
 cargo check -p grafting-servo --features servo
 cargo check -p demo-servo-winit

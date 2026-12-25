@@ -4,6 +4,10 @@ All notable changes to this project will be documented here.
 
 ## grafting on main (unreleased)
 
+- Add `ServoFactory::set_request_filter` and `ServoSurface::set_request_filter`:
+  a host judges each request of its Servo views before it leaves, and can stop
+  it or send a page elsewhere. See the
+  [guide](grafting/src/servo/README.md#requests).
 - Take `image` without its default features. With the `servo` feature, Servo
   still turns on BMP, GIF, ICO, JPEG, PNG and WebP, plus TIFF on macOS; the
   rest of the default set, the AVIF encoder included, is gone. With

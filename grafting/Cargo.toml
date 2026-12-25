@@ -51,6 +51,11 @@ tracing = { version = "0.1", optional = true }
 url = { version = "2", optional = true }
 rustls = { version = "0.23.37", optional = true }
 
+[[test]]
+name = "servo_request_filter"
+harness = false
+required-features = ["servo", "wgpu-30"]
+
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))'.dependencies]
 ash = "0.38.0"
 
