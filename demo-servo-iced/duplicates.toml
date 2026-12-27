@@ -325,7 +325,7 @@ holders = [
 
 [[duplicate]]
 crate = "rustix"
-copies = ["0.38.44 from crates.io", "1.1.6 from crates.io"]
+copies = ["0.38.44 from crates.io", "1.1.7 from crates.io"]
 holders = [
   { holds = "0.38.44", holder = "calloop 0.13.0", class = "goes with it" },
   { holds = "0.38.44", holder = "calloop-wayland-source 0.3.0", class = "drops it", newer = "0.4.2" },
@@ -395,7 +395,7 @@ holders = [
   { holds = "2.0.119", holder = "num_enum_derive 0.7.6", class = "latest" },
   { holds = "2.0.119", holder = "peek-poke-derive 0.3.0", class = "latest" },
   { holds = "2.0.119", holder = "phf_macros 0.14.0", class = "latest" },
-  { holds = "2.0.119", holder = "prettyplease 0.2.37", class = "drops it", newer = "0.3.0" },
+  { holds = "2.0.119", holder = "prettyplease 0.2.37", class = "drops it", newer = "0.3.1" },
   { holds = "2.0.119", holder = "profiling-procmacros 1.0.18", class = "latest" },
   { holds = "2.0.119", holder = "rtsan-standalone-macros 0.3.0", class = "latest" },
   { holds = "2.0.119", holder = "sea-query-derive 1.0.0", class = "latest" },
@@ -431,7 +431,7 @@ holders = [
 
 [[duplicate]]
 crate = "thiserror"
-copies = ["1.0.69 from crates.io", "2.0.21 from crates.io"]
+copies = ["1.0.69 from crates.io", "2.0.24 from crates.io"]
 holders = [
   { holds = "1.0.69", holder = "calloop 0.13.0", class = "goes with it" },
   { holds = "1.0.69", holder = "ndk 0.9.0", class = "latest" },
@@ -441,7 +441,7 @@ holders = [
 
 [[duplicate]]
 crate = "thiserror-impl"
-copies = ["1.0.69 from crates.io", "2.0.21 from crates.io"]
+copies = ["1.0.69 from crates.io", "2.0.24 from crates.io"]
 holders = [
   { holds = "1.0.69", holder = "thiserror 1.0.69", class = "goes with it" },
 ]
@@ -502,14 +502,12 @@ holders = [
   { holds = "0.61.2", holder = "arboard 3.7.0", class = "latest" },
   { holds = "0.61.2", holder = "errno 0.3.15", class = "latest" },
   { holds = "0.61.2", holder = "mio 1.2.6", class = "latest" },
-  { holds = "0.61.2", holder = "rustix 1.1.6", class = "latest" },
   { holds = "0.61.2", holder = "rustls-platform-verifier 0.7.1", class = "latest" },
   { holds = "0.61.2", holder = "servo-allocator 0.9.0", class = "latest" },
   { holds = "0.61.2", holder = "servo-base 0.9.0", class = "latest" },
   { holds = "0.61.2", holder = "socket2 0.6.7", class = "latest" },
   { holds = "0.61.2", holder = "softbuffer 0.4.8", class = "latest" },
   { holds = "0.61.2", holder = "tempfile 3.27.0", class = "latest" },
-  { holds = "0.61.2", holder = "tokio 1.54.2", class = "latest" },
   { holds = "0.61.2", holder = "winapi-util 0.1.11", class = "latest" },
   { holds = "0.61.2", holder = "winit 0.30.13", class = "latest" },
 ]
