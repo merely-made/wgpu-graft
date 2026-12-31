@@ -175,9 +175,10 @@ Each lands with its own receipt; record it here.
   and leaves the replacement factory empty.
 - Foreign accessibility: an original AccessKit subtree per foreign surface with
   lifetime, bounds/focus mapping and action ownership by `(TreeId, NodeId)`.
-  Servo 0.7's `forward_accessibility_action` executes only Click and forwards
-  nodes with empty action masks, so native invocability needs its own supplier
-  gate.
+  **2026-12-30: supplier Click path implemented.** The host admits a node
+  on the published tree. Graft forwards the original address only for the
+  visible document. Turnstone O7 checks actual delivery with VoiceOver
+  independently of pointer activation.
 - Default reopened-view reliability (one of two `Existing` pixel reviews reopened
   view A white).
 - Full process shutdown: the native donor still exits through `process::exit`.
@@ -270,6 +271,11 @@ asynchronous event model and capability truth.
   See `wgpu-weld/design_docs/2026-12-04_cef156_delivery_plan.md`.
 
 ## Findings
+
+- 2026-12-30: Servo 0.9 dispatches actions process-wide. Its WebView
+  publishes the current document in the viewport tree, then may send
+  focus alone. `producer/delegate.rs` retains just the document ID across
+  those focus changes and retires it on replacement or deactivation.
 
 - 2026-12-12: In `servo-embedder-traits` 0.9, `WheelEvent::new` rotates a
   purely vertical Shift delta. Its result stores the delta and point, not
@@ -415,3 +421,5 @@ asynchronous event model and capability truth.
   O14); Scry and Weld gained the same types the same day. The test runs Servo
   against a small site of its own and passed on T-PC without a display. Windows
   and macOS have not run it.
+- 2026-12-30: P5 adds `ServoSurface::send_accessibility_click` and
+  document ownership and lifetime tests. Other actions are not offered.

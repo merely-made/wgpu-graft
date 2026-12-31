@@ -22,6 +22,13 @@ this behind its `servo` feature. The module re-exports `servo`, so a host never
 names the Servo revision. Accessibility updates cross the boundary
 as AccessKit serde JSON because Servo pins its own AccessKit version.
 
+For a host-admitted, payload-free Click, pass the original document
+`TreeId` and `NodeId` to `ServoSurface::send_accessibility_click`. The host
+checks the published node and action. The surface checks the document
+against the visible view's current graft before using the process-wide
+Servo dispatcher. The viewport's wrapper tree is not a document. A
+successful send means queued, not proof that a page handled the click.
+
 ### Input and visibility
 
 On `main`, call `ServoSurface::set_scale_factor` with the display's pixels

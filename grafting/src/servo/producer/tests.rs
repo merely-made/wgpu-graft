@@ -55,9 +55,10 @@ fn accessibility_callbacks_preserve_order_and_nested_supplier_ids() {
     let document = TreeId(Uuid::from_u64_pair(0, 102));
     let iframe = TreeId(Uuid::from_u64_pair(0, 103));
     delegate.accessibility_active.set(true);
-    delegate.push_accessibility_update(accessibility_update(wrapper, Some(document)));
-    delegate.push_accessibility_update(accessibility_update(document, Some(iframe)));
-    delegate.push_accessibility_update(accessibility_update(iframe, None));
+    delegate
+        .push_accessibility_update(Some(wrapper), accessibility_update(wrapper, Some(document)));
+    delegate.push_accessibility_update(Some(wrapper), accessibility_update(document, Some(iframe)));
+    delegate.push_accessibility_update(Some(wrapper), accessibility_update(iframe, None));
     let mut updates = delegate.accessibility_updates.borrow_mut();
     for (tree, grafted) in [
         (wrapper, Some(document)),
@@ -73,17 +74,55 @@ fn accessibility_callbacks_preserve_order_and_nested_supplier_ids() {
 }
 
 #[test]
+fn accessibility_click_belongs_to_the_visible_document_not_the_shared_process() {
+    let delegate = accessibility_delegate();
+    let wrapper = TreeId(Uuid::from_u128(10));
+    let document = TreeId(Uuid::from_u128(20));
+    let other = TreeId(Uuid::from_u128(30));
+    let node = NodeId(u64::MAX - 1);
+    let click = |tree| delegate.accessibility_click(tree, node);
+    let mount = |tree| {
+        delegate
+            .push_accessibility_update(Some(wrapper), accessibility_update(wrapper, Some(tree)));
+    };
+    mount(document);
+    assert!(click(document).is_err());
+    delegate.accessibility_active.set(true);
+    mount(document);
+    let mut focus_only = accessibility_update(wrapper, None);
+    focus_only.nodes.clear();
+    delegate.push_accessibility_update(Some(wrapper), focus_only);
+    delegate.push_accessibility_update(Some(wrapper), accessibility_update(document, None));
+    let request = click(document).unwrap();
+    assert_eq!(request.target_tree, document);
+    assert_eq!(request.target_node, node);
+    assert_eq!(request.action, Action::Click);
+    assert!(request.data.is_none());
+    assert!(click(wrapper).is_err());
+    assert!(click(other).is_err());
+    delegate.visible.set(false);
+    assert!(click(document).is_err());
+    delegate.visible.set(true);
+    mount(other);
+    assert!(click(document).is_err());
+    assert!(click(other).is_ok());
+    delegate.deactivate_accessibility();
+    delegate.accessibility_active.set(true);
+    assert!(click(other).is_err());
+}
+
+#[test]
 fn accessibility_deactivation_retires_queued_and_late_callbacks() {
     let delegate = accessibility_delegate();
     let old = TreeId(Uuid::from_u64_pair(0, 104));
     let replacement = TreeId(Uuid::from_u64_pair(0, 105));
     delegate.accessibility_active.set(true);
-    delegate.push_accessibility_update(accessibility_update(old, None));
+    delegate.push_accessibility_update(Some(old), accessibility_update(old, None));
     delegate.deactivate_accessibility();
-    delegate.push_accessibility_update(accessibility_update(old, None));
+    delegate.push_accessibility_update(Some(old), accessibility_update(old, None));
     assert!(delegate.accessibility_updates.borrow().is_empty());
     delegate.accessibility_active.set(true);
-    delegate.push_accessibility_update(accessibility_update(replacement, None));
+    delegate.push_accessibility_update(Some(replacement), accessibility_update(replacement, None));
     let mut updates = delegate.accessibility_updates.borrow_mut();
     assert_eq!(updates.pop_front().unwrap().tree_id, replacement);
     assert!(updates.is_empty());
@@ -108,7 +147,7 @@ fn accessibility_focus_policy_projects_only_focus_after_raw_fifo_admission() {
             }
         });
         for update in &raw {
-            delegate.push_accessibility_update(update.clone());
+            delegate.push_accessibility_update(None, update.clone());
         }
         assert_eq!(delegate.accessibility_updates.borrow()[0], raw[0]);
         assert_eq!(delegate.accessibility_updates.borrow()[1], raw[1]);
@@ -141,7 +180,7 @@ fn accessibility_focus_projection_does_not_invent_missing_metadata() {
     let mut raw = accessibility_update(TreeId(Uuid::from_u64_pair(0, 108)), None);
     raw.tree = None;
     raw.focus = NodeId(999);
-    delegate.push_accessibility_update(raw.clone());
+    delegate.push_accessibility_update(None, raw.clone());
     assert_eq!(
         delegate
             .poll_projected_accessibility_update(A11yFocusPolicy::DocumentRoot)

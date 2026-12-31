@@ -4,17 +4,19 @@ use std::{
     sync::Arc,
 };
 
+use servo::accesskit::{Action, ActionRequest, NodeId, TreeId, TreeUpdate};
 use servo::{LoadStatus, PermissionRequest, WebResourceLoad, WebView, WebViewDelegate};
 use url::Url;
 
 use super::requests::{Opening, SharedFilter};
-use super::types::{A11yFocusPolicy, ServoCursor, ServoEvent};
+use super::types::{A11yFocusPolicy, ServoCursor, ServoEvent, ServoProducerError};
 
 pub(super) struct Delegate {
     pub events: RefCell<VecDeque<ServoEvent>>,
     pub cursors: RefCell<VecDeque<ServoCursor>>,
-    pub accessibility_updates: RefCell<VecDeque<servo::accesskit::TreeUpdate>>,
+    pub accessibility_updates: RefCell<VecDeque<TreeUpdate>>,
     pub accessibility_active: Cell<bool>,
+    accessibility_document: Cell<Option<TreeId>>,
     pub accessibility_focus_provenance: Cell<u32>,
     pub ready: Cell<bool>,
     pub visible: Cell<bool>,
@@ -37,6 +39,7 @@ impl Delegate {
             cursors: RefCell::new(VecDeque::new()),
             accessibility_updates: RefCell::new(VecDeque::new()),
             accessibility_active: Cell::new(false),
+            accessibility_document: Cell::new(None),
             accessibility_focus_provenance: Cell::new(0),
             ready: Cell::new(false),
             visible: Cell::new(true),
@@ -61,16 +64,39 @@ impl Delegate {
         }
     }
 
-    pub(super) fn push_accessibility_update(&self, update: servo::accesskit::TreeUpdate) {
+    pub(super) fn push_accessibility_update(&self, wrapper: Option<TreeId>, update: TreeUpdate) {
         if !self.accessibility_active.get() {
             return;
+        }
+        if Some(update.tree_id) == wrapper && !update.nodes.is_empty() {
+            self.accessibility_document
+                .set(update.nodes.iter().find_map(|(_, node)| node.tree_id()));
         }
         self.accessibility_updates.borrow_mut().push_back(update);
         (self.wake)();
     }
 
+    pub(super) fn accessibility_click(
+        &self,
+        target_tree: TreeId,
+        target_node: NodeId,
+    ) -> Result<ActionRequest, ServoProducerError> {
+        if !self.visible.get() || self.accessibility_document.get() != Some(target_tree) {
+            return Err(ServoProducerError::Input(
+                "accessibility target is not this view's visible document".into(),
+            ));
+        }
+        Ok(ActionRequest {
+            action: Action::Click,
+            target_tree,
+            target_node,
+            data: None,
+        })
+    }
+
     pub(super) fn deactivate_accessibility(&self) {
         self.accessibility_active.set(false);
+        self.accessibility_document.set(None);
         self.accessibility_updates.borrow_mut().clear();
         self.accessibility_focus_provenance.set(0);
     }
@@ -78,7 +104,7 @@ impl Delegate {
     pub(super) fn poll_projected_accessibility_update(
         &self,
         policy: A11yFocusPolicy,
-    ) -> Option<servo::accesskit::TreeUpdate> {
+    ) -> Option<TreeUpdate> {
         let mut update = self.accessibility_updates.borrow_mut().pop_front()?;
         let supplier_focus = update.focus;
         policy.project(&mut update);
@@ -117,8 +143,8 @@ impl WebViewDelegate for Delegate {
         self.cursors.borrow_mut().push_back(cursor);
         (self.wake)();
     }
-    fn notify_accessibility_tree_update(&self, _: WebView, update: servo::accesskit::TreeUpdate) {
-        self.push_accessibility_update(update);
+    fn notify_accessibility_tree_update(&self, view: WebView, update: TreeUpdate) {
+        self.push_accessibility_update(view.accesskit_tree_id(), update);
     }
     fn request_permission(&self, _: WebView, request: PermissionRequest) {
         request.deny();
@@ -174,6 +200,7 @@ impl WebViewDelegate for Delegate {
         });
     }
     fn notify_crashed(&self, _: WebView, reason: String, _: Option<String>) {
+        self.deactivate_accessibility();
         self.push(ServoEvent::NavigationFailed {
             url: self.requested_url.borrow().clone(),
             reason,

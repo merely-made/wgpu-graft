@@ -418,6 +418,18 @@ impl ServoSurface {
         })
     }
 
+    pub fn send_accessibility_click(
+        &mut self,
+        tree: servo::accesskit::TreeId,
+        node: servo::accesskit::NodeId,
+    ) -> Result<(), ServoProducerError> {
+        let request = self.delegate.accessibility_click(tree, node)?;
+        self.root.servo.forward_accessibility_action(request);
+        tracing::debug!(target: "grafting_servo::a11y", tree_id = %tree.0, node_id = node.0,
+            "forwarded Servo accessibility click");
+        Ok(())
+    }
+
     pub fn poll_accessibility_update(&mut self) -> Option<serde_json::Value> {
         let update = self
             .delegate
