@@ -1,5 +1,5 @@
 [package]
-rust-version = "1.97.1"
+rust-version = "1.101"
 name = "demo-servo-iced"
 version = "0.1.0"
 edition = "2024"
@@ -29,7 +29,7 @@ url = "2.5.7"
 winit = "0.30.13"
 
 [workspace.package]
-rust-version = "1.97.1"
+rust-version = "1.101"
 
 [workspace.lints.clippy]
 missing_errors_doc = "warn"

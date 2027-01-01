@@ -48,7 +48,7 @@ cargo run -p demo-servo-winit -- https://servo.org
 # also: demo-servo-{egui,iced,blitz,slint,bevy,xilem,gpui,kas}, demo-raw-gl
 ```
 
-On Windows (stable toolchain, MSRV 1.97.1), `scripts/check-servo-demos.ps1`
+On Windows (stable toolchain, MSRV 1.101), `scripts/check-servo-demos.ps1`
 validates MSVC, Windows SDK, CMake, NASM, and desktop LLVM before checking each
 demo (`-IncludeIced` includes the Iced workspace; `-Jobs 2` minimum for
 WebRender's shader jobserver), and `pwsh -File scripts/smoke-demo.ps1` runs the

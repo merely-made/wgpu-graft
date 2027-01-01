@@ -1,5 +1,5 @@
 [package]
-rust-version = "1.97.1"
+rust-version = "1.101"
 name = "demo-servo-blitz"
 version = "0.1.0"
 edition = "2024"
