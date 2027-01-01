@@ -65,7 +65,7 @@ fn accessibility_callbacks_preserve_order_and_nested_supplier_ids() {
         (document, Some(iframe)),
         (iframe, None),
     ] {
-        let update = updates.pop_front().unwrap();
+        let (update, _) = updates.pop_front().unwrap();
         assert_eq!(update.tree_id, tree);
         assert_eq!(update.nodes[0].0, NodeId(0));
         assert_eq!(update.nodes[0].1.tree_id(), grafted);
@@ -124,7 +124,7 @@ fn accessibility_deactivation_retires_queued_and_late_callbacks() {
     delegate.accessibility_active.set(true);
     delegate.push_accessibility_update(Some(replacement), accessibility_update(replacement, None));
     let mut updates = delegate.accessibility_updates.borrow_mut();
-    assert_eq!(updates.pop_front().unwrap().tree_id, replacement);
+    assert_eq!(updates.pop_front().unwrap().0.tree_id, replacement);
     assert!(updates.is_empty());
 }
 
@@ -149,8 +149,8 @@ fn accessibility_focus_policy_projects_only_focus_after_raw_fifo_admission() {
         for update in &raw {
             delegate.push_accessibility_update(None, update.clone());
         }
-        assert_eq!(delegate.accessibility_updates.borrow()[0], raw[0]);
-        assert_eq!(delegate.accessibility_updates.borrow()[1], raw[1]);
+        assert_eq!(delegate.accessibility_updates.borrow()[0].0, raw[0]);
+        assert_eq!(delegate.accessibility_updates.borrow()[1].0, raw[1]);
         for original in raw {
             let mut projected = delegate
                 .poll_projected_accessibility_update(policy)
@@ -170,6 +170,51 @@ fn accessibility_focus_policy_projects_only_focus_after_raw_fifo_admission() {
                 .poll_projected_accessibility_update(policy)
                 .is_none()
         );
+    }
+}
+
+#[test]
+fn document_focus_follows_attachment_and_survives_viewport_refresh() {
+    let wrapper = TreeId(Uuid::from_u128(14));
+    let viewport = NodeId(7);
+    let attachment = NodeId(12);
+    for policy in [A11yFocusPolicy::DocumentRoot, A11yFocusPolicy::Upstream] {
+        let delegate = accessibility_delegate();
+        delegate.accessibility_active.set(true);
+        for document in [TreeId(Uuid::from_u128(15)), TreeId(Uuid::from_u128(16))] {
+            let mut root = Node::new(Role::ScrollView);
+            root.set_children(vec![attachment]);
+            let mut graft = Node::new(Role::GenericContainer);
+            graft.set_tree_id(document);
+            let bounds = TreeUpdate {
+                tree_id: wrapper,
+                tree: Some(Tree::new(viewport)),
+                nodes: vec![(viewport, root), (attachment, graft)],
+                focus: viewport,
+            };
+            let attach = TreeUpdate {
+                nodes: vec![],
+                focus: attachment,
+                ..bounds.clone()
+            };
+            let page = accessibility_update(document, None);
+            for update in [bounds.clone(), page.clone(), attach.clone(), bounds.clone()] {
+                delegate.push_accessibility_update(Some(wrapper), update);
+            }
+            let next = || {
+                delegate
+                    .poll_projected_accessibility_update(policy)
+                    .unwrap()
+            };
+            assert_eq!(next(), bounds);
+            assert_eq!(next(), page);
+            assert_eq!(next(), attach);
+            let mut refreshed = bounds;
+            if policy == A11yFocusPolicy::DocumentRoot {
+                refreshed.focus = attachment;
+            }
+            assert_eq!(next(), refreshed);
+        }
     }
 }
 

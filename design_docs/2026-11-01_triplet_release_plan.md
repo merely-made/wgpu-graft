@@ -179,6 +179,9 @@ Each lands with its own receipt; record it here.
   on the published tree. Graft forwards the original address only for the
   visible document. Turnstone O7 checks actual delivery with VoiceOver
   independently of pointer activation.
+  **2026-12-31: navigation focus landed.** Document-root projection
+  follows the WebView graft after attachment and across viewport
+  changes. Upstream mode preserves the original updates.
 - Default reopened-view reliability (one of two `Existing` pixel reviews reopened
   view A white).
 - Full process shutdown: the native donor still exits through `process::exit`.
@@ -271,6 +274,12 @@ asynchronous event model and capability truth.
   See `wgpu-weld/design_docs/2026-12-04_cef156_delivery_plan.md`.
 
 ## Findings
+
+- 2026-12-31: A WebView root is a viewport, not a document. Resetting
+  every update to its tree root undid Servo's handoff to the graft.
+  `producer/delegate.rs` uses the existing document identity to distinguish
+  a bounds refresh from a new attachment, before later queued updates
+  can replace that identity. The host result is in Turnstone O7.
 
 - 2026-12-30: Servo 0.9 dispatches actions process-wide. Its WebView
   publishes the current document in the viewport tree, then may send
@@ -423,3 +432,5 @@ asynchronous event model and capability truth.
   and macOS have not run it.
 - 2026-12-30: P5 adds `ServoSurface::send_accessibility_click` and
   document ownership and lifetime tests. Other actions are not offered.
+- 2026-12-31: P5 carries focus through attachment, refresh and replacement
+  in FIFO order, with regression coverage for both focus policies.

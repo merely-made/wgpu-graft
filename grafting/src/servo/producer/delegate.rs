@@ -14,7 +14,7 @@ use super::types::{A11yFocusPolicy, ServoCursor, ServoEvent, ServoProducerError}
 pub(super) struct Delegate {
     pub events: RefCell<VecDeque<ServoEvent>>,
     pub cursors: RefCell<VecDeque<ServoCursor>>,
-    pub accessibility_updates: RefCell<VecDeque<TreeUpdate>>,
+    pub accessibility_updates: RefCell<VecDeque<(TreeUpdate, NodeId)>>,
     pub accessibility_active: Cell<bool>,
     accessibility_document: Cell<Option<TreeId>>,
     pub accessibility_focus_provenance: Cell<u32>,
@@ -68,11 +68,26 @@ impl Delegate {
         if !self.accessibility_active.get() {
             return;
         }
-        if Some(update.tree_id) == wrapper && !update.nodes.is_empty() {
-            self.accessibility_document
-                .set(update.nodes.iter().find_map(|(_, node)| node.tree_id()));
-        }
-        self.accessibility_updates.borrow_mut().push_back(update);
+        let document_focus = if Some(update.tree_id) != wrapper {
+            update.tree.as_ref().map_or(update.focus, |tree| tree.root)
+        } else if update.nodes.is_empty() {
+            update.focus
+        } else {
+            let graft = update
+                .nodes
+                .iter()
+                .find_map(|(id, node)| Some((*id, node.tree_id()?)));
+            let previous = self
+                .accessibility_document
+                .replace(graft.map(|(_, tree)| tree));
+            match graft {
+                Some((id, tree)) if Some(tree) == previous => id,
+                _ => update.focus,
+            }
+        };
+        self.accessibility_updates
+            .borrow_mut()
+            .push_back((update, document_focus));
         (self.wake)();
     }
 
@@ -105,9 +120,11 @@ impl Delegate {
         &self,
         policy: A11yFocusPolicy,
     ) -> Option<TreeUpdate> {
-        let mut update = self.accessibility_updates.borrow_mut().pop_front()?;
+        let (mut update, document_focus) = self.accessibility_updates.borrow_mut().pop_front()?;
         let supplier_focus = update.focus;
-        policy.project(&mut update);
+        if policy == A11yFocusPolicy::DocumentRoot {
+            update.focus = document_focus;
+        }
         let count = self.accessibility_focus_provenance.get();
         if count < 32 {
             tracing::debug!(target: "grafting_servo::a11y",

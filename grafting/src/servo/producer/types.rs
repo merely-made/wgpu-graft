@@ -54,14 +54,6 @@ impl A11yFocusPolicy {
             ))),
         }
     }
-
-    pub(super) fn project(self, update: &mut servo::accesskit::TreeUpdate) {
-        if self == Self::DocumentRoot {
-            if let Some(tree) = &update.tree {
-                update.focus = tree.root;
-            }
-        }
-    }
 }
 
 pub fn parse_gpu_sync(
